@@ -61,8 +61,8 @@ def test_refresh_rotates_and_cannot_be_reused(client):
     old = client.cookies.get("nexa_refresh")
     assert client.post("/api/v1/auth/refresh").status_code == 200
     assert client.cookies.get("nexa_refresh") != old
-    client.cookies.set("nexa_refresh", old, path="/api/v1/auth")
-    assert client.post("/api/v1/auth/refresh").status_code == 401
+    # Send the old (already used) refresh token again: it must be refused.
+    assert client.post("/api/v1/auth/refresh", headers={"Cookie": f"nexa_refresh={old}"}).status_code == 401
 
 
 def test_csrf_header_required(make_client):

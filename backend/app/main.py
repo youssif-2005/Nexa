@@ -4,7 +4,7 @@ import uuid
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import account, auth, brand, files, onboarding, public
+from app.api.routes import account, auth, brand, credits, files, onboarding, public
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 
@@ -37,8 +37,22 @@ def create_app() -> FastAPI:
         response.headers.setdefault("Referrer-Policy", "same-origin")
         return response
 
+    if s.gemini_api_key and s.ai_provider_override != "fake" and not s.is_production:
+        logging.getLogger("nexa.ai").warning(
+            "Gemini free tier is on: Google may use these inputs to improve its products. "
+            "Use only fake demo data with it."
+        )
+
     install_error_handlers(app)
-    for r in (public.router, auth.router, account.router, brand.router, onboarding.router, files.router):
+    for r in (
+        public.router,
+        auth.router,
+        account.router,
+        brand.router,
+        onboarding.router,
+        files.router,
+        credits.router,
+    ):
         app.include_router(r, prefix="/api/v1")
     return app
 

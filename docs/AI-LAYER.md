@@ -11,6 +11,12 @@ Swapping a model, a fallback, or a price means editing `registry.yaml`, `routing
 
 > **All prices in this file are UNVERIFIED: check the official pricing pages (claude.com/pricing, Google AI Studio, fal.ai) before relying on them.** They stay marked this way until the user confirms them. They are only config values in `registry.yaml`, so fixing one never needs a code change.
 
+> **Gemini free tier warning:** Google may use inputs sent to the free tier to improve its products. Use `gemini_dev` only with fake demo data (the demo cafe, test accounts), never with a real customer's data. The server logs this warning at startup whenever a Gemini key is set.
+
+**Profiles (Phase 2):** `AI_PROFILE=dev` sends every text task to `gemini_dev` first with `haiku` as the fallback. `AI_PROFILE=demo` uses the routing table below. Models whose provider has no key (or no model id) are skipped, and an empty chain uses `fake`, so the app works with no keys at all. `AI_PROVIDER_OVERRIDE=fake` forces `fake` for everything. `gemini_dev` is never used when `ENV=production`. `AI_ENABLED=false` is the kill switch. Check the live chain with `uv run nexa-ai-smoke` (one real call, prints the model and the cost).
+
+**Built in Phase 2:** `app/ai/` (`registry.yaml`, `routing.yaml`, `config.py`, `providers.py` for fake, Anthropic and Gemini, `service.py`, `schemas.py`, `prompts/`), credits and USD caps in `app/services/credits.py`, `ai_calls` and `credit_ledger` tables, `GET /credits`, `/credits/usage`, `/credits/prices`. Onboarding Path A (style and tone from the logo) and Path B (palettes) now go through the AI layer and fall back to config defaults if it is unavailable. Prompts for the other tasks are added with each tool in Phase 3. The 80% `credits_low` notification waits for the notifications table (Phase 4); until then `GET /credits` returns `spendCapWarning` and `spendCapReached`.
+
 Image provider: `IMAGE_PROVIDER=fake` for Phases 1 to 3 (decision C18). A real provider (Imagen or FLUX on fal.ai) is added before the demo by changing that env var.
 
 ---
@@ -46,7 +52,7 @@ models:
     price_output_per_mtok: 0
     max_tokens: 2000
     timeout_s: 30
-    enabled_when: ${AI_ALLOW_DEV_FALLBACK:-false}   # never on in production
+    dev_only: true                  # never used when ENV=production
   imagen:
     provider: imagen
     model_id: ${IMAGE_MODEL:-imagen-4.0-fast-generate-001}   # check exact id in AI Studio

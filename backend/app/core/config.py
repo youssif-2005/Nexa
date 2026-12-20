@@ -36,9 +36,22 @@ class Settings(BaseSettings):
     # Plans (decision C10): switch off to let every plan use every feature.
     plan_limits_enforced: bool = True
 
-    # Providers (later phases). fake = no external calls.
+    # Image provider (decision C18): fake until a real one is added before the demo.
     image_provider: str = "fake"
+
+    # AI layer (docs/AI-LAYER.md). Keys live only here (from .env) and are never logged or returned.
+    anthropic_api_key: str = Field(default="", repr=False)
+    gemini_api_key: str = Field(default="", repr=False)
+    anthropic_main_model: str = "claude-sonnet-5-5"
+    anthropic_light_model: str = "claude-haiku-5-5"
+    gemini_text_model: str = ""  # a free-tier model id from Google AI Studio (decision C19)
+    # dev = every text task goes to gemini_dev first, haiku as fallback; demo = the routing table.
+    ai_profile: str = "dev"
+    # "fake" forces every task to the fake provider (tests, working with no keys).
     ai_provider_override: str = ""
+    ai_enabled: bool = True  # kill switch: false = every AI call fails fast, nothing is spent
+    ai_global_usd_cap_month: float = 10.0  # whole app, all workspaces
+    ai_retry_backoff_s: float = 1.0
 
     # Demo account (seed). The password is read from .env, never hardcoded.
     demo_user_email: str = "kareem@benwhekaya.example"
@@ -49,6 +62,13 @@ class Settings(BaseSettings):
     def _secret_long_enough(cls, v: str) -> str:
         if v and len(v) < 32:
             raise ValueError("JWT_SECRET must be at least 32 characters")
+        return v
+
+    @field_validator("ai_profile")
+    @classmethod
+    def _profile(cls, v: str) -> str:
+        if v not in ("dev", "demo"):
+            raise ValueError("AI_PROFILE must be dev or demo")
         return v
 
     @property

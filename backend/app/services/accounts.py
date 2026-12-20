@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.ids import new_id
-from app.core.plans import plan_credits
+from app.core.plans import plan_credits, plan_usd_cap
 from app.core.security import (
     create_access_token,
     hash_token,
@@ -39,6 +39,8 @@ def create_account(
             balance=credits,
             cycle_start=now,
             cycle_end=now + timedelta(days=30),
+            usd_cap_month=plan_usd_cap(plan),
+            usd_spent_month=0,
         )
     )
     # A pending team invite for this email becomes an active membership (decision C11).

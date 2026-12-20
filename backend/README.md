@@ -22,6 +22,7 @@ Vite proxies `/api` to the backend, so cookies stay same-origin.
 | `uv run nexa-dev` | Apply migrations, run the API with reload |
 | `uv run nexa-migrate` | Apply migrations only |
 | `uv run nexa-seed` | Create the demo account (idempotent) |
+| `uv run nexa-ai-smoke` | One real call through the AI layer: prints the model chain, who answered, and the cost |
 | `uv run pytest` | Tests (each run uses a temporary database) |
 | `uv run ruff check app tests alembic` | Lint |
 | `uv run alembic revision --autogenerate -m "..."` | New migration after a model change |
@@ -32,3 +33,5 @@ Vite proxies `/api` to the backend, so cookies stay same-origin.
 - Uploaded files go to `backend/storage/`; password reset emails are written to `backend/outbox/` (no email provider). Both are gitignored.
 - API docs while running: http://127.0.0.1:8000/docs. Contract: `docs/API.md`.
 - Secrets live only in `.env`. Never commit it.
+- AI layer: `app/ai/` (see `docs/AI-LAYER.md`). Tests always use the fake provider, whatever `.env` holds.
+- **Gemini free tier:** Google may use inputs to improve its products. Use it only with fake demo data.

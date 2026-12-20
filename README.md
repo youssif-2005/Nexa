@@ -33,11 +33,22 @@ npm run dev            # http://localhost:5173
 Sign up with any email, or log in as the demo cafe owner (`DEMO_USER_EMAIL` / `DEMO_USER_PASSWORD` from `backend/.env`).
 "Forgot password" links are written to `backend/outbox/`.
 
-## What is real and what is still mocked (Phase 1)
+## AI (Phase 2)
 
-Real (backend + database): sign up, login, logout, session refresh, forgot/reset password, onboarding (both paths, logo upload and color extraction), Brand Kit and business profile, file uploads, plans and pricing data.
+The AI layer works with no keys at all: `AI_PROVIDER_OVERRIDE=fake` (the default in `.env.example`) answers every task with fixed sample outputs. To use real models, set `AI_PROVIDER_OVERRIDE=` (empty) and add keys in `backend/.env`:
 
-Still mocked in the browser (marked `MOCK` in `web/src/api/client.ts`): content, images, data analyst, scheduler, occasions, competitors, assistant, chatbot, integrations, notifications, change password. These move to the backend in Phases 2 to 5.
+- `AI_PROFILE=dev`: Gemini free tier first (`GEMINI_API_KEY` + `GEMINI_TEXT_MODEL`), Claude Haiku as fallback.
+- `AI_PROFILE=demo`: Claude Sonnet / Haiku per task (`ANTHROPIC_API_KEY`), see `backend/app/ai/routing.yaml`.
+
+> **Warning:** the Gemini free tier may use your inputs to improve Google's products. Use it only with fake demo data (the demo cafe and test accounts), never with a real customer's data.
+
+Check which model answers and what it costs: `cd backend && uv run nexa-ai-smoke`. Every call is logged in the `ai_calls` table with its USD cost; each workspace has a monthly USD cap by plan and the whole app has `AI_GLOBAL_USD_CAP_MONTH`. `AI_ENABLED=false` switches all AI off.
+
+## What is real and what is still mocked (Phase 2)
+
+Real (backend + database): sign up, login, logout, session refresh, forgot/reset password, onboarding (both paths, logo upload and color extraction, AI style/tone and palettes), Brand Kit and business profile, file uploads, plans and pricing data, credits and AI usage on the backend (`/api/v1/credits`).
+
+Still mocked in the browser (marked `MOCK` in `web/src/api/client.ts`): the credits counter (until the tools spend real credits in Phase 3), content, images, data analyst, scheduler, occasions, competitors, assistant, chatbot, integrations, notifications, change password. These move to the backend in Phases 3 to 5.
 
 ## Checks
 

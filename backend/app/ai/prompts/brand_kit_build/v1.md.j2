@@ -1,0 +1,17 @@
+Build a starting visual identity for a new business.
+
+<data>
+Business type: {{ business_type }}
+Description: {{ description or "not given" }}
+Three words that describe the brand: {{ words | join(", ") if words else "not given" }}
+Brands they like: {{ likes or "not given" }}
+Preferred tone: {{ tone or "not given" }}
+</data>
+
+Return:
+- palettes: 2 or 3 different color palettes as hex colors. "secondary" is a light background color.
+  "primary" must be dark enough for white text on it. Fit the business type and the three words.
+- font_pairing_id: one of {{ font_pairings | map(attribute="id") | join(", ") }}:
+{% for f in font_pairings %}  - {{ f.id }}: headings {{ f.heading }}, body {{ f.body }}
+{% endfor %}- tone: one of friendly, formal, youthful, premium (use the preferred tone if given).
+- style_tags: 1 to 3 of warm, modern, minimal, playful, elegant, bold, natural, classic.

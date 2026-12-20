@@ -36,6 +36,22 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "Too many attempts, wait a minute and try again.",
     },
     "csrf": {"ar": "الطلب مرفوض.", "en": "Request rejected."},
+    "no_credits": {
+        "ar": "رصيد الكريديت خلص. رقّي خطتك أو استنى التجديد.",
+        "en": "You are out of credits. Upgrade or wait for the renewal.",
+    },
+    "spend_cap": {
+        "ar": "وصلنا لحد الاستخدام الشهري للذكاء الاصطناعي. جرّب الشهر الجاي أو كلّمنا.",
+        "en": "The monthly AI usage limit was reached. Try next month or contact us.",
+    },
+    "ai_unavailable": {
+        "ar": "الذكاء الاصطناعي مش متاح دلوقتي، والكريديت ما اتحسبش. جرّب تاني كمان شوية.",
+        "en": "AI is not available right now and no credits were used. Try again soon.",
+    },
+    "ai_refused": {
+        "ar": "مقدرناش نعمل الطلب ده. غيّر الكلام شوية وجرّب تاني، والكريديت ما اتحسبش.",
+        "en": "We could not do this request. Rephrase it and try again; no credits were used.",
+    },
     "unknown": {
         "ar": "حصلت مشكلة عندنا، جرّب تاني كمان شوية.",
         "en": "Something went wrong on our side. Try again soon.",

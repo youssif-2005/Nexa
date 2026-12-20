@@ -169,7 +169,7 @@ Key decisions (full list in `docs/DECISIONS.md`):
 - Every table is scoped by `workspace_id`. Times stored in UTC, shown in the workspace timezone (default `Africa/Cairo`).
 - Email/password auth only; the Google button is hidden; password reset links are written to `backend/outbox/` (no email provider).
 - Plan limits are enforced server-side behind `PLAN_LIMITS_ENFORCED`. The demo account is on the Business plan.
-- Text models: Claude Sonnet 5.5 (main) and Claude Haiku 5.5 (light), via a config registry and task routing table. Gemini free tier only as a dev fallback. Image provider is `fake` for Phases 1 to 3, switched by `IMAGE_PROVIDER`. AI prices are unverified until the user confirms them.
+- Text models: Claude Sonnet 5.5 (main) and Claude Haiku 5.5 (light), via a config registry and task routing table. Gemini free tier only as a dev fallback. `AI_PROFILE=dev` sends text tasks to Gemini first (Haiku fallback), `demo` uses the routing table, no keys = fake provider; Gemini free tier only with fake demo data (Google may use the inputs). Image provider is `fake` for Phases 1 to 3, switched by `IMAGE_PROVIDER`. AI prices are unverified until the user confirms them.
 - Post states: `draft, pending_approval, approved, scheduled, publishing, published, failed, rejected, missed`. Religious and national occasion posts always need the owner's approval.
 - The Telegram chatbot has hard rate limits and a max message length (it costs money even at 0 credits).
 - Priority if time runs short: auth/onboarding/brand kit, content + images, scheduler + Telegram publish + owner approval, occasions; then analyst and assistant; chatbot/inbox, competitors, billing last.

@@ -15,6 +15,19 @@ def app_env(tmp_path, monkeypatch):
     monkeypatch.setenv("OUTBOX_DIR", str(tmp_path / "outbox"))
     monkeypatch.setenv("JWT_SECRET", "t" * 40)
     monkeypatch.setenv("AUTH_RATE_LIMIT_PER_MINUTE", "100")
+    # Never call a real model from tests, whatever backend/.env holds.
+    monkeypatch.setenv("AI_PROVIDER_OVERRIDE", "fake")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("AI_PROFILE", "dev")
+    monkeypatch.setenv("AI_RETRY_BACKOFF_S", "0")
+    monkeypatch.setenv("AI_ENABLED", "true")
+    from app.ai import config as aicfg
+    from app.ai.providers import FakeProvider, reset_providers
+
+    aicfg.reload()
+    reset_providers()
+    FakeProvider.script = {}
     from app.core import ratelimit
     from app.core.config import get_settings
     from app.db.session import reset_engine

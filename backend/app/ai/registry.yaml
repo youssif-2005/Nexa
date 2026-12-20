@@ -1,0 +1,39 @@
+# Every model the app may call (docs/AI-LAYER.md section 1).
+# Prices: USD per million tokens. ALL PRICES ARE UNVERIFIED until the user confirms them
+# (check claude.com/pricing and Google AI Studio). Changing a price never needs a code change.
+# model_id_setting names a field in app/core/config.py (set from backend/.env).
+
+models:
+  sonnet:
+    provider: anthropic
+    model_id_setting: anthropic_main_model
+    purpose: main reasoning and writing (Arabic, Egyptian dialect), vision
+    price_input_per_mtok: 2.00
+    price_output_per_mtok: 10.00
+    max_tokens: 4000
+    timeout_s: 60
+    refusal_fallback: true   # server-side fallback on a safety decline (Anthropic beta)
+  haiku:
+    provider: anthropic
+    model_id_setting: anthropic_light_model
+    purpose: fast and cheap (chatbot, classification, short captions)
+    price_input_per_mtok: 0.10
+    price_output_per_mtok: 0.50
+    max_tokens: 2000
+    timeout_s: 30
+  gemini_dev:
+    provider: gemini
+    model_id_setting: gemini_text_model
+    purpose: free tier for local development only, with fake demo data only (Google may use free-tier inputs)
+    price_input_per_mtok: 0
+    price_output_per_mtok: 0
+    max_tokens: 4000
+    timeout_s: 45
+    dev_only: true           # never used when ENV=production
+  fake:
+    provider: fake           # fixed outputs for tests and working without keys
+    model_id: fake
+    price_input_per_mtok: 0
+    price_output_per_mtok: 0
+    max_tokens: 4000
+    timeout_s: 1

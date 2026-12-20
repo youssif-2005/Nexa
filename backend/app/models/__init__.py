@@ -1,11 +1,13 @@
-"""SQLAlchemy models. Phase 1 tables; later phases add theirs (see docs/DATA-MODEL.md)."""
+"""SQLAlchemy models. Phase 1 and 2 tables; later phases add theirs (see docs/DATA-MODEL.md)."""
 
 from datetime import datetime
 
-from sqlalchemy import JSON, Boolean, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import Base, TimestampMixin, UTCDateTime, WorkspaceScoped
+from app.models.base import Base, TimestampMixin, UTCDateTime, WorkspaceScoped, _now
+
+USD = Numeric(12, 6, asdecimal=False)
 
 
 class User(TimestampMixin, Base):
@@ -116,6 +118,45 @@ class CreditAccount(WorkspaceScoped, TimestampMixin, Base):
     cycle_start: Mapped[datetime] = mapped_column(UTCDateTime)
     cycle_end: Mapped[datetime] = mapped_column(UTCDateTime)
     notes: Mapped[str | None] = mapped_column(Text)
+    # Phase 2: monthly USD guard on real model spend (reset with the credit cycle).
+    usd_cap_month: Mapped[float] = mapped_column(USD, default=0)
+    usd_spent_month: Mapped[float] = mapped_column(USD, default=0)
+
+
+class CreditLedger(WorkspaceScoped, Base):
+    """Every credit movement. A generation first writes a `reserve` row; it becomes `generation`
+    on success, or a `refund` row is added on failure."""
+
+    __tablename__ = "credit_ledger"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    delta: Mapped[int] = mapped_column(Integer)  # negative = spend
+    reason: Mapped[str] = mapped_column(String(20))  # reserve|generation|refund|monthly_reset|plan_change|admin
+    task: Mapped[str | None] = mapped_column(String(40))
+    ai_call_id: Mapped[str | None] = mapped_column(String(32))
+    reserve_id: Mapped[str | None] = mapped_column(String(32))  # a refund points at its reserve row
+    balance_after: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now, index=True)
+
+
+class AiCall(WorkspaceScoped, Base):
+    """One row per model attempt, failed ones included. No prompts or outputs are stored here."""
+
+    __tablename__ = "ai_calls"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    user_id: Mapped[str | None] = mapped_column(String(32))
+    task: Mapped[str] = mapped_column(String(40))
+    provider: Mapped[str] = mapped_column(String(20))
+    model: Mapped[str] = mapped_column(String(80))
+    prompt_version: Mapped[str] = mapped_column(String(60))
+    attempt: Mapped[int] = mapped_column(Integer)
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cost_usd: Mapped[float] = mapped_column(USD, default=0)
+    latency_ms: Mapped[int] = mapped_column(Integer, default=0)
+    ok: Mapped[bool] = mapped_column(Boolean)
+    error_code: Mapped[str | None] = mapped_column(String(30))
+    request_id: Mapped[str | None] = mapped_column(String(80))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now, index=True)
 
 
 __all__ = [
@@ -130,4 +171,6 @@ __all__ = [
     "OnboardingDraft",
     "File",
     "CreditAccount",
+    "CreditLedger",
+    "AiCall",
 ]

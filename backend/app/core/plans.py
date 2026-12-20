@@ -56,6 +56,15 @@ def plan_value(plan_id: str, feature: str):
     return _rows[feature][plan_id]
 
 
+# Monthly USD guard on real model spend per workspace (placeholders, change freely).
+# The whole app also has AI_GLOBAL_USD_CAP_MONTH.
+PLAN_USD_CAPS = {"free": 0.50, "pro": 5.00, "business": 15.00}
+
+
+def plan_usd_cap(plan_id: str) -> float:
+    return PLAN_USD_CAPS.get(plan_id, PLAN_USD_CAPS["free"])
+
+
 def plan_credits(plan_id: str) -> int:
     return int(plan_value(plan_id, "credits"))
 

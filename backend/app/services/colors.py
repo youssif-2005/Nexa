@@ -63,3 +63,23 @@ def tint(hex_color: str, amount: float = 0.88) -> str:
     n = int(hex_color[1:], 16)
     parts = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
     return _hex(round(v + (255 - v) * amount) for v in parts)
+
+
+def _luminance(hex_color: str) -> float:
+    def ch(c: int) -> float:
+        v = c / 255
+        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+    r, g, b = (int(hex_color[i : i + 2], 16) for i in (1, 3, 5))
+    return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
+
+
+def contrast(a: str, b: str) -> float:
+    """WCAG contrast ratio between two #RRGGBB colors."""
+    la, lb = sorted((_luminance(a), _luminance(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def palette_ok(primary: str, secondary: str) -> bool:
+    """Path B palettes: white text on primary, and primary text on the light secondary, both AA."""
+    return contrast(primary, "#FFFFFF") >= 4.5 and contrast(primary, secondary) >= 4.5

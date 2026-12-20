@@ -1,0 +1,32 @@
+# Task -> prompt, model chain, credit price (docs/AI-LAYER.md section 2).
+# AI_PROFILE=demo uses `models` as written. AI_PROFILE=dev sends every text task to
+# [gemini_dev, haiku]. Models whose provider has no key are skipped; an empty chain uses `fake`.
+# Credit prices match what the frontend shows (contentCost, imageCost, campaignCost, analysisCost).
+# effort: optional Claude effort level for the task (low | medium | high).
+
+tasks:
+  smoke:                 {prompt: smoke, version: v1, models: [haiku, sonnet, gemini_dev], credits: 0, effort: low}
+  brand_kit_build:       {prompt: brand_kit_build, version: v1, models: [sonnet, haiku, gemini_dev], credits: 0, effort: medium}
+  brand_kit_extract:     {prompt: brand_kit_extract, version: v1, models: [sonnet, gemini_dev], credits: 0, effort: medium}
+
+  # Phase 3 tools (prompts are added with each tool).
+  assistant:             {prompt: assistant, version: v1, models: [sonnet, haiku, gemini_dev], credits: 0}
+  data_summary:          {prompt: data_summary, version: v1, models: [sonnet, haiku, gemini_dev], credits: 0}
+  data_question:         {prompt: data_question, version: v1, models: [sonnet, haiku, gemini_dev], credits: 0}
+  data_column_map:       {prompt: data_column_map, version: v1, models: [haiku, sonnet], credits: 0, effort: low}
+  content_post:          {prompt: content_post, version: v1, models: [sonnet, haiku, gemini_dev], credits: 1}
+  content_ad:            {prompt: content_ad, version: v1, models: [sonnet, haiku, gemini_dev], credits: 1}
+  content_reel:          {prompt: content_reel, version: v1, models: [sonnet, haiku, gemini_dev], credits: 2}
+  content_hashtags:      {prompt: content_hashtags, version: v1, models: [haiku, sonnet], credits: 1, effort: low}
+  short_caption:         {prompt: short_caption, version: v1, models: [haiku, sonnet], credits: 0, effort: low}
+  autopilot_post:        {prompt: autopilot_post, version: v1, models: [sonnet, haiku], credits: 1}
+  occasion_campaign:     {prompt: occasion_campaign, version: v1, models: [sonnet, haiku, gemini_dev], credits: 3}
+  competitor_profile:    {prompt: competitor_profile, version: v1, models: [haiku, sonnet], credits: 0, effort: low}
+  competitor_analysis:   {prompt: competitor_analysis, version: v1, models: [sonnet, haiku, gemini_dev], credits: 2}
+  chatbot_reply:         {prompt: chatbot_reply, version: v1, models: [haiku, sonnet], credits: 0, effort: low}
+  chatbot_test:          {prompt: chatbot_reply, version: v1, models: [haiku], credits: 0, effort: low}
+  classify_message:      {prompt: classify_message, version: v1, models: [haiku], credits: 0, effort: low}
+
+# Image tasks go through IMAGE_PROVIDER (fake until the real provider is added, decision C18).
+image_tasks:
+  image_ad: {credits: 2}   # one run of 4 images

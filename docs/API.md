@@ -232,7 +232,7 @@ Validation: allowed types by **magic bytes** (`png`, `jpg`, `webp`, sanitized `s
 
 | Method | Path | Body | Returns | Phase |
 | --- | --- | --- | --- | --- |
-| GET | `/credits` | | `Credits` (`{used, total, renewsAt}`) | 1 (static) → 2 |
+| GET | `/credits` | | `Credits` (`{used, total, renewsAt}`) plus `balance`, `spendCapWarning`, `spendCapReached` | 2 |
 | GET | `/credits/usage` | | `CreditUsage[]` by tool, this cycle | 2 |
 | GET | `/credits/prices` | | `{task: credits}` (from routing.yaml, so the UI shows real costs) | 2 |
 | GET | `/billing/invoices` | | `Invoice[]` | 5 |
