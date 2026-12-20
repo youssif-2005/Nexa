@@ -1,0 +1,81 @@
+"""The worker loop: `uv run nexa-worker` (also started inside `uv run nexa-dev` for local work)."""
+
+import logging
+import os
+import socket
+import threading
+import time
+
+from sqlalchemy.orm import Session
+
+from app.automation import jobs
+from app.automation.handlers import HANDLERS, Permanent, Retry
+from app.models import Job, Post
+
+log = logging.getLogger("nexa.worker")
+WORKER_ID = f"{socket.gethostname()}:{os.getpid()}"
+
+
+def _on_dead(db: Session, job: Job) -> None:
+    if job.type == "publish_post":
+        from app.automation import state
+
+        post = db.get(Post, job.payload.get("post_id"))
+        if post and post.status in {"scheduled", "publishing"} and post.version == job.payload.get("version"):
+            state.move(db, post, "failed", "worker", reason="gave_up")
+            db.commit()
+
+
+def run_job(db: Session, job: Job) -> None:
+    db.expire_all()
+    handler = HANDLERS.get(job.type)
+    if handler is None:
+        jobs.fail(db, job, "unknown_type")
+        return
+    try:
+        handler(db, job)
+    except Retry as e:
+        if jobs.retry_or_die(db, job, str(e)):
+            _on_dead(db, job)
+        return
+    except Permanent as e:
+        jobs.fail(db, job, str(e))
+        return
+    except Exception as e:  # a bug or an outage: retry with backoff, never crash the loop
+        db.rollback()
+        log.exception("job %s (%s) failed", job.id, job.type)
+        if jobs.retry_or_die(db, job, type(e).__name__):
+            _on_dead(db, job)
+        return
+    jobs.succeed(db, job)
+
+
+def run_once(db: Session, worker_id: str = WORKER_ID, limit: int = 10) -> int:
+    """Claim and run the due jobs once. Returns how many ran."""
+    db.expire_all()  # always act on what is in the database now, never on objects read earlier
+    claimed = jobs.claim(db, worker_id, limit)
+    for job in claimed:
+        run_job(db, job)
+    return len(claimed)
+
+
+def loop(stop: threading.Event | None = None, interval_s: float = 2.0) -> None:
+    from app.db.session import get_db
+
+    log.info("worker %s started", WORKER_ID)
+    while not (stop and stop.is_set()):
+        gen = get_db()
+        db = next(gen)
+        try:
+            run_once(db)
+        except Exception:
+            log.exception("worker loop error")
+        finally:
+            gen.close()
+        time.sleep(interval_s)
+
+
+def start_in_thread() -> threading.Event:
+    stop = threading.Event()
+    threading.Thread(target=loop, args=(stop,), daemon=True, name="nexa-worker").start()
+    return stop

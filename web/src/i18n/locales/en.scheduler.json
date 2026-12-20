@@ -58,7 +58,8 @@
       "planDoneManual": "They were saved as drafts in the queue.",
       "planDoneAuto": "They will be published on time.",
       "planEmpty": "There are no free slots on the days you picked.",
-      "noCredits": "You don't have enough credits for next week's plan."
+      "noCredits": "You don't have enough credits for next week's plan.",
+      "planSoon": "Automatic weekly plans arrive with the next Autopilot step. For now, add posts yourself."
     },
     "queue": {
       "attention": "Needs your attention",
@@ -68,7 +69,7 @@
       "reschedule": "Reschedule",
       "rescheduled": "Scheduled for {{when}}",
       "retry": "Publish now",
-      "retried": "Post published",
+      "retried": "The post is back in the queue and publishes in a few seconds.",
       "upcoming": "Upcoming posts",
       "emptyTitle": "No upcoming posts",
       "emptyBody": "Create a new post or let Autopilot plan next week.",
@@ -86,7 +87,12 @@
         "occasion": "Occasion"
       },
       "sensitive": "Always needs your approval",
-      "postActions": "Post actions"
+      "postActions": "Post actions",
+      "reasonHints": {
+        "paused": "Publishing was paused at its time, so it wasn't published.",
+        "unknown_outcome": "We are not sure whether it was published. Check the channel before you retry, so it is not posted twice.",
+        "not_connected": "Telegram is not connected yet. Connect it on the Integrations page, then try again."
+      }
     },
     "approvals": {
       "selectAll": "Select all",

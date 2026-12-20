@@ -152,33 +152,27 @@ Fail reasons: `corrupted, empty, macros, too_big, too_many_rows, too_many_column
 | GET | `/images/ideas` | | `string[]` (by business type, no AI) |
 | DELETE | `/images/{id}` · POST `/images/{id}/restore` | | `ok` / `GeneratedImage` (soft delete) |
 
-## Posts and Scheduler (Phase 4, list/create in Phase 3 as drafts)
+## Posts and Scheduler (Phase 4a, built)
 
 | Method | Path | Body | Returns |
 | --- | --- | --- | --- |
-| GET | `/posts?from=&to=&status=` | | `ScheduledPost[]` (statuses mapped for the UI, see AUTOMATION.md) |
-| POST | `/posts` | `{caption, scheduledAt, imageUrl?, platform, draft?}` | `ScheduledPost` (owner-written: `scheduled` unless `draft`) |
-| PATCH | `/posts/{id}` | `{caption?, scheduledAt?, imageUrl?, platform?}` | `ok` (bumps `version`) |
-| POST | `/posts/{id}/approve` | | `ok` |
-| POST | `/posts/approve` | `{ids[]}` | `{approved: n}` |
-| POST | `/posts/{id}/reject` | `{reason?}` | `ok` |
-| POST | `/posts/{id}/restore` | | `ok` (rejected → previous state) |
-| POST | `/posts/{id}/reschedule` | `{scheduledAt?}` | `{scheduledAt}` (missed → scheduled, next best slot by default) |
-| POST | `/posts/{id}/retry` | | `ok` (failed → scheduled now) |
-| POST | `/posts/{id}/move` | `{dir: -1 \| 1}` | `ok` (swaps time with neighbour) |
-| GET | `/posts/{id}/events` | | audit log |
-| GET | `/publish-log` | | publish attempts, newest first |
+| GET | `/posts` | | `ScheduledPost[]` + `version, failReason?, publishedAt?` (UI statuses: `pending_approval` → `pending`, `approved`/`publishing` → `scheduled`, rejected and removed hidden) |
+| POST | `/posts` | `{caption, scheduledAt, imageUrl?, platform, draft?, source?, sensitive?, occasionId?}` | `ScheduledPost` (owner-written: `scheduled` unless `draft`; time must be in the future) |
+| PATCH | `/posts/{id}` | `{caption?, scheduledAt?, imageUrl?, platform?, status?: draft \| pending \| scheduled}` | `ScheduledPost` (content or time change bumps `version`; published posts give `conflict`) |
+| POST | `/posts/{id}/approve` · `/posts/approve {ids[]}` | | `ScheduledPost` / list of approved |
+| POST | `/posts/{id}/reject` | | `ok` (waiting post → rejected; any other queue post → removed) |
+| POST | `/posts/{id}/restore` | | `ScheduledPost` (undo of reject or remove) |
+| POST | `/posts/{id}/reschedule` | | `{scheduledAt, post}` (missed or failed → next preferred day/time, approved by this click) |
+| POST | `/posts/{id}/retry` | | `ScheduledPost` (failed → scheduled now; `paused` while the kill switch is on) |
+| POST | `/posts/{id}/move` | `{direction: -1 \| 1}` | `ok` (swaps time with the neighbour) |
+| GET | `/posts/{id}/events` | | audit log `[{from, to, actor, reason, version, at}]` |
 
-## Automation (Phase 4)
+## Automation (Phase 4a: settings and kill switch; plans, modes and best time in 4d)
 
 | Method | Path | Body | Returns |
 | --- | --- | --- | --- |
-| GET | `/automation/settings` | | `AutopilotSettings` + `activeHours, approvalChannel, autoConfirmedAt` |
-| PUT | `/automation/settings` | same | same. `mode: 'auto'` requires `confirmAuto: true` in the body the first time (sets `auto_confirmed_at`) |
-| POST | `/automation/pause` | `{paused: bool}` | `ok` (kill switch: cancels queued jobs that would publish or generate; nothing publishes while paused) |
-| POST | `/automation/generate-plan` | | `202 {jobId}` → result `ScheduledPost[]` |
-| GET | `/automation/best-time` | | `BestTime & {source: 'default' \| 'measured'}` |
-| GET | `/jobs/{id}` | | `{id, type, status, result?, error?}` (own workspace only) |
+| GET | `/automation` | | `AutopilotSettings` (`paused` is `workspaces.automation_paused`) |
+| PUT | `/automation` | any of `{mode, paused, configured, postsPerWeek, days, times, platforms}` | same |
 
 ## Occasions (Phase 4)
 

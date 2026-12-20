@@ -118,7 +118,6 @@ const readDb = (): MockDb => {
 
 const writeDb = (db: MockDb) => {
   localStorage.setItem(DB_KEY, JSON.stringify(db));
-  postsMem = null;
   filesMem = null;
   imagesMem = null;
   creditsSpent = 0;
@@ -164,30 +163,10 @@ function salesAnalysis(fileId: string): FileAnalysis {
 }
 
 
-/** In-memory post queue for this page load (approve / reject / edit change it). */
-let postsMem: ScheduledPost[] | null = null;
-const rawPosts = () => (postsMem ??= readDb().isNewAccount ? [] : structuredClone(mock.demoPosts));
-/**
- * Posts as of now. Time passing changes status: a scheduled post whose time came is
- * published (unless Autopilot is paused), and a post still waiting for approval is
- * Missed: it is NOT published, and the owner can reschedule it.
- */
-const posts = () => {
-  const now = Date.now();
-  const paused = autopilot().paused;
-  postsMem = rawPosts().map((p) => {
-    if (new Date(p.scheduledAt).getTime() > now) return p;
-    if (p.status === 'pending') return { ...p, status: 'missed' as const };
-    if (p.status === 'scheduled') return { ...p, status: paused ? ('missed' as const) : ('published' as const) };
-    return p;
-  });
-  return postsMem;
-};
+/** The last post list loaded from the server, for tools that are still mocked (occasions) until Phase 4d. */
+let postsSeen: ScheduledPost[] = [];
+const posts = () => postsSeen;
 
-const autopilot = (): AutopilotSettings => {
-  const db = readDb();
-  return db.autopilot ?? (db.isNewAccount ? mock.newAutopilot : mock.demoAutopilot);
-};
 
 /** One Telegram bot for the account: it publishes posts and answers customers. */
 const telegramConnection = (): TelegramConnection => {
@@ -198,14 +177,6 @@ const telegramConnection = (): TelegramConnection => {
 };
 const telegramConnected = () => telegramConnection().connected;
 
-/** Next slot on the audience's best day and time (used to reschedule with one click). */
-const nextBestSlot = () => {
-  const d = new Date();
-  const [hh, mm] = mock.bestTime.time.split(':').map(Number);
-  d.setDate(d.getDate() + ((mock.bestTime.day - d.getDay() + 7) % 7 || 7));
-  d.setHours(hh, mm, 0, 0);
-  return d.toISOString();
-};
 
 const planCredits: Record<User['plan'], number> = { free: 30, pro: 400, business: 1500 };
 const teamLimit: Record<User['plan'], number> = { free: 1, pro: 2, business: 5 };
@@ -472,90 +443,51 @@ export const api = {
     list: () => respond<AppNotification[]>(readDb().isNewAccount ? [] : mock.demoNotifications),
   },
   posts: {
-    list: () => respond<ScheduledPost[]>(posts()),
+    list: () => http<ScheduledPost[]>('GET', '/posts').then((list) => ((postsSeen = list), list)),
     /** Approve a post waiting for approval: it becomes scheduled. */
-    approve: (id: string) => {
-      postsMem = posts().map((p) => (p.id === id ? { ...p, status: 'scheduled' as const } : p));
-      return respond({ ok: true as const }, 350);
-    },
-    /** Reject a post: it leaves the queue (restore() undoes it). */
-    reject: (id: string) => {
-      postsMem = posts().filter((p) => p.id !== id);
-      return respond({ ok: true as const }, 350);
-    },
-    restore: (post: ScheduledPost) => {
-      postsMem = [...posts(), post];
-      return respond({ ok: true as const }, 200);
-    },
+    approve: (id: string) => http<ScheduledPost>('POST', `/posts/${id}/approve`).then(() => ({ ok: true as const })),
+    /** Reject a waiting post, or remove any other queue post (restore() undoes both). */
+    reject: (id: string) => http<{ ok: true }>('POST', `/posts/${id}/reject`),
+    restore: (post: ScheduledPost) => http<ScheduledPost>('POST', `/posts/${post.id}/restore`).then(() => ({ ok: true as const })),
     /** Create or save a post from the post editor. */
-    create: (input: Pick<ScheduledPost, 'caption' | 'scheduledAt' | 'imageUrl' | 'platform'> & { draft?: boolean }) => {
-      const post: ScheduledPost = { id: `p_${Date.now()}`, caption: input.caption, imageUrl: input.imageUrl, platform: input.platform, scheduledAt: input.scheduledAt, status: input.draft ? 'draft' : 'scheduled', source: 'manual' };
-      postsMem = [...posts(), post];
-      return respond(post, 450);
-    },
-    update: (id: string, patch: Partial<Pick<ScheduledPost, 'caption' | 'scheduledAt' | 'imageUrl' | 'platform' | 'status'>>) => {
-      postsMem = posts().map((p) => (p.id === id ? { ...p, ...patch } : p));
-      return respond({ ok: true as const }, 400);
-    },
-    approveMany: (ids: string[]) => {
-      postsMem = posts().map((p) => (ids.includes(p.id) && p.status === 'pending' ? { ...p, status: 'scheduled' as const } : p));
-      return respond({ ok: true as const }, 500);
-    },
-    /** One-click fix for a missed post: the next best time, approved. */
-    reschedule: (id: string) => {
-      const at = nextBestSlot();
-      postsMem = posts().map((p) => (p.id === id ? { ...p, scheduledAt: at, status: 'scheduled' as const } : p));
-      return respond({ scheduledAt: at }, 400);
-    },
-    /** Try a failed post again now (the mock always succeeds). */
-    retry: (id: string) => {
-      postsMem = posts().map((p) => (p.id === id ? { ...p, scheduledAt: new Date().toISOString(), status: 'published' as const } : p));
-      return respond({ ok: true as const }, 900);
-    },
+    create: (input: Pick<ScheduledPost, 'caption' | 'scheduledAt' | 'imageUrl' | 'platform'> & { draft?: boolean }) =>
+      http<ScheduledPost>('POST', '/posts', { body: { caption: input.caption, imageUrl: input.imageUrl, platform: input.platform, scheduledAt: input.scheduledAt, draft: !!input.draft } }),
+    update: (id: string, patch: Partial<Pick<ScheduledPost, 'caption' | 'scheduledAt' | 'imageUrl' | 'platform' | 'status'>>) =>
+      http<ScheduledPost>('PATCH', `/posts/${id}`, { body: patch }).then(() => ({ ok: true as const })),
+    approveMany: (ids: string[]) => http<ScheduledPost[]>('POST', '/posts/approve', { body: { ids } }).then(() => ({ ok: true as const })),
+    /** One-click fix for a missed post: the next preferred day and time, approved by this click. */
+    reschedule: (id: string) => http<{ scheduledAt: string }>('POST', `/posts/${id}/reschedule`),
+    /** Try a failed post again now (it goes back to the queue; the worker publishes it). */
+    retry: (id: string) => http<ScheduledPost>('POST', `/posts/${id}/retry`).then(() => ({ ok: true as const })),
     /** Move a post earlier or later in the queue: it swaps times with its neighbour. */
-    move: (id: string, dir: -1 | 1) => {
-      const queue = posts()
-        .filter((p) => ['pending', 'scheduled', 'draft'].includes(p.status))
-        .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
-      const i = queue.findIndex((p) => p.id === id);
-      const j = i + dir;
-      if (i < 0 || j < 0 || j >= queue.length) return respond({ ok: true as const }, 100);
-      const [a, b] = [queue[i], queue[j]];
-      postsMem = posts().map((p) => (p.id === a.id ? { ...p, scheduledAt: b.scheduledAt } : p.id === b.id ? { ...p, scheduledAt: a.scheduledAt } : p));
-      return respond({ ok: true as const }, 250);
-    },
+    move: (id: string, dir: -1 | 1) => http<{ ok: true }>('POST', `/posts/${id}/move`, { body: { direction: dir } }),
     /** Schedule owner-written content on Telegram (the owner already reviewed it, so it is not pending). */
-    schedule: (input: { caption: string; scheduledAt: string; imageUrl?: string }) => {
-      const post: ScheduledPost = { id: `p_${Date.now()}`, caption: input.caption, imageUrl: input.imageUrl, platform: 'telegram', scheduledAt: input.scheduledAt, status: 'scheduled' };
-      postsMem = [...posts(), post];
-      return respond(post, 500);
-    },
-    updateCaption: (id: string, caption: string) => {
-      postsMem = posts().map((p) => (p.id === id ? { ...p, caption } : p));
-      return respond({ ok: true as const }, 350);
-    },
+    schedule: (input: { caption: string; scheduledAt: string; imageUrl?: string }) =>
+      http<ScheduledPost>('POST', '/posts', { body: { caption: input.caption, scheduledAt: input.scheduledAt, imageUrl: input.imageUrl, platform: 'telegram' } }),
+    updateCaption: (id: string, caption: string) => http<ScheduledPost>('PATCH', `/posts/${id}`, { body: { caption } }).then(() => ({ ok: true as const })),
   },
   dashboard: {
     /**
-     * Real (server): the data insight, the "post your best seller" suggestion, and the data file and competitors
-     * setup steps. MOCK until Phase 4: post counts, approvals, messages, trends and the other suggestions.
+     * Real (server): the data insight, post and approval counts, the "post your best seller" suggestion, and the
+     * data file and competitors setup steps. MOCK until Phase 4: messages and the other suggestions.
      */
     summary: async (): Promise<DashboardSummary> => {
-      const real = await http<{ insight: DataInsight | null; topProduct: string | null; setup: { dataFile: boolean; competitors: boolean } }>('GET', '/dashboard/data');
+      const real = await http<{
+        insight: DataInsight | null;
+        topProduct: string | null;
+        setup: { dataFile: boolean; competitors: boolean };
+        posts: { scheduledPosts: number; pendingApprovals: number };
+      }>('GET', '/dashboard/data');
       const db = readDb();
-      const list = posts();
-      const stats = {
-        scheduledPosts: list.filter((p) => p.status === 'scheduled').length,
-        pendingApprovals: list.filter((p) => p.status === 'pending').length,
-        newMessages: db.isNewAccount ? 0 : mock.demoDashboard.newMessages,
-      };
+      // MOCK until Phase 4e: customer messages.
+      const stats = { ...real.posts, newMessages: db.isNewAccount ? 0 : mock.demoDashboard.newMessages };
       const telegram = telegramConnected();
       const top: Suggestion[] = real.topProduct ? [{ id: 's0', kind: 'post_top_product', params: { product: real.topProduct }, href: '/app/content' }] : [];
       if (!db.isNewAccount) {
         return {
           isNewAccount: false,
           stats,
-          trends: mock.demoDashboard.trends,
+          trends: {}, // no week-over-week history yet
           insight: real.insight,
           suggestions: [...top, { id: 's2', kind: 'best_time', params: { day: 4, hour: 17 }, href: '/app/scheduler' }, { id: 's3', kind: 'occasion', params: { occasion: 'occasions.newYear' }, href: '/app/occasions' }],
           setup: { ...mock.demoDashboard.setup, ...real.setup },
@@ -624,12 +556,13 @@ export const api = {
      * library) and, with an offer, the announcement. The owner reviewed every piece here, so the
      * posts are scheduled, sensitive occasions included.
      */
-    approve: (campaign: OccasionCampaign) => {
+    approve: async (campaign: OccasionCampaign) => {
       const o = mock.demoOccasions.find((x) => x.id === campaign.occasionId)!;
-      const base = { platform: 'telegram' as const, source: 'occasion' as const, sensitive: o.sensitive, occasionId: o.id, status: 'scheduled' as const };
-      const made: ScheduledPost[] = [{ ...base, id: `p_occ_${Date.now()}_g`, caption: campaign.greeting.text, scheduledAt: campaign.greeting.scheduledAt, imageUrl: `image:${campaign.greeting.image.id}` }];
-      if (campaign.includeOffer) made.push({ ...base, id: `p_occ_${Date.now()}_a`, caption: campaign.announcement.text, scheduledAt: campaign.announcement.scheduledAt });
-      postsMem = [...posts(), ...made];
+      // The owner reviewed every piece in the campaign builder: that is the approval (sensitive occasions included).
+      const base = { platform: 'telegram' as const, source: 'occasion' as const, sensitive: o.sensitive, occasionId: o.id };
+      const pieces: { caption: string; scheduledAt: string; imageUrl?: string }[] = [{ caption: campaign.greeting.text, scheduledAt: campaign.greeting.scheduledAt, imageUrl: `image:${campaign.greeting.image.id}` }];
+      if (campaign.includeOffer) pieces.push({ caption: campaign.announcement.text, scheduledAt: campaign.announcement.scheduledAt });
+      const made = await Promise.all(pieces.map((p) => http<ScheduledPost>('POST', '/posts', { body: { ...base, ...p } })));
       // MOCK until Phase 4: occasion images stay in this page-load list, not in the real image library.
       imagesMem = [campaign.greeting.image, ...images().filter((i) => i.id !== campaign.greeting.image.id)];
       const st = occasionState();
@@ -782,12 +715,10 @@ export const api = {
     },
   },
   autopilot: {
-    get: () => respond<AutopilotSettings>(autopilot(), 250),
-    update: (settings: AutopilotSettings) => {
-      const db = readDb();
-      localStorage.setItem(DB_KEY, JSON.stringify({ ...db, autopilot: settings }));
-      return respond(settings, 400);
-    },
+    /** Real: mode, preferences and the pause switch (the kill switch for all publishing). */
+    get: () => http<AutopilotSettings>('GET', '/automation'),
+    update: (settings: AutopilotSettings) => http<AutopilotSettings>('PUT', '/automation', { body: settings }),
+    /** MOCK until Phase 4d: the best time comes from demo data. */
     bestTime: () => respond<BestTime>(mock.bestTime, 150),
     telegram: () => respond(telegramConnected(), 100),
     /**
@@ -795,32 +726,8 @@ export const api = {
      * waiting for approval (with approval) or scheduled (fully automatic).
      * Costs 1 credit per post.
      */
-    generatePlan: (): Promise<ScheduledPost[]> => {
-      const s = autopilot();
-      const c = creditsNow();
-      if (c.total - c.used < s.postsPerWeek) return fail(new ApiError('no_credits'), 600);
-      const slots: Date[] = [];
-      const days = s.days.length ? s.days : [4];
-      const times = s.times.length ? s.times : ['19:00'];
-      for (let offset = 1; offset <= 14 && slots.length < s.postsPerWeek; offset++) {
-        const d = new Date();
-        d.setDate(d.getDate() + offset);
-        if (!days.includes(d.getDay())) continue;
-        const [hh, mm] = times[slots.length % times.length].split(':').map(Number);
-        d.setHours(hh, mm, 0, 0);
-        if (!posts().some((p) => p.scheduledAt === d.toISOString())) slots.push(d);
-      }
-      spend('autopilot', slots.length);
-      const g = generateContext();
-      const ideas = contentMock.topicIdeas[g.type];
-      const status = s.mode === 'manual' ? 'draft' : s.mode === 'approval' ? 'pending' : 'scheduled';
-      const made = slots.map((d, i): ScheduledPost => {
-        const v = contentMock.buildVariant({ kind: 'post', topic: ideas[i % ideas.length], platform: 'telegram', goal: 'sales', tone: (readDb().brand ?? mock.demoBrandKit).tone, language: (readDb().brand ?? mock.demoBrandKit).language }, i, g);
-        return { id: `p_plan_${Date.now()}_${i}`, caption: v.text, platform: 'telegram', scheduledAt: d.toISOString(), status, source: 'autopilot' };
-      });
-      postsMem = [...posts(), ...made];
-      return respond(made, 2400);
-    },
+    /** Autopilot plans arrive in Phase 4d (real generation with the AI layer). */
+    generatePlan: (): Promise<ScheduledPost[]> => fail(new ApiError('not_ready'), 300),
   },
   content: {
     suggestHashtags: (text: string) => http<string[]>('POST', '/content/hashtags/suggest', { body: { text } }),

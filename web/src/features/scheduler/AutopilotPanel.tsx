@@ -109,6 +109,7 @@ export function AutopilotPanel({ onShowApprovals }: { onShowApprovals: () => voi
       });
     } catch (e) {
       if (e instanceof ApiError && e.code === 'no_credits') toast({ tone: 'error', title: t('scheduler.autopilot.noCredits') });
+      else if (e instanceof ApiError && e.code === 'not_ready') toast({ tone: 'info', title: t('scheduler.autopilot.planSoon') });
       else throw e;
     } finally {
       setPlanning(false);

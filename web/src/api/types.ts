@@ -114,6 +114,11 @@ export interface ScheduledPost {
   sensitive?: boolean;
   /** The occasion campaign this post belongs to. */
   occasionId?: string;
+  /** Why a post is missed or failed: paused, not_approved_in_time, unknown_outcome, not_connected, ... */
+  failReason?: string;
+  /** Bumped on every edit (old approvals and jobs no longer apply). */
+  version?: number;
+  publishedAt?: string;
 }
 
 export type OccasionType = 'religious' | 'national' | 'social' | 'commercial' | 'global' | 'business';

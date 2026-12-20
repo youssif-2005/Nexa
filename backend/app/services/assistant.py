@@ -25,6 +25,7 @@ from app.db.scoped import get_scoped, scoped
 from app.models import AssistantConversation, AssistantMessage, CompetitorAnalysisRow, CompetitorRow, DataAnalysis, File
 from app.services.analyst import WEEKDAYS, readable, safe_text
 from app.services.brand import get_brand_kit, get_business
+from app.services.posts import counts as post_counts
 
 log = logging.getLogger("nexa.assistant")
 REPAIR = "\nYour previous reply used numbers that are not in the data block ({numbers}). Use only numbers from the data, or say the data is missing."  # noqa: E501
@@ -373,4 +374,5 @@ def dashboard_data(db: Session, wid: str) -> dict:
         "insight": insight,
         "topProduct": insight["records"][0]["product"] if insight else None,
         "setup": {"dataFile": data_file is not None, "competitors": competitors is not None},
+        "posts": post_counts(db, wid),
     }

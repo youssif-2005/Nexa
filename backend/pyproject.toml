@@ -29,6 +29,7 @@ dependencies = [
 
 [project.scripts]
 nexa-dev = "app.cli:dev"
+nexa-worker = "app.cli:worker"
 nexa-migrate = "app.cli:migrate"
 nexa-seed = "app.cli:seed"
 nexa-ai-smoke = "app.cli:ai_smoke"

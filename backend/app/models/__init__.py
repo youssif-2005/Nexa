@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import JSON, Boolean, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin, UTCDateTime, WorkspaceScoped, _now
@@ -312,3 +312,98 @@ class AssistantMessage(WorkspaceScoped, Base):
     card: Mapped[dict | None] = mapped_column(JSON)
     follow_ups: Mapped[list | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
+
+
+# ---------- Phase 4a: posts, publishing, jobs ----------
+
+
+class Post(WorkspaceScoped, TimestampMixin, Base):
+    """A post in the queue. `status` is changed only by app.automation.state (decision P4A-STATE)."""
+
+    __tablename__ = "posts"
+    __table_args__ = (Index("ix_posts_ws_status_time", "workspace_id", "status", "scheduled_at"),)
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    caption: Mapped[str] = mapped_column(Text)
+    image_ref: Mapped[str | None] = mapped_column(String(300))  # "image:<id>" or an https URL
+    platform: Mapped[str] = mapped_column(String(16), default="telegram")
+    scheduled_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    status: Mapped[str] = mapped_column(String(20))
+    source: Mapped[str] = mapped_column(String(12), default="manual")  # manual | autopilot | occasion | assistant
+    sensitive: Mapped[bool] = mapped_column(Boolean, default=False)
+    occasion_id: Mapped[str | None] = mapped_column(String(64))
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    approved_by: Mapped[str | None] = mapped_column(String(64))
+    approved_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    external_id: Mapped[str | None] = mapped_column(String(64))
+    published_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    fail_reason: Mapped[str | None] = mapped_column(String(40))
+    created_by: Mapped[str | None] = mapped_column(String(32))
+    deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+class PostEvent(WorkspaceScoped, Base):
+    """Append-only audit log: one row per status change (and per edit)."""
+
+    __tablename__ = "post_events"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    post_id: Mapped[str] = mapped_column(String(32), ForeignKey("posts.id", ondelete="CASCADE"), index=True)
+    from_status: Mapped[str | None] = mapped_column(String(20))
+    to_status: Mapped[str] = mapped_column(String(20))
+    actor_type: Mapped[str] = mapped_column(String(16))  # user | autopilot | system | owner_telegram | worker
+    actor_id: Mapped[str | None] = mapped_column(String(64))
+    reason: Mapped[str | None] = mapped_column(String(80))
+    version: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
+
+
+class PublishAttempt(WorkspaceScoped, Base):
+    __tablename__ = "publish_attempts"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    post_id: Mapped[str] = mapped_column(String(32), ForeignKey("posts.id", ondelete="CASCADE"), index=True)
+    job_id: Mapped[str | None] = mapped_column(String(32))
+    attempt: Mapped[int] = mapped_column(Integer)
+    started_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    ok: Mapped[bool | None] = mapped_column(Boolean)
+    error_code: Mapped[str | None] = mapped_column(String(40))
+    external_id: Mapped[str | None] = mapped_column(String(64))
+
+
+class Job(Base):
+    """Background job (AUTOMATION.md). workspace_id is null only for global jobs."""
+
+    __tablename__ = "jobs"
+    __table_args__ = (Index("ix_jobs_status_run_at", "status", "run_at"),)
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    workspace_id: Mapped[str | None] = mapped_column(
+        String(32), ForeignKey("workspaces.id", ondelete="CASCADE"), index=True
+    )
+    type: Mapped[str] = mapped_column(String(40))
+    payload: Mapped[dict] = mapped_column(JSON, default=dict)
+    run_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    status: Mapped[str] = mapped_column(String(12), default="queued")  # queued running succeeded failed dead cancelled
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    max_attempts: Mapped[int] = mapped_column(Integer, default=5)
+    last_error: Mapped[str | None] = mapped_column(String(300))
+    dedupe_key: Mapped[str | None] = mapped_column(String(120), unique=True)
+    locked_by: Mapped[str | None] = mapped_column(String(64))
+    locked_until: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+class AutomationSettings(Base):
+    """One row per workspace. The kill switch itself is workspaces.automation_paused."""
+
+    __tablename__ = "automation_settings"
+    workspace_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("workspaces.id", ondelete="CASCADE"), primary_key=True
+    )
+    mode: Mapped[str] = mapped_column(String(10), default="approval")
+    auto_confirmed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    configured: Mapped[bool] = mapped_column(Boolean, default=False)
+    posts_per_week: Mapped[int] = mapped_column(Integer, default=3)
+    days: Mapped[list] = mapped_column(JSON, default=list)
+    times: Mapped[list] = mapped_column(JSON, default=list)
+    platforms: Mapped[list] = mapped_column(JSON, default=list)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now, onupdate=_now)

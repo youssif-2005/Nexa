@@ -35,6 +35,14 @@ MESSAGES: dict[str, dict[str, str]] = {
         "ar": "مقدرناش نقرا الملف ده. اتأكد إنه Excel أو CSV أو Word سليم ومن غير ماكرو.",
         "en": "We could not read this file. Make sure it is a valid Excel, CSV or Word file without macros.",
     },
+    "conflict": {
+        "ar": "حالة البوست اتغيّرت، حدّث الصفحة وجرّب تاني.",
+        "en": "The post changed in the meantime. Refresh and try again.",
+    },
+    "paused": {
+        "ar": "النشر التلقائي متوقف. شغّله الأول.",
+        "en": "Automation is paused. Turn it on first.",
+    },
     "not_ready": {"ar": "الملف لسه بيتحلل.", "en": "The file is still being analyzed."},
     "rate_limited": {
         "ar": "محاولات كتير، استنى دقيقة وجرّب تاني.",

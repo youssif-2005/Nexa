@@ -1,0 +1,83 @@
+"""Job handlers. Each one re-reads the post and acts only if the job still applies (same version, right state)."""
+
+import logging
+
+from sqlalchemy.orm import Session
+
+from app.automation import clock, state
+from app.automation.channels import ChannelError, adapter_for
+from app.core.ids import new_id
+from app.models import Job, Post, PublishAttempt, Workspace
+
+log = logging.getLogger("nexa.worker")
+
+
+class Retry(Exception):
+    """Try the job again later (backoff)."""
+
+
+class Permanent(Exception):
+    """Do not try again."""
+
+
+def _post(db: Session, job: Job) -> Post | None:
+    post = db.get(Post, job.payload.get("post_id"))
+    if post is None or post.workspace_id != job.workspace_id or post.deleted_at:
+        return None
+    if post.version != job.payload.get("version"):
+        return None  # edited since: a newer job exists for the new version
+    return post
+
+
+def publish_post(db: Session, job: Job) -> None:
+    post = _post(db, job)
+    if post is None:
+        return
+    if post.status == "publishing" and not post.external_id:
+        # A previous run took it and then died before saving the result. It may or may not have been sent:
+        # never send again automatically (a duplicate on a real page is worse than a missed post).
+        state.move(db, post, "failed", "worker", reason="unknown_outcome")
+        db.commit()
+        log.warning("post %s: unknown outcome after a crash, marked failed", post.id)
+        return
+    if post.status != "scheduled":
+        return
+    ws = db.get(Workspace, post.workspace_id)
+    if ws.automation_paused:
+        # Kill switch: nothing is published. Its time has come, so it becomes missed (the owner reschedules).
+        state.move(db, post, "missed", "system", reason="paused")
+        db.commit()
+        return
+    # Claim the post: scheduled -> publishing, only if nobody else did (conditional update on status + version).
+    if not state.move(db, post, "publishing", "worker", job.id):
+        return
+    attempt = PublishAttempt(id=new_id("pat"), workspace_id=post.workspace_id, post_id=post.id, job_id=job.id,
+                             attempt=job.attempts, started_at=clock.now())  # fmt: skip
+    db.add(attempt)
+    db.commit()  # the claim is saved BEFORE sending: a crash after this point is seen as "publishing"
+    try:
+        result = adapter_for(post.platform).publish(db, post)
+    except ChannelError as e:
+        attempt.ok, attempt.error_code, attempt.finished_at = False, e.code, clock.now()
+        if e.retryable and job.attempts < job.max_attempts:
+            state.move(db, post, "scheduled", "worker", reason=f"retry:{e.code}", version=job.payload["version"])
+            db.commit()
+            raise Retry(e.code) from e
+        state.move(db, post, "failed", "worker", reason=e.code)
+        db.commit()
+        raise Permanent(e.code) from e
+    post.external_id = result.external_id
+    attempt.ok, attempt.external_id, attempt.finished_at = True, result.external_id, clock.now()
+    state.move(db, post, "published", "worker", job.id)
+    db.commit()
+
+
+def mark_missed(db: Session, job: Job) -> None:
+    post = _post(db, job)
+    if post is None or post.status != "pending_approval":
+        return
+    state.move(db, post, "missed", "system", reason="not_approved_in_time")
+    db.commit()
+
+
+HANDLERS = {"publish_post": publish_post, "mark_missed": mark_missed}

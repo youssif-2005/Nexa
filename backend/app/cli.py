@@ -1,4 +1,4 @@
-"""Commands: `uv run nexa-dev`, `uv run nexa-migrate`, `uv run nexa-seed`, `uv run nexa-ai-smoke`."""
+"""Commands: `uv run nexa-dev`, `nexa-worker`, `nexa-migrate`, `nexa-seed`, `nexa-ai-smoke` (all with `uv run`)."""
 
 from pathlib import Path
 
@@ -14,10 +14,24 @@ def migrate() -> None:
 
 def dev() -> None:
     """Migrate, then run the API with auto-reload on http://localhost:8000."""
+    import os
+
     import uvicorn
 
     migrate()
+    os.environ.setdefault("WORKER_IN_API", "1")  # the job worker runs in the dev server (one process)
     uvicorn.run("app.main:app", host="127.0.0.1", port=8000, reload=True, reload_dirs=[str(Path(BACKEND_DIR) / "app")])
+
+
+def worker() -> None:
+    """Run the job worker (publishing, missed posts). One process is enough for the MVP."""
+    import logging
+
+    from app.automation.worker import loop
+
+    logging.basicConfig(level=logging.INFO)
+    migrate()
+    loop()
 
 
 def seed() -> None:

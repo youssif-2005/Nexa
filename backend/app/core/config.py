@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     assistant_history_chars: int = 600  # each earlier message is cut to this length
     assistant_max_messages: int = 200  # per conversation; then start a new chat
     assistant_per_minute: int = 15
+    # Automation (Phase 4)
+    worker_in_api: bool = False  # nexa-dev sets WORKER_IN_API=1 so the worker runs inside the dev server
 
     # Plans (decision C10): switch off to let every plan use every feature.
     plan_limits_enforced: bool = True

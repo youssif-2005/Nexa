@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { formatDate, formatNumber, formatTime } from '@/lib/format';
 import { api } from '@/api/client';
+import { ApiError } from '@/api/http';
 import { useAutopilot, usePosts, useTelegramConnected } from '@/api/hooks';
 import type { ScheduledPost } from '@/api/types';
 import { statusMap } from '@/components/ui/Badge';
@@ -179,6 +180,11 @@ function QueueView({ posts, onEdit, onNew }: { posts: ScheduledPost[]; onEdit: (
     try {
       await fn();
       invalidate();
+    } catch (e) {
+      // The server says why in the owner's language (paused, already published, changed meanwhile).
+      if (!(e instanceof ApiError)) throw e;
+      toast({ tone: 'error', title: e.message });
+      invalidate();
     } finally {
       setBusy(undefined);
     }
@@ -215,7 +221,7 @@ function QueueView({ posts, onEdit, onNew }: { posts: ScheduledPost[]; onEdit: (
                   post={p}
                   actions={
                     <>
-                      <p className="w-full text-sm text-muted-foreground sm:w-auto sm:max-w-48">{p.status === 'missed' ? t('scheduler.queue.missedHint') : t('scheduler.queue.failedHint')}</p>
+                      <p className="w-full text-sm text-muted-foreground sm:w-auto sm:max-w-48">{p.failReason && ['paused', 'unknown_outcome', 'not_connected'].includes(p.failReason) ? t(`scheduler.queue.reasonHints.${p.failReason}`) : p.status === 'missed' ? t('scheduler.queue.missedHint') : t('scheduler.queue.failedHint')}</p>
                       {p.status === 'missed' ? (
                         <Button
                           size="sm"

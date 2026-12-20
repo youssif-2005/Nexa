@@ -1,5 +1,6 @@
 import logging
 import uuid
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -17,6 +18,7 @@ from app.api.routes import (
     files,
     images,
     onboarding,
+    posts,
     public,
 )
 from app.core.config import get_settings
@@ -25,9 +27,22 @@ from app.core.errors import install_error_handlers
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    stop = None
+    if get_settings().worker_in_api:  # local dev only: one command runs the API and the job worker
+        from app.automation.worker import start_in_thread
+
+        stop = start_in_thread()
+    yield
+    if stop:
+        stop.set()
+
+
 def create_app() -> FastAPI:
     s = get_settings()
     app = FastAPI(
+        lifespan=lifespan,
         title="NEXA API",
         version="0.1.0",
         docs_url=None if s.is_production else "/docs",
@@ -71,6 +86,7 @@ def create_app() -> FastAPI:
         analyst.router,
         competitors.router,
         assistant.router,
+        posts.router,
     ):
         app.include_router(r, prefix="/api/v1")
     if not s.is_production:

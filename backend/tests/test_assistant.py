@@ -270,7 +270,12 @@ def test_context_has_brand_business_competitors_and_stats(owner, prompts):
 
 def test_dashboard_data_is_real(owner):
     d = owner.get("/api/v1/dashboard/data").json()
-    assert d == {"insight": None, "topProduct": None, "setup": {"dataFile": False, "competitors": False}}
+    assert d == {
+        "insight": None,
+        "topProduct": None,
+        "setup": {"dataFile": False, "competitors": False},
+        "posts": {"scheduledPosts": 0, "pendingApprovals": 0},
+    }
     fid = with_sales(owner)
     analysis = owner.get(f"/api/v1/analyst/files/{fid}/analysis").json()
     d = owner.get("/api/v1/dashboard/data").json()
