@@ -437,6 +437,42 @@ def test_prompts_render_in_each_language(language):
         assert user.strip()
 
 
+@pytest.mark.parametrize("language", ["egyptian", "msa", "english"])
+def test_every_prompt_forbids_names_compliments_and_invented_facts(language):
+    """The model once greeted the owner as "يا سارة" (a name it made up). Every task's system prompt
+    carries the rule, in every language, whatever the brand."""
+    from app.ai import service
+
+    brand = {"brand_name": "حلويات سارة الجديدة", "business_type": "bakery", "tone": "friendly", "style": "warm"}
+    # Every task renders its system prompt from this one shared template.
+    assert '"_shared/brand_system.md.j2"' in open(service.__file__, encoding="utf-8").read()
+    system = service._env.get_template("_shared/brand_system.md.j2").render(
+        brand=brand, business={"name": "حلويات سارة"}, language=language, today="2026-12-20"
+    )
+    assert "Never address anyone by name unless that exact name is in the context" in system
+    assert "No personal compliments" in system
+    assert "Never invent facts" in system
+
+
+def test_analyst_answer_prompt_carries_the_name_rule(client, monkeypatch):
+    from app.ai.providers import FakeProvider
+
+    sent = []
+    real = FakeProvider.generate
+
+    def spy(self, spec, req):
+        sent.append(req.system)
+        return real(self, spec, req)
+
+    monkeypatch.setattr(FakeProvider, "generate", spy)
+    signup(client)
+    fid = client.post("/api/v1/analyst/sample").json()["id"]
+    client.post(f"/api/v1/analyst/files/{fid}/analyze")
+    client.post(f"/api/v1/analyst/files/{fid}/ask", json={"question": "إمتى بنبيع أكتر؟"})
+    assert len(sent) >= 2
+    assert all("Never address anyone by name" in s and "No personal compliments" in s for s in sent)
+
+
 def test_build_brand_uses_ai_and_checks_contrast(client, monkeypatch):
     from app.ai import fake_outputs
 
