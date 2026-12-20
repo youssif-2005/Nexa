@@ -48,3 +48,9 @@ One line per decision, newest last. Format: date · id · decision · (who).
 - 2026-12-20 · P2-ONBOARD · Onboarding Path A/B use the AI layer (0 credits) and fall back to config defaults when it is unavailable; Path B palettes are checked for AA contrast in code · (agent)
 - 2026-12-20 · P2-FE · Frontend credits stay mocked until the tools spend real credits (Phase 3), so the UI never mixes real and mock numbers · (agent)
 - 2026-12-20 · P2-DEV-LIMITS · Known limit of AI_PROFILE=dev: the quality of Gemini free-tier output in Egyptian Arabic is judged by the user; prompts are not tuned until the user sends examples · (user)
+- 2026-12-20 · P3A-REGEN · Regenerating one Content Studio card costs no credits (it is part of the paid run) but is capped at 6 per run; it still counts toward the USD caps (run_text charge=False).
+- 2026-12-20 · P3A-FREE · Hashtag suggestions and topic ideas cost 0 credits; they are rate-limited to 20 per minute per workspace and ideas are cached 12 h. Ideas fall back to the per-type config list if the AI is unavailable.
+- 2026-12-20 · P3A-IDS · Variant ids are `<generationId>-<n>` so regenerate and save can find their run without the client resending the brief.
+- 2026-12-20 · P3A-LIB · Saved content is soft-deleted (deleted_at) so the library's Undo can restore it.
+- 2026-12-20 · P3A-CREDITS-FE · The header credits counter and the Settings usage now read the real /credits; credits spent by still-mocked tools are added on top only for the current page load, and the demo-history usage numbers were removed (no fake metrics).
+- 2026-12-20 · P3A-FE · Frontend changes beyond client.ts for 3a: error toasts for regenerate/save in ContentPage and for hashtag suggestions in PostEditor (real calls can fail), 3 new i18n keys each in content and scheduler, 3 AI error codes in http.ts.

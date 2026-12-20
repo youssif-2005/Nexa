@@ -1,0 +1,9 @@
+Write {{ count }} different short-video (reel) idea{{ "s" if count > 1 else "" }} with a simple script a small business can shoot with a phone.
+{% include "_shared/brief.md.j2" %}
+Rules:
+- title: the idea in a few words.
+- hook: what the viewer sees or hears in the first 3 seconds.
+- scenes: 3 to 6 short shots in order, each one line, easy to film.
+- duration_sec: 7 to 60 seconds.
+- caption: the reel caption serving the goal ({{ brief.goal }}), without hashtags.
+- hashtags: about {{ hashtag_count }} relevant hashtags, without the # sign.

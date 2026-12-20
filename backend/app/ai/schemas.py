@@ -45,8 +45,66 @@ class BrandExtractOut(Strict):
     confidence: float = Field(ge=0, le=1, description="how sure you are the logo shows a clear style")
 
 
+# ---------- Content Studio (Phase 3a) ----------
+
+
+class PostVariant(Strict):
+    text: str = Field(description="The full post caption, ready to publish, without hashtags")
+    hashtags: list[str] = Field(max_length=10, description="hashtags without the # sign")
+
+
+class PostsOut(Strict):
+    variants: list[PostVariant] = Field(min_length=1, max_length=3)
+
+
+class AdVariant(Strict):
+    headline: str = Field(description="short ad headline")
+    text: str = Field(description="primary ad text")
+    cta: str = Field(description="call-to-action button text, 1 to 3 words")
+
+
+class AdsOut(Strict):
+    variants: list[AdVariant] = Field(min_length=1, max_length=3)
+
+
+class ReelVariant(Strict):
+    title: str
+    hook: str = Field(description="what happens or is said in the first 3 seconds")
+    scenes: list[str] = Field(min_length=3, max_length=6, description="the shots that follow, in order")
+    duration_sec: int = Field(ge=7, le=90)
+    caption: str = Field(description="the reel caption, without hashtags")
+    hashtags: list[str] = Field(max_length=10)
+
+
+class ReelsOut(Strict):
+    variants: list[ReelVariant] = Field(min_length=1, max_length=3)
+
+
+class HashtagSet(Strict):
+    name: str = Field(description="short name of the set, e.g. popular, niche, local")
+    hashtags: list[str] = Field(min_length=3, max_length=10)
+
+
+class HashtagSetsOut(Strict):
+    sets: list[HashtagSet] = Field(min_length=1, max_length=3)
+
+
+class HashtagSuggestOut(Strict):
+    hashtags: list[str] = Field(min_length=1, max_length=8)
+
+
+class IdeasOut(Strict):
+    ideas: list[str] = Field(min_length=3, max_length=5, description="short post topics, 2 to 5 words each")
+
+
 SCHEMAS: dict[str, type[BaseModel]] = {
     "smoke": SmokeOut,
     "brand_kit_build": BrandBuildOut,
     "brand_kit_extract": BrandExtractOut,
+    "content_post": PostsOut,
+    "content_ad": AdsOut,
+    "content_reel": ReelsOut,
+    "content_hashtags": HashtagSetsOut,
+    "hashtag_suggest": HashtagSuggestOut,
+    "content_ideas": IdeasOut,
 }

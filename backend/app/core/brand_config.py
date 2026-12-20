@@ -55,3 +55,13 @@ TYPE_DEFAULTS: dict[str, dict] = {
     "services": {"tone": "formal", "styleTags": ["minimal", "classic"]},
     "other": {"tone": "friendly", "styleTags": ["modern"]},
 }
+
+# Fallback topic ideas for Content Studio when the AI layer is unavailable (moved from the frontend mock).
+TOPIC_IDEAS: dict[str, list[str]] = {
+    "cafe": ["سبانش لاتيه", "عرض المذاكرة", "آيس كوفي بالكراميل"],
+    "restaurant": ["وجبة العيلة", "عرض الغدا", "طبق الشيف الجديد"],
+    "pharmacy": ["نصايح للشتا", "عروض العناية بالبشرة", "فيتامينات المناعة"],
+    "online_store": ["تشكيلة جديدة", "شحن مجاني", "عرض نهاية الأسبوع"],
+    "services": ["خدمة جديدة", "استشارة مجانية", "خصم الحجز المبكر"],
+    "other": ["منتج جديد", "عرض الأسبوع", "قصة البراند"],
+}

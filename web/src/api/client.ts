@@ -9,7 +9,7 @@ import { formatCurrency, formatDate, formatPercent, formatTime } from '@/lib/for
 import i18n from '@/i18n';
 import { ApiError, atLeast, dataUrlToFile, http } from './http';
 import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, Occasion, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, AnswerIntent, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, AssistantCard, Conversation, ConversationSummary, TelegramConnection, ChatbotSettings, InboxConversation, InboxChannel, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
-import { analysisCost, campaignCost, contentCost, imageCost, imagesPerRun, maxCompetitors } from './types';
+import { analysisCost, campaignCost, imageCost, imagesPerRun, maxCompetitors } from './types';
 
 /**
  * API client. Every screen calls these functions (through the hooks in
@@ -17,6 +17,9 @@ import { analysisCost, campaignCost, contentCost, imageCost, imagesPerRun, maxCo
  *
  * REAL (backend /api/v1, Phase 1): auth, account profile, plans, brand kit, business profile,
  * onboarding (logo analysis, brand builder, data upload, complete), brand options and palettes.
+ * REAL (Phase 3a): Content Studio (generate, regenerate, saved library, hashtag suggestions, topic
+ * ideas) and the credits balance and usage. Credits spent by tools that are still mocked are added on
+ * top locally for this page load, so their counters keep moving until those tools are real.
  * STILL MOCKED (marked "MOCK" below, replaced in later phases): everything else. Mocked tools read
  * the real Brand Kit and Business Profile through the local mirror (`mirror()`), so they follow the
  * owner's own brand.
@@ -118,7 +121,6 @@ const writeDb = (db: MockDb) => {
   localStorage.setItem(DB_KEY, JSON.stringify(db));
   postsMem = null;
   filesMem = null;
-  savedMem = null;
   imagesMem = null;
   creditsSpent = 0;
   spentBy = {};
@@ -242,25 +244,20 @@ const spend = (tool: UsageTool, n: number) => {
   spentBy[tool] = (spentBy[tool] ?? 0) + n;
 };
 const currentUser = (): User => readDb().user ?? mock.demoUser;
+/** Last balance the server reported; mocked tools add their local spending on top. */
+let serverCredits: Credits | null = null;
 const creditsNow = (): Credits => {
+  if (serverCredits) return { ...serverCredits, used: serverCredits.used + creditsSpent };
   const db = readDb();
   const total = planCredits[currentUser().plan];
   const base = db.credits ? { ...db.credits, total } : db.isNewAccount ? { used: 0, total, renewsAt: mock.demoCredits.renewsAt } : mock.demoCredits;
   return { ...base, used: base.used + creditsSpent };
-};
-/** What was spent before this page load, per tool (the demo account has a month of history). */
-const baseUsage = (): Partial<Record<UsageTool, number>> => {
-  const db = readDb();
-  return db.credits || db.isNewAccount ? {} : mock.demoUsage;
 };
 
 /** Image library for this page load. */
 let imagesMem: GeneratedImage[] | null = null;
 const images = () => (imagesMem ??= readDb().isNewAccount ? [] : structuredClone(imagesMock.demoImages));
 
-/** Saved content library for this page load. */
-let savedMem: SavedContent[] | null = null;
-const saved = () => (savedMem ??= readDb().isNewAccount ? [] : structuredClone(contentMock.demoSaved));
 
 const generateContext = (): contentMock.GenerateContext => {
   const db = readDb();
@@ -537,11 +534,15 @@ export const api = {
     features: () => http<PlanFeatureRow[]>('GET', '/plans/features'),
   },
   credits: {
-    get: () => respond<Credits>(creditsNow()),
-    usage: () => {
-      const base = baseUsage();
-      const tools: UsageTool[] = ['content', 'images', 'occasions', 'autopilot', 'competitors'];
-      return respond<CreditUsage[]>(tools.map((tool) => ({ tool, credits: (base[tool] ?? 0) + (spentBy[tool] ?? 0) })).sort((a, b) => b.credits - a.credits));
+    get: async (): Promise<Credits> => {
+      const c = await http<Credits>('GET', '/credits');
+      serverCredits = { used: c.used, total: c.total, renewsAt: c.renewsAt };
+      return creditsNow();
+    },
+    /** Real usage this cycle, plus what still-mocked tools spent during this page load. */
+    usage: async (): Promise<CreditUsage[]> => {
+      const real = await http<CreditUsage[]>('GET', '/credits/usage');
+      return real.map((u) => ({ tool: u.tool, credits: u.credits + (spentBy[u.tool] ?? 0) })).sort((a, b) => b.credits - a.credits);
     },
   },
   account: {
@@ -1059,53 +1060,29 @@ export const api = {
     },
   },
   content: {
-    suggestHashtags: (text: string) => {
-      const g = generateContext();
-      const v = contentMock.buildVariant({ kind: 'hashtags', topic: text.split(/\s+/).slice(0, 2).join(' ') || g.brand, platform: 'instagram', goal: 'sales', tone: 'friendly', language: /[a-z]/i.test(text) && !/[\u0600-\u06FF]/.test(text) ? 'english' : 'egyptian' }, Math.floor(Math.random() * 2), g);
-      return respond(v.hashtags.slice(0, 5), 500);
-    },
-    saved: () => respond<SavedContent[]>(saved(), 300),
-    /** Three variations for the brief. Costs contentCost[kind] credits. */
-    generate: (brief: ContentBrief): Promise<ContentVariant[]> => {
-      const cost = contentCost[brief.kind];
-      const c = creditsNow();
-      if (c.total - c.used < cost) return fail(new ApiError('no_credits'), 600);
-      spend('content', cost);
-      const g = generateContext();
-      const count = contentMock.templateCount(brief.kind);
-      const start = brief.kind === 'hashtags' ? 0 : Math.floor(Math.random() * count);
-      return respond([0, 1, 2].map((i) => contentMock.buildVariant(brief, (start + i) % count, g)), 1800);
-    },
+    suggestHashtags: (text: string) => http<string[]>('POST', '/content/hashtags/suggest', { body: { text } }),
+    saved: () => http<SavedContent[]>('GET', '/content/saved'),
+    /** Three variations for the brief. Costs contentCost[kind] credits (refunded if generation fails). */
+    generate: (brief: ContentBrief) => http<ContentVariant[]>('POST', '/content/generate', { body: brief }),
     /** A fresh take on one card, different from the ones on screen. Included in the generation's cost. */
-    regenerate: (brief: ContentBrief, replaceId: string, onScreen: string[]): Promise<ContentVariant> => {
-      const count = contentMock.templateCount(brief.kind);
-      const used = new Set(onScreen.map(contentMock.templateIndex));
-      const current = contentMock.templateIndex(replaceId);
-      let next = current;
-      if (brief.kind === 'hashtags') next = current + 3;
-      else for (let i = 1; i <= count; i++) if (!used.has((current + i) % count)) { next = (current + i) % count; break; }
-      if (next === current) next = (current + 1) % count;
-      return respond(contentMock.buildVariant(brief, next, generateContext()), 1200);
+    regenerate: (_brief: ContentBrief, replaceId: string, _onScreen: string[]) =>
+      http<ContentVariant>('POST', '/content/regenerate', { body: { variantId: replaceId } }),
+    save: (variant: ContentVariant, brief: ContentBrief) => http<SavedContent>('POST', '/content/saved', { body: { variant, brief } }),
+    update: async (id: string, patch: Partial<ContentVariant>) => {
+      const { id: _id, kind: _kind, ...rest } = patch;
+      await http<SavedContent>('PATCH', `/content/saved/${encodeURIComponent(id)}`, { body: rest });
+      return { ok: true as const };
     },
-    save: (variant: ContentVariant, brief: ContentBrief) => {
-      const item: SavedContent = { ...variant, id: `s_${Date.now()}`, brief, savedAt: new Date().toISOString() };
-      savedMem = [item, ...saved()];
-      return respond(item, 300);
+    remove: async (id: string) => {
+      await http('DELETE', `/content/saved/${encodeURIComponent(id)}`);
+      return { ok: true as const };
     },
-    update: (id: string, patch: Partial<ContentVariant>) => {
-      savedMem = saved().map((s) => (s.id === id ? { ...s, ...patch } : s));
-      return respond({ ok: true as const }, 300);
+    restore: async (item: SavedContent) => {
+      await http('POST', `/content/saved/${encodeURIComponent(item.id)}/restore`);
+      return { ok: true as const };
     },
-    remove: (id: string) => {
-      savedMem = saved().filter((s) => s.id !== id);
-      return respond({ ok: true as const }, 300);
-    },
-    restore: (item: SavedContent) => {
-      savedMem = [item, ...saved()].sort((a, b) => b.savedAt.localeCompare(a.savedAt));
-      return respond({ ok: true as const }, 200);
-    },
-    ideas: () => respond<string[]>(contentMock.topicIdeas[generateContext().type], 150),
-    /** Whether scheduling can publish (Telegram connected). */
+    ideas: () => http<string[]>('GET', '/content/ideas'),
+    /** MOCK until Phase 4: whether scheduling can publish (Telegram connected). */
     canSchedule: () => respond(telegramConnected(), 100),
   },
   images: {

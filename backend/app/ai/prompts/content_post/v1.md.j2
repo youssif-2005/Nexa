@@ -1,0 +1,8 @@
+Write {{ count }} different social media post caption{{ "s" if count > 1 else "" }} for the brand.
+{% include "_shared/brief.md.j2" %}
+Rules:
+- Each variant takes a different angle (for example: the product itself, a moment or feeling, an offer or invitation).
+- Match the tone and the platform ({{ brief.platform }}): Instagram can use a few emojis and line breaks; Facebook a bit longer; Telegram short and direct.
+- End with one line that serves the goal ({{ brief.goal }}): sales = invite to order or visit, followers = invite to follow, messages = invite to send a message, awareness = invite to share.
+- Do not invent prices, discounts or opening hours that are not in the business profile.
+- hashtags: about {{ hashtag_count }} relevant hashtags, without the # sign, in the content language.

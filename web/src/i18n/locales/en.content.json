@@ -69,7 +69,10 @@
       "sentToImages": "Sent to Image Studio",
       "edit": "Edit {{name}}",
       "textRequired": "The text can't be empty",
-      "editSaved": "Changes saved"
+      "editSaved": "Changes saved",
+      "regenerateFailed": "We couldn't write a new option right now. Try again.",
+      "regenerateLimit": "You've reached the most new options for this request. Start a new generation.",
+      "saveFailed": "We couldn't save it. Try again."
     },
     "schedule": {
       "title": "Schedule post",

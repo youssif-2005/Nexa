@@ -124,6 +124,7 @@
       "useBestTime": "Use it",
       "hashtags": "Suggest hashtags",
       "hashtagsAdded": "Hashtags added",
+      "hashtagsFailed": "We couldn't suggest hashtags right now. Try again.",
       "pastError": "Pick a time in the future",
       "saveDraft": "Save draft",
       "schedule": "Schedule",

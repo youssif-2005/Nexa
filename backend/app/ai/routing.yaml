@@ -9,7 +9,7 @@ tasks:
   brand_kit_build:       {prompt: brand_kit_build, version: v1, models: [sonnet, haiku, gemini_dev], credits: 0, effort: medium}
   brand_kit_extract:     {prompt: brand_kit_extract, version: v1, models: [sonnet, gemini_dev], credits: 0, effort: medium}
 
-  # Phase 3 tools (prompts are added with each tool).
+  # Phase 3 tools (prompts are added with each tool; Content Studio has its prompts since 3a).
   assistant:             {prompt: assistant, version: v1, models: [sonnet, haiku, gemini_dev], credits: 0}
   data_summary:          {prompt: data_summary, version: v1, models: [sonnet, haiku, gemini_dev], credits: 0}
   data_question:         {prompt: data_question, version: v1, models: [sonnet, haiku, gemini_dev], credits: 0}
@@ -18,6 +18,8 @@ tasks:
   content_ad:            {prompt: content_ad, version: v1, models: [sonnet, haiku, gemini_dev], credits: 1}
   content_reel:          {prompt: content_reel, version: v1, models: [sonnet, haiku, gemini_dev], credits: 2}
   content_hashtags:      {prompt: content_hashtags, version: v1, models: [haiku, sonnet], credits: 1, effort: low}
+  hashtag_suggest:       {prompt: hashtag_suggest, version: v1, models: [haiku, sonnet], credits: 0, effort: low}
+  content_ideas:         {prompt: content_ideas, version: v1, models: [haiku, sonnet, gemini_dev], credits: 0, effort: low}
   short_caption:         {prompt: short_caption, version: v1, models: [haiku, sonnet], credits: 0, effort: low}
   autopilot_post:        {prompt: autopilot_post, version: v1, models: [sonnet, haiku], credits: 1}
   occasion_campaign:     {prompt: occasion_campaign, version: v1, models: [sonnet, haiku, gemini_dev], credits: 3}

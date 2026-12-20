@@ -128,14 +128,14 @@ Validation: allowed types by **magic bytes** (`png`, `jpg`, `webp`, sanitized `s
 | Method | Path | Body | Returns |
 | --- | --- | --- | --- |
 | POST | `/content/generate` | `ContentBrief` | `ContentVariant[3]` (charges `contentCost[kind]`) |
-| POST | `/content/regenerate` | `{brief, replaceId, onScreen[]}` | `ContentVariant` (free, inside the same generation, max 5 per generation) |
-| POST | `/content/hashtags` | `{text}` | `string[]` (Haiku, free) |
-| GET | `/content/ideas` | | `string[]` (by business type + upcoming occasions, no AI) |
+| POST | `/content/regenerate` | `{variantId}` | `ContentVariant` (no credits, same generation, max 6 per generation, then `429 limit`) |
+| POST | `/content/hashtags/suggest` | `{text}` | `string[]` (free, 20/min per workspace) |
+| GET | `/content/ideas` | | `string[3]` (AI, free, cached 12 h; config ideas if the AI is down) |
 | GET | `/content/saved` | | `SavedContent[]` |
 | POST | `/content/saved` | `{variant, brief}` | `SavedContent` |
-| PATCH | `/content/saved/{id}` | partial variant | `ok` |
+| PATCH | `/content/saved/{id}` | partial variant | `SavedContent` |
 | DELETE | `/content/saved/{id}` | | `ok` |
-| POST | `/content/saved/{id}/restore` | | `ok` |
+| POST | `/content/saved/{id}/restore` | | `SavedContent` (delete is a soft delete so undo works) |
 
 ## Image Studio (Phase 3)
 

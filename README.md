@@ -44,11 +44,11 @@ The AI layer works with no keys at all: `AI_PROVIDER_OVERRIDE=fake` (the default
 
 Check which model answers and what it costs: `cd backend && uv run nexa-ai-smoke`. Every call is logged in the `ai_calls` table with its USD cost; each workspace has a monthly USD cap by plan and the whole app has `AI_GLOBAL_USD_CAP_MONTH`. `AI_ENABLED=false` switches all AI off.
 
-## What is real and what is still mocked (Phase 2)
+## What is real and what is still mocked (Phase 3a)
 
-Real (backend + database): sign up, login, logout, session refresh, forgot/reset password, onboarding (both paths, logo upload and color extraction, AI style/tone and palettes), Brand Kit and business profile, file uploads, plans and pricing data, credits and AI usage on the backend (`/api/v1/credits`).
+Real (backend + database): sign up, login, logout, session refresh, forgot/reset password, onboarding (both paths, logo upload and color extraction, AI style/tone and palettes), Brand Kit and business profile, file uploads, plans and pricing data, credits balance and usage (the header counter and Settings usage), Content Studio (posts, ads, reels, hashtag sets, regenerate one card, saved library, hashtag suggestions in the post editor, topic ideas).
 
-Still mocked in the browser (marked `MOCK` in `web/src/api/client.ts`): the credits counter (until the tools spend real credits in Phase 3), content, images, data analyst, scheduler, occasions, competitors, assistant, chatbot, integrations, notifications, change password. These move to the backend in Phases 3 to 5.
+Still mocked in the browser (marked `MOCK` in `web/src/api/client.ts`): images, data analyst, scheduler, occasions, competitors, assistant, chatbot, integrations, notifications, change password. These move to the backend in Phases 3b to 5. Credits spent by a still-mocked tool are added to the real counter only for the current page load.
 
 ## Checks
 

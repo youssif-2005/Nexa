@@ -123,6 +123,8 @@ export function ContentPage() {
       const next = await api.content.regenerate(s.brief, v.id, s.variants.map((x) => x.id));
       setState((st) => ({ ...st, [k]: { ...st[k], variants: st[k].variants.map((x) => (x.id === v.id ? next : x)) } }));
       toast({ tone: 'success', title: t('content.results.regenerated') });
+    } catch (e) {
+      toast({ tone: 'error', title: t(e instanceof ApiError && e.code === 'limit' ? 'content.results.regenerateLimit' : 'content.results.regenerateFailed') });
     } finally {
       setRegenerating((r) => ({ ...r, [v.id]: false }));
     }
@@ -131,7 +133,12 @@ export function ContentPage() {
   const save = async (k: ContentKind, v: ContentVariant) => {
     const s = state[k];
     if (!s.brief) return;
-    const item = await api.content.save(v, s.brief);
+    let item: SavedContent;
+    try {
+      item = await api.content.save(v, s.brief);
+    } catch {
+      return toast({ tone: 'error', title: t('content.results.saveFailed') });
+    }
     queryClient.setQueryData<SavedContent[]>(queryKeys.savedContent, (old) => [item, ...(old ?? [])]);
     setSavedIds((m) => ({ ...m, [v.id]: true }));
     toast({ tone: 'success', title: t('content.results.savedToast'), actionLabel: t('content.results.openLibrary'), onAction: () => setParams({ view: 'library' }) });

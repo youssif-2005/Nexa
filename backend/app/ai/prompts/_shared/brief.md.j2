@@ -1,0 +1,12 @@
+<data>
+Topic: {{ brief.topic }}
+Platform: {{ brief.platform }}
+Goal: {{ brief.goal }}
+Tone: {{ brief.tone }}
+</data>
+{% if avoid %}
+Write something clearly different from these existing versions:
+<data>
+{% for a in avoid %}- {{ a }}
+{% endfor %}</data>
+{% endif %}

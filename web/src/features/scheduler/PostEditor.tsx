@@ -88,6 +88,8 @@ export function PostEditor({ open, onOpenChange, post, initialCaption }: { open:
       const fresh = tags.map((tag) => `#${tag}`).filter((tag) => !caption.includes(tag));
       setCaption((c) => `${c.trimEnd()}${c.trim() ? '\n\n' : ''}${fresh.join(' ')}`);
       toast({ tone: 'success', title: t('scheduler.editor.hashtagsAdded') });
+    } catch {
+      toast({ tone: 'error', title: t('scheduler.editor.hashtagsFailed') });
     } finally {
       setTagsBusy(false);
     }

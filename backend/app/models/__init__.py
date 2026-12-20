@@ -1,4 +1,4 @@
-"""SQLAlchemy models. Phase 1 and 2 tables; later phases add theirs (see docs/DATA-MODEL.md)."""
+"""SQLAlchemy models. Phase 1 to 3 tables; later phases add theirs (see docs/DATA-MODEL.md)."""
 
 from datetime import datetime
 
@@ -159,6 +159,50 @@ class AiCall(WorkspaceScoped, Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now, index=True)
 
 
+class AiCache(WorkspaceScoped, Base):
+    """Short-lived AI results that are free to make but worth reusing (e.g. today's topic ideas)."""
+
+    __tablename__ = "ai_cache"
+    __table_args__ = (UniqueConstraint("workspace_id", "key"),)
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    key: Mapped[str] = mapped_column(String(80))
+    data: Mapped[dict | list] = mapped_column(JSON)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class ContentGeneration(WorkspaceScoped, Base):
+    """One Content Studio run (3 variants). Regenerating a single card is free up to a limit."""
+
+    __tablename__ = "content_generations"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    created_by: Mapped[str | None] = mapped_column(String(32))
+    kind: Mapped[str] = mapped_column(String(12))  # post | ad | reel | hashtags
+    brief: Mapped[dict] = mapped_column(JSON)
+    variants: Mapped[list] = mapped_column(JSON)  # the variants currently on screen
+    regenerations: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now, index=True)
+
+
+class ContentItem(WorkspaceScoped, TimestampMixin, Base):
+    """A saved result in the content library (matches the frontend's SavedContent)."""
+
+    __tablename__ = "content_items"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(12))
+    text: Mapped[str] = mapped_column(Text, default="")
+    headline: Mapped[str | None] = mapped_column(String(300))
+    cta: Mapped[str | None] = mapped_column(String(80))
+    hook: Mapped[str | None] = mapped_column(Text)
+    scenes: Mapped[list | None] = mapped_column(JSON)
+    duration_sec: Mapped[int | None] = mapped_column(Integer)
+    hashtags: Mapped[list] = mapped_column(JSON, default=list)
+    brief: Mapped[dict] = mapped_column(JSON)
+    generation_id: Mapped[str | None] = mapped_column(String(32))
+    created_by: Mapped[str | None] = mapped_column(String(32))
+    saved_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now, index=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
 __all__ = [
     "Base",
     "User",
@@ -173,4 +217,7 @@ __all__ = [
     "CreditAccount",
     "CreditLedger",
     "AiCall",
+    "AiCache",
+    "ContentGeneration",
+    "ContentItem",
 ]

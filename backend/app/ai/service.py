@@ -103,14 +103,17 @@ def run_text(
     user_id: str | None,
     inputs: dict,
     images: list[ImageInput] | None = None,
+    charge: bool = True,
 ) -> AiResult:
+    """charge=False: the call is already paid for (e.g. regenerating one card of a run); USD caps still apply."""
     s = get_settings()
     spec_task = aicfg.task_spec(task)
     schema = SCHEMAS[task]
     if not s.ai_enabled:
         raise AppError("ai_unavailable", 503, {"reason": "disabled"})
     credits.check_caps(db, workspace_id)
-    reserve_id = credits.reserve(db, workspace_id, spec_task.credits, task)
+    price = spec_task.credits if charge else 0
+    reserve_id = credits.reserve(db, workspace_id, price, task)
     try:
         system, user = render(spec_task, inputs)
         chain = aicfg.resolve_chain(task, s)
@@ -161,7 +164,7 @@ def run_text(
                 credits.commit(db, workspace_id, reserve_id, row.id)
                 return AiResult(
                     data=data, model=spec.model_id, provider=spec.provider,
-                    cost_usd=row.cost_usd, credits=spec_task.credits,
+                    cost_usd=row.cost_usd, credits=price,
                 )  # fmt: skip
         raise AppError("ai_unavailable", 503, {"lastError": last_error})
     except BaseException:

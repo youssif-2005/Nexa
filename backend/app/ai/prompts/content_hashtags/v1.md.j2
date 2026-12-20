@@ -1,0 +1,8 @@
+Suggest {{ count }} hashtag set{{ "s" if count > 1 else "" }} for posts about this topic.
+{% include "_shared/brief.md.j2" %}
+{% if count == 3 %}Make exactly these three sets, in this order: popular (wide reach), niche (specific to the business field), local (the city{% if business and business.city %}: {{ business.city }}{% endif %} and nearby).
+{% else %}Make one new set that is different from the existing ones.
+{% endif %}
+Rules:
+- name: a short name for the set in the content language.
+- hashtags: 5 to 8 real-looking hashtags without the # sign, no spaces (use _ between words), in the content language.
