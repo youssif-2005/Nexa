@@ -65,6 +65,9 @@ export interface User {
   avatarUrl?: string;
   phone?: string;
   plan: 'free' | 'pro' | 'business';
+  /** From the backend session: the two required onboarding steps are done. */
+  onboardingComplete?: boolean;
+  workspace?: { id: string; name: string; role: 'owner' | 'editor' | 'viewer'; plan: 'free' | 'pro' | 'business'; timezone: string; onboardingComplete: boolean };
 }
 
 export interface SignUpInput {
@@ -143,6 +146,8 @@ export interface UploadedFile {
   uploadedAt: string;
   /** Why a file failed, shown with a Retry button. */
   failReason?: 'corrupted' | 'empty';
+  /** Where the backend serves the file (files uploaded to the real API). */
+  url?: string;
 }
 
 export type PlanId = 'free' | 'pro' | 'business';

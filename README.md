@@ -1,0 +1,47 @@
+# NEXA
+
+Arabic-first marketing platform for small businesses (graduation project). Project context: `CLAUDE.md`.
+
+| Folder | What |
+| --- | --- |
+| `web/` | Frontend (Vite + React + TypeScript). See `web/README.md` |
+| `backend/` | API (FastAPI + SQLite). See `backend/README.md` |
+| `design-system/nexa/` | Design tokens and rules |
+| `docs/` | Audit, API contract, data model, AI layer, automation, decisions |
+
+## Run it locally
+
+Needs Node 20+ and [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you).
+
+Terminal 1 (backend):
+
+```bash
+cd backend
+cp .env.example .env   # PowerShell: Copy-Item .env.example .env ; then fill JWT_SECRET and DEMO_USER_PASSWORD
+uv run nexa-seed       # first time only: creates the demo account
+uv run nexa-dev        # http://127.0.0.1:8000
+```
+
+Terminal 2 (frontend):
+
+```bash
+cd web
+npm install
+npm run dev            # http://localhost:5173
+```
+
+Sign up with any email, or log in as the demo cafe owner (`DEMO_USER_EMAIL` / `DEMO_USER_PASSWORD` from `backend/.env`).
+"Forgot password" links are written to `backend/outbox/`.
+
+## What is real and what is still mocked (Phase 1)
+
+Real (backend + database): sign up, login, logout, session refresh, forgot/reset password, onboarding (both paths, logo upload and color extraction), Brand Kit and business profile, file uploads, plans and pricing data.
+
+Still mocked in the browser (marked `MOCK` in `web/src/api/client.ts`): content, images, data analyst, scheduler, occasions, competitors, assistant, chatbot, integrations, notifications, change password. These move to the backend in Phases 2 to 5.
+
+## Checks
+
+```bash
+cd backend && uv run pytest
+cd web && npm run check
+```

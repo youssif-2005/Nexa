@@ -84,7 +84,7 @@ export const ImageArt = forwardRef<SVGSVGElement, Props>(function ImageArt({ ima
     const initial = (image.brandName.trim()[0] ?? 'N').toUpperCase();
     return (
       <g>
-        {image.logoUrl.startsWith('data:') ? (
+        {image.logoUrl.startsWith('data:') || image.logoUrl.startsWith('/api/') ? (
           <image href={image.logoUrl} x={cx - rad} y={y - rad * 3.2} width={rad * 2} height={rad * 2} preserveAspectRatio="xMidYMid meet" />
         ) : (
           <>

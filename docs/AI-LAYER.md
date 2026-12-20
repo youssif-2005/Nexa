@@ -9,7 +9,9 @@ await ai.image(task="image_ad", workspace=ws, prompt=..., size="1080x1080", n=4)
 
 Swapping a model, a fallback, or a price means editing `registry.yaml`, `routing.yaml` or `.env`. No code change.
 
-Prices below were checked on 2026-12-20 against the official Claude pricing page; Google image prices come from third-party roundups and must be checked in Google AI Studio before we rely on them.
+> **All prices in this file are UNVERIFIED: check the official pricing pages (claude.com/pricing, Google AI Studio, fal.ai) before relying on them.** They stay marked this way until the user confirms them. They are only config values in `registry.yaml`, so fixing one never needs a code change.
+
+Image provider: `IMAGE_PROVIDER=fake` for Phases 1 to 3 (decision C18). A real provider (Imagen or FLUX on fal.ai) is added before the demo by changing that env var.
 
 ---
 
@@ -86,7 +88,7 @@ models:
 | `competitor_analysis` | sonnet | haiku → gemini_dev | 2 | SWOT + recommendations |
 | `brand_kit_extract` | sonnet (vision) | none (code-only color fallback) | 0 | Onboarding Path A |
 | `brand_kit_build` | sonnet | haiku → gemini_dev | 0 | Onboarding Path B |
-| `chatbot_reply` | haiku | sonnet | 0 (counts toward USD cap) | Telegram customer bot |
+| `chatbot_reply` | haiku | sonnet | 0 (counts toward USD cap; hard per-customer, per-conversation and per-workspace limits + max message length, see AUTOMATION.md 5.4) | Telegram customer bot |
 | `chatbot_test` | haiku | none | 0 | Test chat on Inbox page |
 | `classify_message` | haiku | none | 0 | Customer message intent, handover detection |
 | `image_ad` | imagen | flux | 2 per run of 4 | Image Studio, campaign greeting image |

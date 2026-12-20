@@ -69,7 +69,9 @@ Response bodies use the **exact shapes in `web/src/api/types.ts`** (camelCase in
 | GET | `/auth/google/start` / `/auth/google/callback` | | redirect | 5 (open point C8) |
 | PATCH | `/account` | `{name?, phone?, locale?}` | `User` | 1 |
 | POST | `/account/password` | `{current, next}` | `ok` | 1 |
-| GET / PUT | `/account/notification-prefs` | `NotificationPrefs` | `NotificationPrefs` | 1 |
+| GET / PUT | `/account/notification-prefs` | `NotificationPrefs` | `NotificationPrefs` | 4 |
+| DELETE | `/account` | `{password, confirm: "DELETE"}` | `ok`: deletes the user, every workspace they own (posts, files on disk, Brand Kit, conversations, AI logs) and revokes Telegram connections | 5 |
+| GET | `/account/export` | | JSON of the user's data (optional, with the delete action) | 5 |
 
 Password rules match `web/src/lib/password.ts` (min 8, strength check).
 

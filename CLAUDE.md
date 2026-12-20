@@ -153,22 +153,44 @@ Full details are in `docs/NEXA-Frontend-Prompt.md`. Key points:
 - Text on customer-brand colors is always computed (`readableOn()` in `web/src/lib/color.ts`); customer colors only appear inside `BrandSurface` previews.
 - Fonts are self-hosted (Fontsource); no Google Fonts CDN in the app.
 - Western digits (0 to 9) everywhere, through `web/src/lib/format.ts`.
+- `backend/`: the API and job worker (Python 3.12 + FastAPI + uv). See `backend/README.md` (or the root `README.md`) for commands. Run `uv run pytest` before reporting a phase.
+- `docs/`: `PHASE0-AUDIT.md` (frontend audit, conflicts C1 to C20), `API.md`, `DATA-MODEL.md`, `AI-LAYER.md`, `AUTOMATION.md`, and `DECISIONS.md` (one line per decision: add a line for every new decision).
+
+---
+
+## 9b. Backend and real data phase (started 2026-12-20)
+
+Phases: 0 audit and plan (done), 1 foundation (auth, workspaces, Brand Kit, uploads, onboarding + Brand Kit page on the real API), 2 AI layer and credits, 3 core tools, 4 scheduler, Autopilot, occasions, Telegram, 5 billing placeholder, privacy page, delete-account action, seed, tests, security, demo. One phase at a time; run it, verify, commit, report in simple Egyptian Arabic, then stop until the user says go.
+
+Key decisions (full list in `docs/DECISIONS.md`):
+
+- Do not rewrite the frontend. Only `web/src/api/client.ts` changes, plus the allowed small changes C3 (analyst answer text), C4 (real image URL), C7 (competitor paste box), and what the user asks for. Anything still mocked is clearly marked.
+- Secrets only in `.env` (`.env.example` committed). Never log keys or send them to the frontend. Telegram bot tokens are encrypted at rest.
+- Every table is scoped by `workspace_id`. Times stored in UTC, shown in the workspace timezone (default `Africa/Cairo`).
+- Email/password auth only; the Google button is hidden; password reset links are written to `backend/outbox/` (no email provider).
+- Plan limits are enforced server-side behind `PLAN_LIMITS_ENFORCED`. The demo account is on the Business plan.
+- Text models: Claude Sonnet 5.5 (main) and Claude Haiku 5.5 (light), via a config registry and task routing table. Gemini free tier only as a dev fallback. Image provider is `fake` for Phases 1 to 3, switched by `IMAGE_PROVIDER`. AI prices are unverified until the user confirms them.
+- Post states: `draft, pending_approval, approved, scheduled, publishing, published, failed, rejected, missed`. Religious and national occasion posts always need the owner's approval.
+- The Telegram chatbot has hard rate limits and a max message length (it costs money even at 0 credits).
+- Priority if time runs short: auth/onboarding/brand kit, content + images, scheduler + Telegram publish + owner approval, occasions; then analyst and assistant; chatbot/inbox, competitors, billing last.
 
 ---
 
 ## 10. Demo scenario (the end-to-end story for the final presentation)
 
-A cafe owner signs up with Google; uploads an existing logo and the AI infers colors and tone; uploads a sales spreadsheet and asks what sells best; generates a caption and an ad image for a new drink; adds two competitors and reads the SWOT; connects Telegram and turns on Autopilot in "with approval" mode; receives a Mother's Day campaign suggestion (offer, greeting post, announcement post), edits and approves it; sets up the chatbot to answer questions about opening hours.
+A cafe owner signs up (email and password; Google sign-in was dropped on 2026-12-20); uploads an existing logo and the AI infers colors and tone; uploads a sales spreadsheet and asks what sells best; generates a caption and an ad image for a new drink; adds two competitors and reads the SWOT; connects Telegram and turns on Autopilot in "with approval" mode; receives a Mother's Day campaign suggestion (offer, greeting post, announcement post), edits and approves it; sets up the chatbot to answer questions about opening hours.
 
 ---
 
 ## 11. Open decisions (ask the user, do not assume silently)
 
-- Final tech stack the team is comfortable with (default in use: Vite + React + TS, see section 9)
-- Which AI model APIs to use for text and for images
+- Which real image provider to use before the demo (Imagen or FLUX on fal.ai)
+- Confirmation of the AI prices in `docs/AI-LAYER.md`
 - Deliverable: a working demo, a written report, or both
 - Team size and each member's specialty
 - Challenge judging criteria and the exact deadline
+
+**Decided (2026-12-20):** backend stack and the Phase 0 plan (see section 9b and `docs/DECISIONS.md`).
 
 **Decided (2026-12-19):** Arabic-first with English from day one; colors and fonts are chosen by the agent through the ui-ux-pro-max design system (`design-system/nexa/`), with both light and dark mode, light as default.
 

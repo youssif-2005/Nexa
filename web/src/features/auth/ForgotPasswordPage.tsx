@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, MailCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Field } from '@/components/ui/Field';
 import { Input } from '@/components/ui/Input';
 import { PasswordInput } from '@/components/ui/PasswordInput';
-import { api } from '@/api/client';
+import { ApiError, api } from '@/api/client';
 import { toast } from '@/stores/toast';
 import { forgotSchema, resetSchema, type ForgotValues, type ResetValues } from './schemas';
 import { AuthHeading, FormAlert, PasswordStrengthHint, useErrorText } from './parts';
@@ -84,7 +84,7 @@ function RequestStep({ defaultEmail, onSent }: { defaultEmail: string; onSent: (
   );
 }
 
-function ResetStep({ onDone }: { onDone: () => void }) {
+function ResetStep({ token, onDone }: { token: string; onDone: () => void }) {
   const { t } = useTranslation();
   const err = useErrorText();
   const [formError, setFormError] = useState<string | null>(null);
@@ -105,10 +105,10 @@ function ResetStep({ onDone }: { onDone: () => void }) {
         onSubmit={handleSubmit(async ({ password }) => {
           setFormError(null);
           try {
-            await api.auth.resetPassword('demo-token', password);
+            await api.auth.resetPassword(token, password);
             onDone();
-          } catch {
-            setFormError(t('auth.errors.network'));
+          } catch (e) {
+            setFormError(t(e instanceof ApiError && e.code === 'invalid_token' ? 'auth.forgot.invalidLink' : 'auth.errors.network'));
           }
         })}
       >
@@ -129,12 +129,14 @@ function ResetStep({ onDone }: { onDone: () => void }) {
   );
 }
 
-/** Forgot / reset password (UI only): request link, check email, set new password, done. */
+/** Forgot / reset password: request link, check email, open the link (?token=...), set new password, done. */
 export function ForgotPasswordPage() {
   const { t } = useTranslation();
   const location = useLocation();
+  const [params] = useSearchParams();
+  const token = params.get('token') ?? '';
   const initialEmail = (location.state as { email?: string } | null)?.email ?? '';
-  const [step, setStep] = useState<Step>('request');
+  const [step, setStep] = useState<Step>(token ? 'reset' : 'request');
   const [email, setEmail] = useState(initialEmail);
   const [resending, setResending] = useState(false);
 
@@ -142,9 +144,6 @@ export function ForgotPasswordPage() {
     return (
       <>
         <StatusBlock icon={<MailCheck className="size-7" />} title={t('auth.forgot.sentTitle')} body={t('auth.forgot.sentBody', { email })}>
-          <Button size="lg" block onClick={() => setStep('reset')}>
-            {t('auth.forgot.openDemoLink')}
-          </Button>
           <p className="text-sm text-muted-foreground">{t('auth.forgot.demoNote')}</p>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -168,7 +167,7 @@ export function ForgotPasswordPage() {
       </>
     );
 
-  if (step === 'reset') return <ResetStep onDone={() => setStep('done')} />;
+  if (step === 'reset') return <ResetStep token={token} onDone={() => setStep('done')} />;
 
   if (step === 'done')
     return (

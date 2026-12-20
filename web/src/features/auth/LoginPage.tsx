@@ -12,7 +12,7 @@ import type { User } from '@/api/types';
 import { useSessionStore } from '@/stores/session';
 import { toast } from '@/stores/toast';
 import { loginSchema, type LoginValues } from './schemas';
-import { AuthHeading, FormAlert, GoogleButton, OrDivider, useErrorText } from './parts';
+import { AuthHeading, FormAlert, useErrorText } from './parts';
 
 export function LoginPage() {
   const { t } = useTranslation();
@@ -35,11 +35,11 @@ export function LoginPage() {
     mode: 'onTouched',
   });
 
-  // Mock: the demo account has finished setup. RedirectIfAuthed then sends the user
-  // back to the page they wanted (or /app).
+  // RedirectIfAuthed then sends the user back to the page they wanted (or /app); an account
+  // that has not finished the required onboarding steps goes to /onboarding.
   const finish = (user: User) => {
     toast({ tone: 'success', title: t('auth.login.success', { name: user.name }) });
-    setOnboardingComplete(true);
+    setOnboardingComplete(user.onboardingComplete ?? true);
     signIn(user.id);
   };
 
@@ -60,8 +60,6 @@ export function LoginPage() {
       <AuthHeading title={t('auth.login.title')} subtitle={t('auth.login.subtitle')} />
       {formError && <FormAlert>{formError}</FormAlert>}
 
-      <GoogleButton onSuccess={finish} disabled={isSubmitting} />
-      <OrDivider />
 
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
         <Field label={t('auth.fields.email')} error={err(errors.email?.message)} required>

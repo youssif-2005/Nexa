@@ -1,12 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { passwordScore, passwordStrength } from '@/lib/password';
-import { Button } from '@/components/ui/Button';
-import { toast } from '@/stores/toast';
-import { api } from '@/api/client';
-import type { User } from '@/api/types';
 
 /** Translates a schema message key (auth.errors.*). */
 export function useErrorText() {
@@ -19,44 +15,6 @@ export function AuthHeading({ title, subtitle }: { title: string; subtitle?: Rea
     <div className="mb-8">
       <h1 className="font-heading text-2xl font-bold text-foreground md:text-3xl">{title}</h1>
       {subtitle && <p className="mt-2 text-muted-foreground">{subtitle}</p>}
-    </div>
-  );
-}
-
-/** "Continue with Google" (mock). Calls onSuccess with the signed-in user. */
-export function GoogleButton({ onSuccess, disabled }: { onSuccess: (user: User) => void; disabled?: boolean }) {
-  const { t } = useTranslation();
-  const [loading, setLoading] = useState(false);
-  return (
-    <Button
-      variant="secondary"
-      size="lg"
-      block
-      loading={loading}
-      disabled={disabled}
-      onClick={async () => {
-        setLoading(true);
-        try {
-          onSuccess(await api.auth.signInWithGoogle());
-        } catch {
-          toast({ tone: 'error', title: t('auth.errors.formTitle'), description: t('auth.errors.network') });
-          setLoading(false);
-        }
-      }}
-    >
-      {!loading && <img src="/google-logo.svg" alt="" className="size-5" />}
-      {t(loading ? 'auth.googleLoading' : 'auth.google')}
-    </Button>
-  );
-}
-
-export function OrDivider() {
-  const { t } = useTranslation();
-  return (
-    <div className="my-6 flex items-center gap-4 text-sm text-muted-foreground" role="separator" aria-label={t('auth.or')}>
-      <span className="h-px flex-1 bg-border" />
-      <span aria-hidden>{t('auth.or')}</span>
-      <span className="h-px flex-1 bg-border" />
     </div>
   );
 }

@@ -11,9 +11,6 @@
       "previewTitle": "A ready suggestion for you",
       "previewBody": "Mother's Day campaign: two drinks for the price of one"
     },
-    "google": "Continue with Google",
-    "googleLoading": "Signing in with Google...",
-    "or": "or",
     "fields": {
       "name": "Name",
       "email": "Email",
@@ -84,8 +81,7 @@
       "back": "Back to log in",
       "sentTitle": "Check your email",
       "sentBody": "If {{email}} has an account, a link will arrive within a few minutes. Check your spam folder too.",
-      "openDemoLink": "Open the link (demo)",
-      "demoNote": "No real email is sent in the demo.",
+      "demoNote": "Development build: no real email is sent. The reset link is saved as a file in the backend/outbox folder.",
       "resend": "Send again",
       "resent": "We sent the link again.",
       "changeEmail": "Change email",
@@ -95,7 +91,8 @@
       "resetSubmitting": "Saving...",
       "doneTitle": "Password changed",
       "doneBody": "You can log in now with your new password.",
-      "doneCta": "Log in"
+      "doneCta": "Log in",
+      "invalidLink": "This link is invalid or expired. Ask for a new one."
     }
   }
 }

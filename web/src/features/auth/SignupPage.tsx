@@ -15,7 +15,7 @@ import { useSessionStore } from '@/stores/session';
 import { toast } from '@/stores/toast';
 import { useOnboarding } from '@/features/onboarding/store';
 import { signupSchema, type SignupOutput, type SignupValues } from './schemas';
-import { AuthHeading, FormAlert, GoogleButton, OrDivider, PasswordStrengthHint, useErrorText } from './parts';
+import { AuthHeading, FormAlert, PasswordStrengthHint, useErrorText } from './parts';
 
 const planIds = ['free', 'pro', 'business'] as const;
 type PlanParam = (typeof planIds)[number];
@@ -59,6 +59,8 @@ export function SignupPage() {
       finish(await api.auth.signUp({ name: values.name, email: values.email, password: values.password, phone: values.phone || undefined, plan }));
     } catch (e) {
       if (e instanceof ApiError && e.code === 'email_taken') setError('email', { message: 'emailTaken' }, { shouldFocus: true });
+      else if (e instanceof ApiError && e.code === 'validation' && (e.details.fields as Record<string, string> | undefined)?.email)
+        setError('email', { message: 'emailInvalid' }, { shouldFocus: true });
       else setFormError(t('auth.errors.network'));
     }
   };
@@ -73,8 +75,6 @@ export function SignupPage() {
       )}
       {formError && <FormAlert>{formError}</FormAlert>}
 
-      <GoogleButton onSuccess={finish} disabled={isSubmitting} />
-      <OrDivider />
 
       <form noValidate onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
         <Field label={t('auth.fields.name')} error={err(errors.name?.message)} required>

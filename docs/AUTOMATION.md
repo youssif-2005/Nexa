@@ -179,17 +179,21 @@ sequenceDiagram
   API->>BOT: answerCallbackQuery + edit message ("Approved ✓, publishes Thu 7:00 PM")
 ```
 
-- Callback data is short and signed (`a:<post_id>:<version>:<hmac8>`), so a forwarded or old button cannot approve a newer edited version.
+- Callback data is short and signed (`a:<post_id>:<version>:<hmac16>`, HMAC-SHA256 truncated to 16 hex chars), so a forwarded or old button cannot approve a newer edited version. Telegram allows 64 bytes of `callback_data`; ours is about 42 (`a:` + 16-char post id + version + 16 hex).
 - "Edit" sends a deep link to the post in the web app (editing long captions inside Telegram is clumsy); a simple "send me the new caption as a reply" flow is optional later.
 - Only the linked owner chat can act; any other chat pressing a button gets "not allowed".
+
+**Setup page (Phase 4, Integrations):** a step-by-step Arabic guide with one card per step and a done mark: (1) open @BotFather, send `/newbot`, copy the token; (2) paste the token here (consent checkbox); (3) create a Telegram channel; (4) add the bot to the channel as an admin with "post messages"; (5) type the channel username here; (6) press "Link my Telegram" and send `/start` to the bot. A clear **Test connection** button then checks all of it at once (token valid, bot is channel admin, owner linked) and sends a test message to the owner, showing which step failed in plain words.
 
 ### 5.4 Customer chatbot
 
 ```mermaid
 flowchart LR
   A[customer writes to the bot] --> B[receive: dedupe by update_id]
-  B --> C[store message in conversation kind=customer]
-  C --> D[chatbot_reply job]
+  B --> C[store message in conversation kind=customer, cut to max_message_chars]
+  C --> L{within limits? per customer 10 per 10 min and 50 per day, per conversation 30 AI replies per day, per workspace 500 per day}
+  L -- no --> M[one fixed reply: the owner will answer soon, no AI call, notify owner once]
+  L -- yes --> D[chatbot_reply job]
   D --> E[classify_message Haiku: question / order / complaint / other]
   E --> F{answerable from hours, location, menu, FAQs?}
   F -- yes --> G[chatbot_reply Haiku with Brand Kit tone] --> H[send reply, store]

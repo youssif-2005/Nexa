@@ -137,7 +137,7 @@ Limits (config): logo/images 5 MB, data files 10 MB, max 50,000 rows parsed.
 Unsaved generations are kept 30 days (for regenerate and cost tracing), then removed by `cleanup_old_files`.
 
 ### images
-`id, workspace_id, request JSON (prompt, ratio, style, useBrand), colors JSON, seed int, base_file_id (raw model image), final_file_id (with overlay), overlay JSON (text, font, position), generation_id, ai_call_id, deleted_at, created_at`.
+`id, workspace_id, source (generated|upload|occasion), request JSON null (prompt, ratio, style, useBrand), colors JSON, seed int, base_file_id (raw model image), final_file_id (with overlay), overlay JSON (text, font, position), generation_id, ai_call_id, deleted_at, created_at`.
 
 ---
 
@@ -149,7 +149,7 @@ Unsaved generations are kept 30 days (for regenerate and cost tracing), then rem
 | id | text PK | `pst_…` |
 | workspace_id | text | |
 | caption | text | |
-| image_id | text FK images null | or `media_file_id` |
+| image_id | text FK images null | the only media link. An image the owner uploads for a post also becomes an `images` row (`source = upload`), so there is no separate `media_file_id` |
 | platform | text | `telegram`, `facebook`, `instagram`, `whatsapp` |
 | channel_connection_id | text FK null | which connected account |
 | scheduled_at | timestamptz | UTC |
@@ -271,7 +271,12 @@ Assistant chats and real customer chats share this table; `kind` separates them.
 `id, workspace_id, conversation_id, role (user|assistant|customer|bot|owner), text, card JSON null, follow_ups JSON null, external_message_id null, ai_call_id null, created_at`. Unique (conversation_id, external_message_id) so a Telegram update processed twice is stored once.
 
 ### chatbot_settings (one per workspace)
-`workspace_id PK, enabled, hours, location, menu, faqs JSON [{id,q,a}], tone, fallback (handover|collect), handover_message`.
+`workspace_id PK, enabled, hours, location, menu, faqs JSON [{id,q,a}], tone, fallback (handover|collect), handover_message, limits JSON`.
+
+`limits` (defaults from config, editable later): `max_message_chars: 1000` (longer customer messages are cut before the model sees them), `per_customer_per_10min: 10`, `per_customer_per_day: 50`, `per_conversation_ai_replies_per_day: 30`, `per_workspace_ai_replies_per_day: 500`. Every chatbot reply costs real USD even at 0 credits, so these are hard limits; see AUTOMATION.md 5.4.
+
+### chatbot_usage
+`workspace_id, customer_key (telegram user id), window_start, count, PK (workspace_id, customer_key, window_start)`: counters for the limits above (also counted per conversation and per workspace per day).
 
 ### competitors
 `id, workspace_id, name, link null, pasted_text text null, profile JSON (CompetitorProfile, fields may be null = "not enough info"), added_at, deleted_at`.

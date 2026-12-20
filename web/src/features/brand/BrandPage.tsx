@@ -177,7 +177,8 @@ function LogoEditor({ kit, onChange }: { kit: BrandKit; onChange: (logo: string)
   const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
-  const uploaded = kit.logo_url.startsWith('data:');
+  // A logo stored on the server (/api/v1/files/...) or a fresh upload not saved yet (data:).
+  const uploaded = kit.logo_url.startsWith('data:') || kit.logo_url.startsWith('/api/');
   const generated = kit.logo_url.startsWith('generated:') ? (kit.logo_url.slice(10) as LogoStyle) : !kit.logo_url ? 'monogram' : null;
 
   const onFile = async (file?: File) => {

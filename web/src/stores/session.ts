@@ -2,7 +2,10 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { queryClient } from '@/app/queryClient';
 
-/** Mock session. Replaced by the real auth API later (see api/client.ts). */
+/**
+ * Session state for the route guards. The real session is an httpOnly cookie set by the backend;
+ * this store only remembers who is signed in and whether onboarding is done (both come from the API).
+ */
 interface SessionState {
   userId: string | null;
   onboardingComplete: boolean;
@@ -22,6 +25,8 @@ export const useSessionStore = create<SessionState>()(
         set({ userId });
       },
       signOut: () => {
+        // Ends the server session too (clears the httpOnly cookies). Safe to call when already signed out.
+        void fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'nexa' } }).catch(() => undefined);
         queryClient.clear();
         set({ userId: null, onboardingComplete: false });
       },

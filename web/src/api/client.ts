@@ -7,14 +7,19 @@ import * as assistantMock from './mock/assistant';
 import * as chatbotMock from './mock/chatbot';
 import { formatCurrency, formatDate, formatPercent, formatTime } from '@/lib/format';
 import i18n from '@/i18n';
-import { dominantColors, tint } from '@/lib/image';
-import type { Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, Occasion, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, AnswerIntent, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, AssistantCard, Conversation, ConversationSummary, TelegramConnection, ChatbotSettings, InboxConversation, InboxChannel, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
+import { ApiError, atLeast, dataUrlToFile, http } from './http';
+import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, Occasion, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, AnswerIntent, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, AssistantCard, Conversation, ConversationSummary, TelegramConnection, ChatbotSettings, InboxConversation, InboxChannel, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
 import { analysisCost, campaignCost, contentCost, imageCost, imagesPerRun, maxCompetitors } from './types';
 
 /**
  * API client. Every screen calls these functions (through the hooks in
- * api/hooks.ts), never the mock data directly. To plug in the real backend,
- * replace the bodies with fetch() calls that return the same types.
+ * api/hooks.ts), never the mock data directly.
+ *
+ * REAL (backend /api/v1, Phase 1): auth, account profile, plans, brand kit, business profile,
+ * onboarding (logo analysis, brand builder, data upload, complete), brand options and palettes.
+ * STILL MOCKED (marked "MOCK" below, replaced in later phases): everything else. Mocked tools read
+ * the real Brand Kit and Business Profile through the local mirror (`mirror()`), so they follow the
+ * owner's own brand.
  */
 
 const LATENCY_MS = 450;
@@ -27,10 +32,49 @@ function fail(error: Error, latency = LATENCY_MS): Promise<never> {
   return new Promise((_, reject) => setTimeout(() => reject(error), latency));
 }
 
-export class ApiError extends Error {
-  constructor(public code: 'network' | 'no_credits' | 'not_connected' | 'invalid_credentials' | 'email_taken' | 'invalid_token' | 'duplicate' | 'limit' | 'unknown', message?: string) {
-    super(message ?? code);
-  }
+export { ApiError };
+
+/* ---------- Real backend helpers ---------- */
+
+/** Logos uploaded during this page load (data URL -> server URL), so one logo is uploaded once. */
+const uploadedLogos = new Map<string, string>();
+
+async function uploadLogo(dataUrl: string): Promise<{ id: string; url: string }> {
+  const form = new FormData();
+  form.append('file', await dataUrlToFile(dataUrl, 'logo.png'));
+  form.append('purpose', 'logo');
+  const f = await http<{ id: string; url: string }>('POST', '/files', { form });
+  uploadedLogos.set(dataUrl, f.url);
+  return f;
+}
+
+/** Brand Kits keep logos as server URLs: a data URL from the editor is uploaded first. */
+async function withServerLogo(kit: BrandKit): Promise<BrandKit> {
+  if (!kit.logo_url.startsWith('data:')) return kit;
+  const url = uploadedLogos.get(kit.logo_url) ?? (await uploadLogo(kit.logo_url)).url;
+  return { ...kit, logo_url: url };
+}
+
+/** The demo account (seeded on the backend) keeps the demo data in tools that are still mocked. */
+const isDemoUser = (u: User) => u.email.toLowerCase() === mock.demoUser.email;
+
+/**
+ * Local mirror of real account data for the tools that are still mocked, so they use the owner's
+ * own name, plan, Brand Kit and Business Profile. Removed tool by tool as the backend takes over.
+ */
+function mirror(patch: Partial<MockDb>) {
+  writeDbField(patch);
+}
+
+async function mirrorAccount(user: User) {
+  const demo = isDemoUser(user);
+  writeDb({ user, ...(demo ? {} : { isNewAccount: true }) });
+  if (!user.onboardingComplete) return;
+  const [brand, business] = await Promise.all([
+    http<BrandKit>('GET', '/brand-kit').catch(() => undefined),
+    http<BusinessProfile>('GET', '/business-profile').catch(() => undefined),
+  ]);
+  mirror({ brand, business });
 }
 
 /** Mock "database" for what onboarding saves, so later screens read the user's own brand. */
@@ -451,37 +495,46 @@ const fileKind = (name: string): UploadedFile['kind'] => (name.toLowerCase().end
 
 export const api = {
   auth: {
-    /** Mock rule: any email works except mock.demoAuth.wrongEmail, which simulates wrong credentials. */
-    signIn: (email: string, _password: string) => {
-      if (email.trim().toLowerCase() === mock.demoAuth.wrongEmail) return fail(new ApiError('invalid_credentials'), 900);
-      // Signing in opens the demo account (Kareem), which already has data.
-      writeDb({});
-      return respond<User>(mock.demoUser, 900);
+    signIn: async (email: string, password: string) => {
+      const user = await http<User>('POST', '/auth/login', { body: { email, password }, noRefresh: true });
+      await mirrorAccount(user);
+      return user;
     },
-    /** Mock rule: mock.demoAuth.takenEmail simulates an email that already has an account. */
-    signUp: (input: SignUpInput) => {
-      if (input.email.trim().toLowerCase() === mock.demoAuth.takenEmail) return fail(new ApiError('email_taken'), 900);
-      const user: User = { ...mock.demoUser, id: 'u_new', name: input.name, email: input.email, plan: input.plan ?? 'free' };
-      writeDb({ user, isNewAccount: true });
-      return respond<User>(user, 900);
+    signUp: async (input: SignUpInput) => {
+      const user = await http<User>('POST', '/auth/signup', { body: input, noRefresh: true });
+      await mirrorAccount(user);
+      return user;
     },
-    signInWithGoogle: () => respond<User>(mock.demoUser, 900),
-    requestPasswordReset: (_email: string) => respond<{ sent: true }>({ sent: true }, 900),
-    resetPassword: (_token: string, _password: string) => respond<{ ok: true }>({ ok: true }, 900),
-    me: () => respond<User>(currentUser()),
+    /** The reset link is written to backend/outbox/ in development (decision C8). */
+    requestPasswordReset: (email: string) => http<{ sent: true }>('POST', '/auth/password/forgot', { body: { email }, noRefresh: true }),
+    resetPassword: (token: string, password: string) => http<{ ok: true }>('POST', '/auth/password/reset', { body: { token, password }, noRefresh: true }),
+    me: async () => {
+      const user = await http<User>('GET', '/auth/me');
+      mirror({ user });
+      return user;
+    },
   },
   brand: {
-    get: () => respond<BrandKit>(readDb().brand ?? mock.demoBrandKit),
-    business: () => respond<BusinessProfile>(readDb().business ?? mock.demoBusiness),
+    get: async () => {
+      const kit = await http<BrandKit>('GET', '/brand-kit');
+      mirror({ brand: kit });
+      return kit;
+    },
+    business: async () => {
+      const business = await http<BusinessProfile>('GET', '/business-profile');
+      mirror({ business });
+      return business;
+    },
     /** Saves the edited Brand Kit; every tool reads it on its next request. */
-    save: (kit: BrandKit) => {
-      writeDbField({ brand: kit });
-      return respond<BrandKit>(kit, 500);
+    save: async (kit: BrandKit) => {
+      const saved = await http<BrandKit>('PUT', '/brand-kit', { body: await withServerLogo(kit) });
+      mirror({ brand: saved });
+      return saved;
     },
   },
   plans: {
-    list: () => respond<Plan[]>(mock.plans, 250),
-    features: () => respond<PlanFeatureRow[]>(mock.planFeatureRows, 250),
+    list: () => http<Plan[]>('GET', '/plans'),
+    features: () => http<PlanFeatureRow[]>('GET', '/plans/features'),
   },
   credits: {
     get: () => respond<Credits>(creditsNow()),
@@ -492,12 +545,12 @@ export const api = {
     },
   },
   account: {
-    updateProfile: (patch: Pick<User, 'name' | 'phone'>) => {
-      const user = { ...currentUser(), ...patch };
-      writeDbField({ user });
-      return respond<User>(user, 600);
+    updateProfile: async (patch: Pick<User, 'name' | 'phone'>) => {
+      const user = await http<User>('PATCH', '/account', { body: { name: patch.name, phone: patch.phone ?? '' } });
+      mirror({ user });
+      return user;
     },
-    /** Demo only: always succeeds, never takes the old password into account. */
+    /** MOCK until the Settings phase: the screen does not send the passwords yet (POST /account/password exists). */
     changePassword: () => respond<{ ok: true }>({ ok: true }, 800),
     notificationPrefs: () => respond<NotificationPrefs>(readDb().notificationPrefs ?? mock.defaultNotificationPrefs, 200),
     saveNotificationPrefs: (prefs: NotificationPrefs) => {
@@ -741,60 +794,42 @@ export const api = {
   },
   onboarding: {
     /**
-     * Mock AI: reads the logo's real dominant colors in the browser; style and tone come
-     * from the business type. A real backend would call a vision model here.
+     * Path A: the logo is uploaded, then the server reads its colors (style and tone come from the
+     * business type until the vision model is added in Phase 2).
      */
     analyzeLogo: async (logo: string, type: BusinessType): Promise<LogoAnalysis> => {
-      const started = Date.now();
-      const fallback = mock.typePalettes[type][0];
-      let found: string[] = [];
-      try {
-        found = await dominantColors(logo, 3);
-      } catch {
-        found = [];
-      }
-      const lowConfidence = found.length === 0;
-      const primary = found[0] ?? fallback.primary;
-      const result: LogoAnalysis = {
-        colors: { primary, secondary: tint(primary), accent: found[1] ?? fallback.accent },
-        styleTags: mock.typeDefaults[type].styleTags,
-        tone: mock.typeDefaults[type].tone,
-        lowConfidence,
-      };
-      // Keep the staged progress readable (about 3 seconds in total).
-      return respond(result, Math.max(0, 3000 - (Date.now() - started)));
+      const work = (async () => {
+        const fileId = (await uploadLogo(logo)).id;
+        return http<LogoAnalysis>('POST', '/onboarding/analyze-logo', { body: { logoFileId: fileId, businessType: type } });
+      })();
+      return atLeast(3000, work);
     },
-    /** Mock AI brand builder for customers without an identity. */
-    buildBrand: (input: { type: BusinessType; tone?: Tone }) =>
-      respond<BrandProposal>(
-        {
-          logos: ['monogram', 'wordmark', 'badge'],
-          palettes: mock.typePalettes[input.type],
-          fonts: mock.fontPairings,
-          tone: input.tone ?? mock.typeDefaults[input.type].tone,
-          styleTags: mock.typeDefaults[input.type].styleTags,
-        },
-        3000,
-      ),
-    /** Mock check of a Telegram bot token (format only). */
+    /** Path B: brand proposal from the server (the text model joins in Phase 2). */
+    buildBrand: (input: { type: BusinessType; tone?: Tone }) => atLeast(3000, http<BrandProposal>('POST', '/onboarding/build-brand', { body: input })),
+    /** MOCK until Phase 4 (Telegram): checks the token format only. */
     connectTelegram: (token: string) =>
       /^\d{6,12}:[\w-]{30,}$/.test(token.trim())
         ? respond<{ botName: string }>({ botName: 'nexa_demo_bot' }, 1200)
         : fail(new ApiError('invalid_token'), 1200),
-    uploadFile: (file: File) =>
-      respond<UploadedFile>(
-        { id: `f_${Date.now()}_${file.name}`, name: file.name, sizeBytes: file.size, kind: fileKind(file.name), status: 'ready', uploadedAt: new Date().toISOString() },
-        2200,
-      ),
+    /** Stored on the server (analysis comes in Phase 3). */
+    uploadFile: (file: File) => {
+      const form = new FormData();
+      form.append('file', file);
+      form.append('purpose', 'data');
+      return http<UploadedFile>('POST', '/files', { form });
+    },
     /** Saves the Brand Kit and Business Profile built in onboarding. */
-    complete: (brand: BrandKit, business: BusinessProfile, setup: { telegram: boolean; files: UploadedFile[] }) => {
-      writeDb({ ...readDb(), brand, business, setup });
-      return respond({ ok: true as const }, 600);
+    complete: async (brand: BrandKit, business: BusinessProfile, setup: { telegram: boolean; files: UploadedFile[] }) => {
+      const kit = await withServerLogo(brand);
+      await http<{ ok: true }>('POST', '/onboarding/complete', { body: { brand: kit, business } });
+      // Mocked tools (Telegram, analyst) still read the onboarding setup from the local mirror.
+      mirror({ brand: kit, business, setup, user: readDb().user ? { ...readDb().user!, onboardingComplete: true } : undefined });
+      return { ok: true as const };
     },
     /** Choices offered on the Brand Kit review screen. */
-    options: () => respond({ styleTags: mock.styleTagIds, fonts: mock.fontPairings }, 150),
+    options: () => http<{ styleTags: string[]; fonts: FontPairing[] }>('GET', '/config/brand-options'),
     /** Suggested palettes for a business type (manual color picking starts from the first one). */
-    palettes: (type: BusinessType) => respond(mock.typePalettes[type], 200),
+    palettes: (type: BusinessType) => http<BrandColors[]>('GET', `/config/palettes?type=${encodeURIComponent(type)}`),
   },
   analyst: {
     files: () => respond<UploadedFile[]>(files(), 300),
