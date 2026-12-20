@@ -90,7 +90,7 @@ export const demoAutopilot: AutopilotSettings = {
 export const newAutopilot: AutopilotSettings = { ...demoAutopilot, configured: false, postsPerWeek: 3, days: [6, 2, 4] };
 
 /** Best posting time for the demo audience (students): Thursday evening. */
-export const bestTime: BestTime = { day: 4, time: '19:00' };
+export const bestTime: BestTime = { day: 4, time: '19:00', source: 'default' };
 
 export { occasions as demoOccasions } from './occasions';
 

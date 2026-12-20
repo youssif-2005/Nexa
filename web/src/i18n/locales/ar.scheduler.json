@@ -126,7 +126,7 @@
       "platform": "المنصة",
       "date": "اليوم",
       "time": "الساعة",
-      "bestTime": "أحسن وقت لجمهورك: {{day}} {{time}}",
+      "bestTime": "وقت مقترح: {{day}} {{time}} (اقتراح عام، مش من بيانات جمهورك)",
       "useBestTime": "استخدمه",
       "hashtags": "اقترح هاشتاجات",
       "hashtagsAdded": "الهاشتاجات اتضافت",
@@ -138,7 +138,8 @@
       "created": "البوست اتجدول {{when}}",
       "draftSaved": "اتحفظ كمسودة",
       "updated": "التعديل اتحفظ",
-      "platformSoon": "إنستجرام وفيسبوك قريباً."
+      "platformSoon": "إنستجرام وفيسبوك قريباً.",
+      "bestTimeMeasured": "أحسن وقت لجمهورك: {{day}} {{time}}"
     }
   }
 }

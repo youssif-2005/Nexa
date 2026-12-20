@@ -196,7 +196,7 @@ export function PostEditor({ open, onOpenChange, post, initialCaption }: { open:
         {best.data && !readOnly && (
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-accent-text">
             <Clock className="size-4" aria-hidden />
-            {t('scheduler.editor.bestTime', { day: dayName(best.data.day), time: clock(best.data.time) })}
+            {t(best.data.source === 'measured' ? 'scheduler.editor.bestTimeMeasured' : 'scheduler.editor.bestTime', { day: dayName(best.data.day), time: clock(best.data.time) })}
             <button type="button" className="font-semibold underline underline-offset-2 hover:no-underline" onClick={applyBest}>
               {t('scheduler.editor.useBestTime')}
             </button>

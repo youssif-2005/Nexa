@@ -77,7 +77,7 @@
     "suggestions": {
       "title": "NEXA suggestions for this week",
       "post_top_product": "{{product}} is your best seller. Post about it this week.",
-      "best_time": "Your audience is most active on {{day}} at {{time}}. Schedule your posts then.",
+      "best_time": "Suggested time to post: {{day}} at {{time}}. A general suggestion until we have data about your audience.",
       "occasion": "{{occasion}} is coming up. Prepare an offer and a greeting post now.",
       "first_post": "Create your first on-brand post in under a minute.",
       "connect_telegram": "Connect Telegram to publish posts and reply to customers.",

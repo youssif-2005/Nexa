@@ -38,7 +38,12 @@
     "creditsLeft": "You have {{n}} credits left",
     "notEnough": "You don't have enough credits for this.",
     "upgrade": "Upgrade plan",
-    "stages": ["Reading your brand and business info...", "Writing ideas...", "Matching your tone and language...", "Polishing the wording..."],
+    "stages": [
+      "Reading your brand and business info...",
+      "Writing ideas...",
+      "Matching your tone and language...",
+      "Polishing the wording..."
+    ],
     "generatingTitle": "Writing your content",
     "idle": {
       "title": "Ready to write",
@@ -79,7 +84,7 @@
       "description": "It will be published on Telegram at the time you pick.",
       "date": "Day",
       "time": "Time",
-      "bestTime": "Best time for your audience: Thursday at 7 PM",
+      "bestTime": "Suggested time: Thursday at 7 PM (a general suggestion, not your audience data)",
       "pastError": "Pick a time in the future",
       "confirm": "Schedule",
       "done": "Post scheduled",

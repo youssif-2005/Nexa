@@ -394,6 +394,8 @@ export interface BestTime {
   /** 0 = Sunday. */
   day: number;
   time: string;
+  /** default = a general suggestion; measured = from this audience's own data (not available yet). */
+  source: 'default' | 'measured';
 }
 
 // ---------- Smart Occasions Calendar ----------
