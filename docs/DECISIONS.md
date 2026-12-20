@@ -47,3 +47,4 @@ One line per decision, newest last. Format: date · id · decision · (who).
 - 2026-12-20 · P2-SDK · Official SDKs: `anthropic` (JSON-schema output, prompt caching, server-side refusal fallback on Sonnet) and `google-genai`; their own retries are off because the layer retries once and then falls back · (agent)
 - 2026-12-20 · P2-ONBOARD · Onboarding Path A/B use the AI layer (0 credits) and fall back to config defaults when it is unavailable; Path B palettes are checked for AA contrast in code · (agent)
 - 2026-12-20 · P2-FE · Frontend credits stay mocked until the tools spend real credits (Phase 3), so the UI never mixes real and mock numbers · (agent)
+- 2026-12-20 · P2-DEV-LIMITS · Known limit of AI_PROFILE=dev: the quality of Gemini free-tier output in Egyptian Arabic is judged by the user; prompts are not tuned until the user sends examples · (user)
