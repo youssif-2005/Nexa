@@ -1,0 +1,141 @@
+{
+  "settingsPage": {
+    "title": "Settings and Billing",
+    "description": "Your account, display, notifications, team, plan and credits.",
+    "tabs": {
+      "profile": "Account",
+      "preferences": "Preferences",
+      "team": "Team",
+      "billing": "Plan and credits"
+    },
+    "profile": {
+      "name": "Name",
+      "nameRequired": "Enter your name",
+      "email": "Email",
+      "emailHelp": "To protect your account, email changes go through support.",
+      "phone": "Mobile (WhatsApp)",
+      "phoneHelp": "An Egyptian number like 01012345678. Used only for important alerts.",
+      "phoneInvalid": "The number must start with 010, 011, 012 or 015 and have 11 digits",
+      "save": "Save",
+      "saved": "Your details were saved",
+      "phonePlaceholder": "01xxxxxxxxx"
+    },
+    "password": {
+      "title": "Password",
+      "current": "Current password",
+      "new": "New password",
+      "help": "At least 8 characters.",
+      "currentRequired": "Enter your current password",
+      "tooShort": "The password must be at least 8 characters",
+      "save": "Change password",
+      "saved": "Password changed"
+    },
+    "prefs": {
+      "display": "Display and language",
+      "language": "Language",
+      "theme": "Appearance",
+      "light": "Light",
+      "dark": "Dark",
+      "displayNote": "Changes apply right away and are saved on this device.",
+      "notifications": "Notifications",
+      "alerts": {
+        "approvals": "Posts waiting for approval",
+        "approvalsBody": "When Autopilot prepares a post that needs your approval.",
+        "occasions": "Occasion campaigns",
+        "occasionsBody": "When an occasion campaign is ready for review.",
+        "failures": "Publishing problems",
+        "failuresBody": "If a post fails or misses its time.",
+        "creditsLow": "Credits running low",
+        "creditsLowBody": "When less than 20% of your credits are left.",
+        "weekly": "Weekly summary",
+        "weeklyBody": "The week’s results and upcoming posts, every Sunday."
+      },
+      "channels": "Where should they reach you?",
+      "inApp": "Notifications always show inside NEXA. Also send them:",
+      "channel": {
+        "email": "By email",
+        "telegram": "On Telegram"
+      }
+    },
+    "team": {
+      "title": "Team members",
+      "seats": "{{used}} of {{total}} members",
+      "pending": "Invite pending",
+      "roleFor": "Role for {{name}}",
+      "roles": {
+        "owner": "Owner",
+        "editor": "Editor",
+        "viewer": "Viewer",
+        "editorBody": "Creates content and schedules; publishing needs the owner’s approval.",
+        "viewerBody": "Sees reports and the schedule without editing."
+      },
+      "remove": "Remove {{name}}",
+      "removeTitle": "Remove {{name}} from the team?",
+      "removeBody": "They will no longer have access to the business account. You can add them again later.",
+      "removeConfirm": "Remove from team",
+      "removed": "{{name}} was removed from the team",
+      "invite": "Invite a member",
+      "email": "Member email",
+      "role": "Role",
+      "send": "Send invite",
+      "invited": "Invite sent",
+      "emailInvalid": "Enter a valid email",
+      "duplicate": "This email is already on the team",
+      "full": "Your plan’s member limit is reached",
+      "fullBody": "You reached the member limit for your plan. Upgrade to add more members.",
+      "demoNote": "Demo: the invite is not actually sent."
+    },
+    "billing": {
+      "current": "Your current plan",
+      "active": "Active",
+      "renews": "Renews {{date}}",
+      "creditsUsed": "Credits used",
+      "usedOf": "{{used}} / {{total}}",
+      "left_one": "credit left, renews in {{days}} days",
+      "left_other": "credits left, renews in {{days}} days",
+      "lowCredits": "Your credits are running low. Upgrade or wait for the renewal.",
+      "creditsHelp": "Each AI generation uses credits, and NEXA shows the cost before generating. Chatting with the assistant is free.",
+      "usageTitle": "Your usage this month",
+      "usageBody": "Where your credits went, by tool.",
+      "usageEmpty": "You haven’t used any credits this month yet.",
+      "tool": "Tool",
+      "credits": "Credits",
+      "tools": {
+        "content": "Content Studio",
+        "images": "Image Studio",
+        "occasions": "Occasion campaigns",
+        "autopilot": "Autopilot",
+        "competitors": "Competitor analysis"
+      },
+      "plansTitle": "Change plan",
+      "plansBody": "Prices are placeholders and no real payment happens.",
+      "yourPlan": "Your plan",
+      "currentPlan": "Current plan",
+      "upgradeTo": "Upgrade to {{plan}}",
+      "downgradeTo": "Switch to {{plan}}",
+      "upgradeCta": "Upgrade plan",
+      "invoices": "Invoices",
+      "noInvoices": "No invoices yet.",
+      "date": "Date",
+      "plan": "Plan",
+      "amount": "Amount",
+      "status": "Status",
+      "paid": "Paid",
+      "demoNote": "Demo: invoices and payment are for display only."
+    },
+    "checkout": {
+      "titleUp": "Upgrade to {{plan}}",
+      "titleDown": "Switch to {{plan}}",
+      "demo": "Demo payment: no money is charged and no card details are asked for.",
+      "plan": "Plan",
+      "cycle": "Billing",
+      "credits": "Monthly credits",
+      "total": "Total",
+      "upNote": "Your new credits start right away, and the billing cycle starts today.",
+      "downNote": "You will lose the current plan’s features, and your credits change to the new plan’s amount from today.",
+      "confirmUp": "Confirm upgrade",
+      "confirmDown": "Confirm switch",
+      "done": "You are now on {{plan}}"
+    }
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "dashboard": {
+    "greeting": {
+      "morning": "Good morning, <name>{{name}}</name>",
+      "afternoon": "Good afternoon, <name>{{name}}</name>",
+      "evening": "Good evening, <name>{{name}}</name>"
+    },
+    "subtitle": "Here is your business at a glance today.",
+    "quickActions": {
+      "label": "Quick actions",
+      "post": "Write a post",
+      "image": "Make an image",
+      "upload": "Upload a file",
+      "campaign": "Create a campaign"
+    },
+    "stats": {
+      "label": "Key numbers",
+      "scheduled": "Scheduled posts",
+      "pending": "Waiting for approval",
+      "messages": "New messages",
+      "credits": "Credits left",
+      "vsLastWeek": "vs last week",
+      "creditsOf": "of {{total}}, renews {{date}}",
+      "creditsLow": "Credits are running low",
+      "open": "Open {{name}}"
+    },
+    "approvals": {
+      "title": "Waiting for your approval",
+      "description": "Posts prepared by Autopilot. Nothing is published until you approve it.",
+      "viewAll": "Open scheduler",
+      "emptyTitle": "Nothing waiting for you",
+      "emptyBody": "When Autopilot prepares a new post, it shows up here for your approval.",
+      "when": "{{day}}, {{time}}",
+      "approved": "Approved. It will be published {{when}}",
+      "rejected": "Post rejected. It will not be published",
+      "editTitle": "Edit post",
+      "editDescription": "Change the text as you like. The post is only published after you approve it.",
+      "caption": "Post text",
+      "captionRequired": "Write the post text",
+      "chars": "{{n}} characters",
+      "saveApprove": "Save and approve",
+      "saved": "Changes saved",
+      "previewAlt": "Post image preview"
+    },
+    "occasion": {
+      "title": "Next occasion",
+      "prepare": "Prepare a campaign",
+      "sensitive": "Religious or national occasion: it needs your approval before publishing, even in automatic mode.",
+      "window": "NEXA prepares the campaign 7 to 14 days before the occasion.",
+      "ready": "Time to prepare",
+      "noneTitle": "No occasions coming up",
+      "noneBody": "We will let you know when one is close.",
+      "types": {
+        "religious": "Religious",
+        "national": "National",
+        "social": "Social",
+        "commercial": "Commercial",
+        "global": "Global",
+        "business": "For your business"
+      }
+    },
+    "insight": {
+      "title": "Latest data insight",
+      "from": "From <file>{{file}}</file>, {{date}}",
+      "summary": "<b>{{product}}</b> is your best seller: {{share}} of revenue.",
+      "chartLabel": "Revenue by product",
+      "revenue": "Revenue",
+      "units": "Units",
+      "product": "Product",
+      "showTable": "Show as table",
+      "showChart": "Show as chart",
+      "open": "Open Data Analyst",
+      "emptyTitle": "Upload your first data file",
+      "emptyBody": "Upload your sales sheet and NEXA will tell you what sells best and when.",
+      "emptyAction": "Upload a file"
+    },
+    "suggestions": {
+      "title": "NEXA suggestions for this week",
+      "post_top_product": "{{product}} is your best seller. Post about it this week.",
+      "best_time": "Your audience is most active on {{day}} at {{time}}. Schedule your posts then.",
+      "occasion": "{{occasion}} is coming up. Prepare an offer and a greeting post now.",
+      "first_post": "Create your first on-brand post in under a minute.",
+      "connect_telegram": "Connect Telegram to publish posts and reply to customers.",
+      "actions": {
+        "post_top_product": "Write the post",
+        "best_time": "Open scheduler",
+        "occasion": "Prepare campaign",
+        "first_post": "Write a post",
+        "connect_telegram": "Connect Telegram"
+      }
+    },
+    "setup": {
+      "title": "Complete your setup",
+      "description": "A few steps and NEXA is ready to work for you.",
+      "progress": "{{done}} of {{total}} done",
+      "done": "Done",
+      "items": {
+        "brandKit": {
+          "title": "Create your Brand Kit",
+          "body": "Logo, colors and tone of voice.",
+          "action": "Open"
+        },
+        "telegram": {
+          "title": "Connect Telegram",
+          "body": "To publish and reply to customers.",
+          "action": "Connect"
+        },
+        "dataFile": {
+          "title": "Upload your first data file",
+          "body": "A sales or products sheet.",
+          "action": "Upload"
+        },
+        "firstPost": {
+          "title": "Create your first post",
+          "body": "An on-brand post in a minute.",
+          "action": "Write"
+        },
+        "autopilot": {
+          "title": "Turn on Autopilot",
+          "body": "NEXA prepares and schedules, you approve.",
+          "action": "Turn on"
+        },
+        "competitors": {
+          "title": "Add your competitors",
+          "body": "To see a SWOT analysis.",
+          "action": "Add"
+        }
+      }
+    },
+    "roadmap": {
+      "title": "Coming soon to NEXA",
+      "body": "Tools we are working on. Ask to be notified and we will tell you when they are ready.",
+      "soon": "Soon",
+      "notified": "We’ll tell you as soon as {{tool}} is ready",
+      "items": {
+        "socialAnalytics": {
+          "title": "Social analytics",
+          "body": "Post performance and follower growth across all platforms in one place."
+        },
+        "unifiedInbox": {
+          "title": "Unified inbox",
+          "body": "Telegram, Facebook, Instagram and WhatsApp messages on one screen."
+        },
+        "crm": {
+          "title": "Mini CRM",
+          "body": "A record for every customer: orders, chats, and segments for tailored offers."
+        },
+        "forecast": {
+          "title": "Sales forecast",
+          "body": "Next month’s sales forecast from your data and the seasons."
+        },
+        "video": {
+          "title": "Video generator",
+          "body": "Short branded videos from your photos and copy."
+        },
+        "reviews": {
+          "title": "Review replies",
+          "body": "Polite suggested replies to Google and social reviews."
+        }
+      }
+    }
+  }
+}

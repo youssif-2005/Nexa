@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXA · معاينة نظام التصميم</title>
+<!-- Static preview only. The app self-hosts these fonts (Fontsource); here they come from the CDN so this single file works on its own. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@300..700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<!-- All values come from tokens.css: edit it and this page re-themes. -->
+<link rel="stylesheet" href="tokens.css">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--color-background);color:var(--color-foreground);font-family:var(--font-body);font-size:var(--text-base);line-height:var(--leading-normal);transition:background var(--duration-slow) var(--ease-out),color var(--duration-slow) var(--ease-out)}
+  h1,h2,h3{font-family:var(--font-heading);line-height:var(--leading-tight);margin:0}
+  h1{font-size:var(--text-4xl)} h2{font-size:var(--text-2xl);margin-block-end:var(--space-md)} h3{font-size:var(--text-lg)}
+  p{margin:0}
+  .wrap{max-width:var(--content-max);margin-inline:auto;padding:var(--space-xl) var(--space-lg)}
+  header.top{position:sticky;top:0;z-index:var(--z-sticky);background:var(--color-surface);border-block-end:1px solid var(--color-border)}
+  header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:var(--space-md);padding-block:var(--space-md)}
+  .logo{font-family:var(--font-heading);font-weight:var(--weight-bold);font-size:var(--text-xl);color:var(--color-primary)}
+  .muted{color:var(--color-muted-foreground)}
+  section{margin-block-end:var(--space-2xl)}
+  .grid{display:grid;gap:var(--space-md)}
+  .g4{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+  .card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:var(--space-lg);box-shadow:var(--shadow-sm)}
+  .sw{display:flex;align-items:center;gap:var(--space-sm);padding:var(--space-sm);border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-surface)}
+  .chip{inline-size:40px;block-size:40px;border-radius:var(--radius-sm);border:1px solid var(--color-border);flex:none}
+  code,.mono{font-family:var(--font-mono);font-size:var(--text-xs);direction:ltr;unicode-bidi:isolate}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-sm);min-block-size:var(--size-control-md);padding-inline:var(--space-lg);border-radius:var(--radius-md);font:inherit;font-weight:var(--weight-semibold);cursor:pointer;border:1px solid transparent;transition:background var(--duration-fast) var(--ease-out),box-shadow var(--duration-fast) var(--ease-out)}
+  .btn:focus-visible,.input:focus-visible,.toggle:focus-visible{outline:var(--focus-ring-width) solid var(--color-ring);outline-offset:var(--focus-ring-offset)}
+  .btn-primary{background:var(--color-primary);color:var(--color-on-primary)} .btn-primary:hover{background:var(--color-primary-hover)}
+  .btn-secondary{background:transparent;color:var(--color-foreground);border-color:var(--color-border-strong)} .btn-secondary:hover{background:var(--color-surface-2)}
+  .btn-ghost{background:transparent;color:var(--color-foreground)} .btn-ghost:hover{background:var(--color-surface-2)}
+  .btn-ai{background:var(--color-accent);color:var(--color-on-accent)}
+  .btn-danger{background:var(--color-danger);color:var(--color-on-danger)}
+  .btn[disabled]{background:var(--color-surface-2);color:var(--color-disabled-foreground);cursor:not-allowed;border-color:var(--color-border)}
+  .row{display:flex;flex-wrap:wrap;gap:var(--space-sm);align-items:center}
+  .toggle{min-block-size:var(--size-control-sm);padding-inline:var(--space-md);border-radius:var(--radius-full);border:1px solid var(--color-border-strong);background:var(--color-surface);color:var(--color-foreground);font:inherit;cursor:pointer}
+  label{display:block;font-weight:var(--weight-medium);margin-block-end:var(--space-xs)}
+  .input{inline-size:100%;min-block-size:var(--size-control-md);padding:var(--space-sm) var(--space-md);border-radius:var(--radius-md);border:1px solid var(--color-border-strong);background:var(--color-surface);color:var(--color-foreground);font:inherit}
+  .input.err{border-color:var(--color-danger)}
+  .help{font-size:var(--text-sm);color:var(--color-muted-foreground);margin-block-start:var(--space-xs)}
+  .error{font-size:var(--text-sm);color:var(--color-danger);margin-block-start:var(--space-xs)}
+  .pill{display:inline-flex;align-items:center;gap:var(--space-xs);padding:var(--space-2xs) var(--space-sm);border-radius:var(--radius-full);font-size:var(--text-sm);font-weight:var(--weight-medium)}
+  .p-neutral{background:var(--color-surface-2);color:var(--color-muted-foreground)}
+  .p-warn{background:var(--color-warning-soft);color:var(--color-on-warning-soft)}
+  .p-info{background:var(--color-info-soft);color:var(--color-on-info-soft)}
+  .p-ok{background:var(--color-success-soft);color:var(--color-on-success-soft)}
+  .p-bad{background:var(--color-danger-soft);color:var(--color-on-danger-soft)}
+  .ai-chip{display:inline-flex;gap:var(--space-xs);align-items:center;font-size:var(--text-sm);color:var(--color-accent-text);background:var(--color-accent-soft);padding:var(--space-2xs) var(--space-sm);border-radius:var(--radius-full)}
+  .stat{font-family:var(--font-heading);font-size:var(--text-3xl);font-weight:var(--weight-bold);font-variant-numeric:tabular-nums}
+  .bars{display:flex;align-items:flex-end;gap:var(--space-sm);block-size:140px;border-block-end:1px solid var(--chart-grid);padding-block-start:var(--space-sm)}
+  .bar{flex:1;border-radius:var(--radius-sm) var(--radius-sm) 0 0}
+  .legend{display:flex;gap:var(--space-md);flex-wrap:wrap;font-size:var(--text-sm);color:var(--chart-axis);margin-block-start:var(--space-sm)}
+  .dot{display:inline-block;inline-size:10px;block-size:10px;border-radius:var(--radius-full);margin-inline-end:var(--space-xs)}
+  .post{border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--color-border)}
+  .post .img{block-size:140px;background:linear-gradient(135deg,var(--brand-primary),var(--brand-accent));display:grid;place-items:center;color:var(--brand-on-primary);font-family:var(--brand-font-heading);font-size:var(--text-2xl);font-weight:var(--weight-bold)}
+  .typing span{display:inline-block;inline-size:6px;block-size:6px;margin-inline:2px;border-radius:50%;background:var(--color-accent);animation:b 1.2s infinite var(--ease-in-out)}
+  .typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+  @keyframes b{0%,80%,100%{opacity:.3}40%{opacity:1}}
+  @media (prefers-reduced-motion:reduce){.typing span{animation:none;opacity:.7}}
+  .demo-brand{--brand-primary:#6B3E26;--brand-accent:#C8873A;--brand-font-heading:var(--font-heading)}
+</style>
+</head>
+<body>
+<a href="#main" class="btn btn-ghost" style="position:absolute;inset-inline-start:-9999px">تخطي للمحتوى</a>
+<header class="top"><div class="wrap">
+  <div><span class="logo">NEXA</span> <span class="muted">· معاينة نظام التصميم</span></div>
+  <div class="row">
+    <button class="toggle" id="theme" aria-pressed="false">الوضع الداكن</button>
+    <button class="toggle" id="dir">English (LTR)</button>
+  </div>
+</div></header>
+
+<main id="main" class="wrap">
+  <section>
+    <h1>بيزنسك، تسويقك، وكل أدواتك الذكية في منصة واحدة</h1>
+    <p class="muted" style="margin-block-start:var(--space-sm);font-size:var(--text-lg)">خلّي تسويقك أذكى. النمط: AI-Native UI على أساس Minimalism، بنفسجي للأفعال الأساسية وسماوي للحظات الذكاء الاصطناعي، وواجهة هادية عشان ألوان البراند بتاعك تبان.</p>
+  </section>
+
+  <section>
+    <h2>الألوان (من tokens.css)</h2>
+    <div class="grid g4" id="swatches"></div>
+  </section>
+
+  <section class="grid g2">
+    <div class="card">
+      <h2>الخطوط</h2>
+      <p style="font-family:var(--font-heading);font-size:var(--text-4xl);font-weight:700">Readex Pro للعناوين</p>
+      <p style="font-family:var(--font-heading);font-size:var(--text-2xl);font-weight:600">عنوان فرعي · Section title</p>
+      <p style="margin-block-start:var(--space-sm)"><bdi>IBM Plex Sans Arabic</bdi> للنصوص: بن وحكاية كافيه بيقدم قهوة مختصة ومشروبات باردة لطلبة الجامعة، والسعر <bdi>1,250</bdi> ج.م. <span dir="ltr" style="unicode-bidi:isolate;display:block">English words and numbers look clean too.</span></p>
+      <p class="muted" style="font-size:var(--text-sm)">نص مساعد 14px · Helper text</p>
+      <p class="mono" style="margin-block-start:var(--space-sm)">IBM Plex Mono · bot_token: 71••••••••</p>
+    </div>
+    <div class="card">
+      <h2>الأزرار</h2>
+      <div class="row">
+        <button class="btn btn-primary">ابدأ مجاناً</button>
+        <button class="btn btn-secondary">شوف إزاي بيشتغل</button>
+        <button class="btn btn-ghost">إلغاء</button>
+      </div>
+      <div class="row" style="margin-block-start:var(--space-sm)">
+        <button class="btn btn-ai"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>ولّد بوست · 1 كريديت</button>
+        <button class="btn btn-danger">احذف</button>
+        <button class="btn btn-primary" disabled>غير متاح</button>
+      </div>
+      <h3 style="margin-block:var(--space-lg) var(--space-sm)">حالات البوستات</h3>
+      <div class="row">
+        <span class="pill p-neutral">مسودة</span>
+        <span class="pill p-warn">مستني موافقتك</span>
+        <span class="pill p-info">مجدول</span>
+        <span class="pill p-ok">اتنشر</span>
+        <span class="pill p-bad">فشل</span>
+        <span class="pill p-bad">فات ميعاده</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid g2">
+    <div class="card">
+      <h2>نموذج</h2>
+      <label for="bn">اسم البيزنس</label>
+      <input id="bn" class="input" value="بن وحكاية">
+      <p class="help">ده الاسم اللي هيظهر في البوستات.</p>
+      <label for="em" style="margin-block-start:var(--space-md)">الإيميل</label>
+      <input id="em" class="input err" dir="ltr" value="kareem@" aria-invalid="true" aria-describedby="em-e">
+      <p class="error" id="em-e">الإيميل ناقص، اكتبه كامل زي name@example.com</p>
+    </div>
+    <div class="card">
+      <h2>كارت محتوى من الذكاء الاصطناعي</h2>
+      <span class="ai-chip"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>بيستخدم: الهوية + بياناتك</span>
+      <p style="margin-block:var(--space-md)">جرّب السبانش لاتيه الجديد ☕ طعم غني وسعر طلبة، مستنيينك النهارده في بن وحكاية!</p>
+      <p class="muted" style="font-size:var(--text-sm)">متولّد بالذكاء الاصطناعي، راجعه قبل النشر</p>
+      <div class="row" style="margin-block-start:var(--space-md)">
+        <button class="btn btn-primary">جدوله</button>
+        <button class="btn btn-secondary">عدّل</button>
+        <button class="btn btn-ghost">ولّد تاني</button>
+      </div>
+      <p class="muted" style="margin-block-start:var(--space-md)">NEXA بيكتب <span class="typing" aria-label="جاري الكتابة"><span></span><span></span><span></span></span></p>
+    </div>
+  </section>
+
+  <section class="grid g4">
+    <div class="card"><p class="muted">بوستات مجدولة</p><p class="stat">12</p></div>
+    <div class="card"><p class="muted">مستنية موافقتك</p><p class="stat">3</p></div>
+    <div class="card"><p class="muted">رسايل جديدة</p><p class="stat">8</p></div>
+    <div class="card"><p class="muted">الكريديت الباقي</p><p class="stat">240</p></div>
+  </section>
+
+  <section class="grid g2">
+    <div class="card">
+      <h2>ألوان الرسوم البيانية</h2>
+      <div class="bars" role="img" aria-label="مبيعات الأسبوع حسب المنتج">
+        <div class="bar" style="block-size:85%;background:var(--chart-1)"></div>
+        <div class="bar" style="block-size:60%;background:var(--chart-2)"></div>
+        <div class="bar" style="block-size:45%;background:var(--chart-3)"></div>
+        <div class="bar" style="block-size:70%;background:var(--chart-4)"></div>
+        <div class="bar" style="block-size:30%;background:var(--chart-5)"></div>
+      </div>
+      <div class="legend"><span><i class="dot" style="background:var(--chart-1)"></i>لاتيه</span><span><i class="dot" style="background:var(--chart-2)"></i>آيس كوفي</span><span><i class="dot" style="background:var(--chart-3)"></i>موكا</span><span><i class="dot" style="background:var(--chart-4)"></i>شاي</span><span><i class="dot" style="background:var(--chart-5)"></i>حلويات</span></div>
+    </div>
+    <div class="card demo-brand">
+      <h2>معاينة براند العميل</h2>
+      <p class="muted" style="margin-block-end:var(--space-md)">المعاينات بتستخدم ألوان الـ Brand Kit (هنا ألوان تجريبية لبن وحكاية)، مش ألوان NEXA.</p>
+      <div class="post"><div class="img">بن وحكاية</div><div style="padding:var(--space-md)">عرض عيد الأم: مشروبين بسعر واحد</div></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const names=[['primary','on-primary'],['primary-soft','on-primary-soft'],['accent','on-accent'],['background','foreground'],['surface','foreground'],['surface-2','muted-foreground'],['border',null],['border-strong',null],['success-soft','on-success-soft'],['warning-soft','on-warning-soft'],['danger','on-danger'],['info-soft','on-info-soft']];
+  const box=document.getElementById('swatches');
+  function lum(hex){const c=hex.replace('#','').match(/../g).map(x=>{x=parseInt(x,16)/255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*c[0]+.7152*c[1]+.0722*c[2]}
+  function ratio(a,b){const [x,y]=[lum(a),lum(b)].sort((m,n)=>n-m);return ((x+.05)/(y+.05)).toFixed(2)}
+  function render(){const cs=getComputedStyle(document.documentElement);box.innerHTML='';
+    for(const [bg,fg] of names){const v=cs.getPropertyValue('--color-'+bg).trim();const f=fg?cs.getPropertyValue('--color-'+fg).trim():null;
+      const el=document.createElement('div');el.className='sw';
+      el.innerHTML=`<div class="chip" style="background:var(--color-${bg})${f?`;color:var(--color-${fg});display:grid;place-items:center;font-weight:700`:''}">${f?'أ':''}</div><div><div style="font-weight:600">${bg}</div><code>${v}</code>${f?` <code>${ratio(v,f)}:1</code>`:''}</div>`;box.appendChild(el)}}
+  render();
+  // Text on customer-brand surfaces is computed, never hardcoded (same rule as web/src/lib/color.ts).
+  for(const el of document.querySelectorAll('.demo-brand')){const cs=getComputedStyle(el);const bg=cs.getPropertyValue('--brand-primary').trim();const c=[cs.getPropertyValue('--brand-text-light').trim(),cs.getPropertyValue('--brand-text-dark').trim()];el.style.setProperty('--brand-on-primary',ratio(bg,c[0])>=ratio(bg,c[1])?c[0]:c[1])}
+  const html=document.documentElement;
+  document.getElementById('theme').onclick=e=>{const d=html.dataset.theme==='dark';html.dataset.theme=d?'light':'dark';e.target.textContent=d?'الوضع الداكن':'الوضع الفاتح';e.target.setAttribute('aria-pressed',String(!d));render()};
+  document.getElementById('dir').onclick=e=>{const r=html.dir==='rtl';html.dir=r?'ltr':'rtl';html.lang=r?'en':'ar';e.target.textContent=r?'عربي (RTL)':'English (LTR)'};
+</script>
+</body>
+</html>

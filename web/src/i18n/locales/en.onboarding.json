@@ -1,0 +1,276 @@
+{
+  "onboarding": {
+    "title": "Set up your account",
+    "savedNote": "Your answers are saved as you go",
+    "exit": "Finish later",
+    "steps": {
+      "business": "Business",
+      "identity": "Identity",
+      "audience": "Audience",
+      "competitors": "Competitors",
+      "connect": "Accounts",
+      "data": "Data",
+      "done": "Done"
+    },
+    "nav": {
+      "back": "Back",
+      "next": "Next",
+      "skip": "Skip for now",
+      "required": "This step is required",
+      "finish": "See summary"
+    },
+    "business": {
+      "title": "Tell us about your business",
+      "subtitle": "This helps NEXA write and design in a way that fits you.",
+      "name": "Brand name",
+      "namePlaceholder": "e.g. Ben w Hekaya",
+      "type": "Business type",
+      "types": {
+        "cafe": "Cafe",
+        "restaurant": "Restaurant",
+        "pharmacy": "Pharmacy",
+        "online_store": "Online store",
+        "services": "Services",
+        "other": "Something else"
+      },
+      "description": "Short description",
+      "descriptionHelp": "One or two sentences: what do you sell, and to whom?",
+      "descriptionPlaceholder": "e.g. Specialty coffee cafe near the university",
+      "city": "City",
+      "cityPlaceholder": "e.g. Cairo",
+      "offering": "What do you sell?",
+      "offerings": {
+        "products": "Products",
+        "services": "Services",
+        "both": "Both"
+      },
+      "website": "Existing website or page",
+      "websitePlaceholder": "https://facebook.com/...",
+      "errors": {
+        "nameRequired": "Enter your brand name",
+        "typeRequired": "Choose your business type",
+        "descriptionRequired": "Enter a short description",
+        "descriptionShort": "The description is too short, add a few details",
+        "cityRequired": "Enter your city",
+        "offeringRequired": "Choose what you sell",
+        "websiteInvalid": "This link doesn't look right. It should start with https://"
+      }
+    },
+    "identity": {
+      "title": "Brand identity",
+      "question": "Do you already have a visual identity (logo and colors)?",
+      "subtitle": "We'll use it in every design and every post.",
+      "existing": "Yes, I have a logo",
+      "existingBody": "Upload your logo and NEXA will pick up your colors and style.",
+      "new": "No, build one for me",
+      "newBody": "Answer a few questions and NEXA will suggest a logo, colors and fonts.",
+      "changePath": "Change choice",
+      "upload": {
+        "title": "Upload your logo",
+        "subtitle": "Product photos or old posts help too, so we understand your style better.",
+        "logo": "Logo",
+        "logoHint": "PNG, JPG, SVG or WebP, up to 5 MB",
+        "logoBrowse": "Choose logo",
+        "logoReplace": "Replace logo",
+        "logoAlt": "{{name}} logo",
+        "materials": "Product photos or old posts",
+        "materialsHint": "Up to 10 images",
+        "materialsBrowse": "Add images",
+        "materialsCount": "{{n}} images",
+        "clearMaterials": "Clear images",
+        "badType": "This file isn't an image. Use PNG, JPG, SVG or WebP.",
+        "tooLarge": "The image is larger than 5 MB.",
+        "readFailed": "We couldn't read this image. Try another one.",
+        "analyze": "Analyze my identity",
+        "manual": "Or pick colors yourself",
+        "logoRequired": "Upload your logo first",
+        "logoPreview": "Logo preview"
+      },
+      "analyzing": {
+        "title": "Analyzing your identity",
+        "stages": {
+          "read": "Reading your logo...",
+          "colors": "Extracting colors...",
+          "style": "Defining your style...",
+          "tone": "Choosing your tone of voice..."
+        }
+      },
+      "questionnaire": {
+        "title": "Let's build your identity",
+        "subtitle": "Short answers are enough.",
+        "description": "Your business in one sentence",
+        "words": "3 words that describe your brand",
+        "word": "Word {{n}}",
+        "wordsHelp": "e.g. warm, youthful, simple",
+        "likes": "Brands whose look you like",
+        "likesPlaceholder": "e.g. Starbucks, Gahez",
+        "build": "Build my identity",
+        "errors": {
+          "descriptionRequired": "Describe your business in a sentence",
+          "wordsRequired": "Enter at least one word"
+        }
+      },
+      "building": {
+        "title": "Building your identity",
+        "stages": {
+          "understand": "Understanding your business...",
+          "logo": "Sketching logo ideas...",
+          "colors": "Choosing colors...",
+          "fonts": "Pairing fonts..."
+        }
+      },
+      "pick": {
+        "title": "Pick what you like",
+        "subtitle": "You can adjust everything in the next step.",
+        "logos": "Logo ideas",
+        "logoStyles": {
+          "monogram": "Monogram",
+          "wordmark": "Wordmark",
+          "badge": "Badge"
+        },
+        "preliminary": "Preliminary suggestion",
+        "preliminaryNote": "These logos are early AI ideas, not a final logo. You can replace them with a designer's logo any time.",
+        "palettes": "Colors",
+        "palette": "Palette {{n}}",
+        "continue": "Continue to review",
+        "regenerate": "Other suggestions"
+      },
+      "review": {
+        "title": "This is what we understood from your identity",
+        "titleManual": "Choose your brand colors",
+        "titleNew": "Review your new identity",
+        "subtitle": "Want to change anything? Everything here is editable.",
+        "lowConfidence": "We couldn't read your logo's colors well, so we added suggested colors. Please pick your colors.",
+        "aiNote": "These are AI suggestions. Review them before confirming.",
+        "colors": "Colors",
+        "colorRoles": {
+          "primary": "Primary color",
+          "secondary": "Background color",
+          "accent": "Accent color"
+        },
+        "hexLabel": "{{role}} code",
+        "pickLabel": "Pick {{role}}",
+        "hexInvalid": "The code should look like this:",
+        "contrastWarn": "Text on this color will be hard to read. Try a darker or lighter shade.",
+        "style": "Style",
+        "tone": "Tone of voice",
+        "language": "Content language",
+        "fonts": "Fonts",
+        "fontHeading": "Headings: {{font}}",
+        "fontBody": "Body: {{font}}",
+        "preview": "Post preview",
+        "previewCaption": "Try our new product today! Special offer for the first 50 customers.",
+        "previewCta": "Order now",
+        "confirm": "Looks good, confirm",
+        "confirmed": "Identity saved",
+        "toneRequired": "Choose a tone of voice",
+        "colorsInvalid": "Fix the color codes first",
+        "hexExample": "#A1B2C3"
+      }
+    },
+    "styleTags": {
+      "warm": "Warm",
+      "modern": "Modern",
+      "minimal": "Minimal",
+      "playful": "Playful",
+      "elegant": "Elegant",
+      "bold": "Bold",
+      "natural": "Natural",
+      "classic": "Classic"
+    },
+    "tones": {
+      "friendly": "Friendly",
+      "formal": "Formal",
+      "youthful": "Youthful",
+      "premium": "Premium"
+    },
+    "languages": {
+      "egyptian": "Egyptian Arabic",
+      "msa": "Modern Standard Arabic",
+      "english": "English"
+    },
+    "audience": {
+      "title": "Who's your audience, and what's your goal?",
+      "subtitle": "So your content speaks to the right people.",
+      "age": "Age",
+      "ageFrom": "From",
+      "ageTo": "To",
+      "interests": "Their interests",
+      "interestsHelp": "Type an interest and press Enter",
+      "interestsPlaceholder": "e.g. coffee",
+      "addInterest": "Add",
+      "removeInterest": "Remove {{name}}",
+      "area": "Area",
+      "areaPlaceholder": "e.g. around the university",
+      "goal": "Main goal",
+      "goals": {
+        "sales": "More sales",
+        "followers": "More followers",
+        "messages": "More messages and orders",
+        "awareness": "More people know the brand"
+      },
+      "budget": "Monthly ad budget",
+      "budgetHelp": "In Egyptian pounds. Leave empty if you're not sure.",
+      "errors": {
+        "ageInvalid": "Enter an age from 13 to 99",
+        "ageOrder": "The first age must be smaller",
+        "budgetInvalid": "Enter a whole number"
+      }
+    },
+    "competitors": {
+      "title": "Who are your competitors?",
+      "subtitle": "Add 2 or 3 names or links. We'll use them in competitor analysis.",
+      "label": "Competitor {{n}}",
+      "placeholder": "Name or page link",
+      "add": "Add competitor",
+      "remove": "Remove competitor {{n}}"
+    },
+    "connect": {
+      "title": "Connect your accounts",
+      "subtitle": "So NEXA can publish and reply to customers. You can do this later.",
+      "telegram": "Telegram",
+      "telegramBody": "Publish to your channel and reply to customers with a bot.",
+      "connect": "Connect",
+      "connected": "Connected: <bot>@{{bot}}</bot>",
+      "disconnect": "Disconnect",
+      "soon": "Coming soon",
+      "facebook": "Facebook",
+      "instagram": "Instagram",
+      "whatsapp": "WhatsApp",
+      "dialog": {
+        "title": "Connect Telegram",
+        "description": "Three simple steps.",
+        "step1": "Open Telegram and send <code>/newbot</code> to <code>@BotFather</code>",
+        "step2": "Choose a name for the bot, and it will send you a token",
+        "step3": "Copy the token and paste it here",
+        "token": "Bot token",
+        "tokenHelp": "The token is secret. We won't show it again after connecting.",
+        "consent": "I allow NEXA to publish and reply to messages through this bot",
+        "submit": "Connect bot",
+        "submitting": "Checking...",
+        "invalid": "This token isn't valid. Make sure you copied all of it from BotFather.",
+        "consentRequired": "You need to agree before we connect the bot",
+        "tokenRequired": "Paste the token",
+        "success": "Telegram connected"
+      }
+    },
+    "data": {
+      "title": "Upload your data",
+      "subtitle": "A sales or products sheet. NEXA analyzes it and suggests ideas. You can do this later.",
+      "privacy": "Your files are visible only to you and never shared."
+    },
+    "done": {
+      "title": "Your account is ready, <name>{{name}}</name>",
+      "subtitle": "This is the Brand Kit every NEXA tool will use.",
+      "brandKit": "Brand Kit",
+      "skippedTitle": "Things to finish later",
+      "skippedBody": "You'll find them on the dashboard under \"Complete your setup\".",
+      "edit": "Edit",
+      "cta": "Go to dashboard",
+      "saving": "Saving...",
+      "connectedTelegram": "Telegram connected",
+      "filesCount": "Data files: {{n}}",
+      "competitorsCount": "Competitors: {{n}}"
+    }
+  }
+}

@@ -1,0 +1,248 @@
+# NEXA backend API
+
+Base URL: `/api/v1`. In dev, Vite proxies `/api` to `http://localhost:8000`, so the browser sees one origin and cookies just work. Interactive docs: `http://localhost:8000/docs` (FastAPI OpenAPI).
+
+Response bodies use the **exact shapes in `web/src/api/types.ts`** (camelCase in JSON, done by Pydantic aliases), so `client.ts` only swaps its function bodies for `fetch`. The "Phase" column says when an endpoint becomes real; every endpoint is designed now.
+
+## Conventions
+
+**Auth.** `POST /auth/login` sets two httpOnly, `SameSite=Lax` cookies: `nexa_access` (JWT, 15 min) and `nexa_refresh` (opaque, 30 days, rotated on use, stored hashed). `Secure` in production. The client calls `POST /auth/refresh` once on a 401 and retries. Unsafe methods also need header `X-Requested-With: nexa` (simple CSRF guard on top of SameSite).
+
+**Workspace scope.** Every route under "app" acts on the caller's **current workspace**: the JWT carries `wid`; optional header `X-Workspace-Id` switches between workspaces the user is a member of (checked on every request). There is no route that takes a workspace id from the body. Roles: `viewer` read-only, `editor` everything except billing/team/integrations, `owner` everything.
+
+**Errors.** Always:
+```json
+{ "error": { "code": "no_credits", "message": "رصيدك خلص...", "details": {}, "requestId": "req_..." } }
+```
+`message` is in the caller's language (`Accept-Language: ar|en`). Codes (frontend `ApiError.code` plus new ones):
+
+| Code | HTTP | Meaning |
+| --- | --- | --- |
+| `validation` | 422 | `details.fields` = `{field: code}` |
+| `unauthenticated` | 401 | no/expired session |
+| `forbidden` | 403 | role or workspace not allowed |
+| `not_found` | 404 | also used for another workspace's ids (never 403, so ids cannot be probed) |
+| `invalid_credentials` | 401 | login |
+| `email_taken` | 409 | signup |
+| `duplicate` | 409 | team invite, competitor |
+| `limit` | 409 | plan or list limit (competitors 5, team) |
+| `plan_required` | 402 | feature not in the plan (open point C10) |
+| `no_credits` | 402 | credits ran out; `details: {needed, balance}` |
+| `spend_cap` | 402 | monthly USD cap reached |
+| `not_connected` | 409 | Telegram not connected |
+| `invalid_token` | 400 | Telegram token rejected by `getMe` |
+| `invalid_state` | 409 | post state change not allowed (e.g. approve a published post) |
+| `file_too_large` / `file_type` | 413 / 415 | upload limits |
+| `rate_limited` | 429 | `Retry-After` header |
+| `ai_unavailable` | 503 | all models in the fallback chain failed; credits refunded |
+| `unknown` | 500 | |
+
+**Async work.** Long AI tasks run inline with a timeout when they finish in seconds (content, chat). Slow ones (Autopilot plan, file analysis, image runs if slow) return `202 { jobId }` and the client polls `GET /jobs/{id}` (status + result). The UI's existing progress states stay the same.
+
+**Pagination.** Lists that can grow take `?cursor=&limit=` and return `{ items, nextCursor }`. For the MVP the client asks for one big page so current types stay arrays; `client.ts` unwraps `items`.
+
+**Rate limits.** Auth: 5/min per IP on login, signup, forgot. AI routes: 20/min per workspace. Global default: 120/min per user.
+
+---
+
+## Public
+
+| Method | Path | Body / query | Returns | Phase |
+| --- | --- | --- | --- | --- |
+| GET | `/health` | | `{ok, db, worker}` | 1 |
+| GET | `/plans` | | `Plan[]` | 1 |
+| GET | `/plans/features` | | `PlanFeatureRow[]` | 1 |
+| GET | `/config/brand-options` | | `{styleTags, fonts: FontPairing[]}` | 1 |
+| GET | `/config/palettes?type=cafe` | | `BrandColors[]` | 1 |
+
+## Auth and account
+
+| Method | Path | Body | Returns | Phase |
+| --- | --- | --- | --- | --- |
+| POST | `/auth/signup` | `{name, email, password, phone?, plan?}` | `User` + cookies; creates user, workspace, owner membership, brand placeholders, credit account | 1 |
+| POST | `/auth/login` | `{email, password}` | `User` + cookies | 1 |
+| POST | `/auth/logout` | | `ok`, revokes refresh token | 1 |
+| POST | `/auth/refresh` | (cookie) | `ok` + new cookies | 1 |
+| GET | `/auth/me` | | `User & {workspace: {id, name, role, onboardingStep, onboardingComplete}}` | 1 |
+| POST | `/auth/password/forgot` | `{email}` | `{sent: true}` always (no account probing) | 1 |
+| POST | `/auth/password/reset` | `{token, password}` | `ok` | 1 |
+| GET | `/auth/google/start` / `/auth/google/callback` | | redirect | 5 (open point C8) |
+| PATCH | `/account` | `{name?, phone?, locale?}` | `User` | 1 |
+| POST | `/account/password` | `{current, next}` | `ok` | 1 |
+| GET / PUT | `/account/notification-prefs` | `NotificationPrefs` | `NotificationPrefs` | 1 |
+
+Password rules match `web/src/lib/password.ts` (min 8, strength check).
+
+## Workspace and team
+
+| Method | Path | Body | Returns | Phase |
+| --- | --- | --- | --- | --- |
+| GET | `/workspaces` | | `[{id, name, role}]` | 1 |
+| PATCH | `/workspace` | `{name?, timezone?}` | workspace | 1 |
+| GET | `/team` | | `TeamMember[]` (owner first) | 1 |
+| POST | `/team` | `{email, role}` | `TeamMember` (status `invited`) | 1 |
+| PATCH | `/team/{id}` | `{role}` | `ok` | 1 |
+| DELETE | `/team/{id}` | | `ok` | 1 |
+| POST | `/team/{id}/restore` | | `ok` | 1 |
+| GET | `/team/limit` | | `number` | 1 |
+
+## Onboarding and Brand Kit
+
+| Method | Path | Body | Returns | Phase |
+| --- | --- | --- | --- | --- |
+| GET / PUT | `/onboarding/draft` | wizard answers JSON | same | 1 |
+| POST | `/onboarding/analyze-logo` | `{logoFileId, businessType}` | `LogoAnalysis` (Phase 1: colors from pixels in code; Phase 2: + vision model for style/tone) | 1 → 2 |
+| POST | `/onboarding/build-brand` | `{businessType, description, words[3], likedBrands?, tone?, language}` | `BrandProposal` (Phase 1: config defaults; Phase 2: model) | 1 → 2 |
+| POST | `/onboarding/complete` | `{brand: BrandKit, business: BusinessProfile}` | `ok` | 1 |
+| GET | `/brand-kit` | | `BrandKit` | 1 |
+| PUT | `/brand-kit` | `BrandKit` | `BrandKit` (version +1) | 1 |
+| GET | `/brand-kit/versions` | | `[{version, createdAt, changedBy}]` | 1 |
+| GET / PUT | `/business-profile` | `BusinessProfile` | `BusinessProfile` | 1 |
+
+## Files
+
+| Method | Path | Body | Returns | Phase |
+| --- | --- | --- | --- | --- |
+| POST | `/files` | multipart `file`, `purpose` (`logo`, `brand_material`, `data`, `image_upload`) | `UploadedFile` (`status: analyzing` for data files, `ready` for images) | 1 |
+| GET | `/files?purpose=data` | | `UploadedFile[]` | 1 |
+| GET | `/files/{id}` | | `UploadedFile` (poll for status) | 1 |
+| GET | `/files/{id}/content` | | the bytes (auth checked; images get cache headers) | 1 |
+| DELETE | `/files/{id}` | | `ok` (soft delete) | 1 |
+| POST | `/files/sample` | | `UploadedFile` (copies the bundled sample sales sheet) | 3 |
+
+Validation: allowed types by **magic bytes** (`png`, `jpg`, `webp`, sanitized `svg`, `xlsx`, `csv`, `docx`), size limits from config, file name never used as a path.
+
+## Data Analyst (Phase 3)
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/files/{id}/analysis` | | `FileAnalysis` (+ `kind: 'table'`, `summary?: string`) |
+| POST | `/files/{id}/ask` | `{question}` | `AnalystAnswer` + `text` |
+| GET | `/files/{id}/questions` | | earlier Q&A |
+| GET | `/files/{id}/export?format=xlsx` | | report file (PDF later) |
+
+## Content Studio (Phase 3)
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| POST | `/content/generate` | `ContentBrief` | `ContentVariant[3]` (charges `contentCost[kind]`) |
+| POST | `/content/regenerate` | `{brief, replaceId, onScreen[]}` | `ContentVariant` (free, inside the same generation, max 5 per generation) |
+| POST | `/content/hashtags` | `{text}` | `string[]` (Haiku, free) |
+| GET | `/content/ideas` | | `string[]` (by business type + upcoming occasions, no AI) |
+| GET | `/content/saved` | | `SavedContent[]` |
+| POST | `/content/saved` | `{variant, brief}` | `SavedContent` |
+| PATCH | `/content/saved/{id}` | partial variant | `ok` |
+| DELETE | `/content/saved/{id}` | | `ok` |
+| POST | `/content/saved/{id}/restore` | | `ok` |
+
+## Image Studio (Phase 3)
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| POST | `/images/generate` | `ImageRequest` + `{overlayText?}` | `GeneratedImage[4]` with `url` (charges `imageCost`) |
+| POST | `/images/{id}/regenerate` | | `GeneratedImage` |
+| PATCH | `/images/{id}/overlay` | `{text, position, font?}` | `GeneratedImage` (re-renders overlay only, free) |
+| GET | `/images` | | `GeneratedImage[]` |
+| GET | `/images/ideas` | | `string[]` |
+| DELETE | `/images/{id}` · POST `/images/{id}/restore` | | `ok` |
+
+## Posts and Scheduler (Phase 4, list/create in Phase 3 as drafts)
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/posts?from=&to=&status=` | | `ScheduledPost[]` (statuses mapped for the UI, see AUTOMATION.md) |
+| POST | `/posts` | `{caption, scheduledAt, imageUrl?, platform, draft?}` | `ScheduledPost` (owner-written: `scheduled` unless `draft`) |
+| PATCH | `/posts/{id}` | `{caption?, scheduledAt?, imageUrl?, platform?}` | `ok` (bumps `version`) |
+| POST | `/posts/{id}/approve` | | `ok` |
+| POST | `/posts/approve` | `{ids[]}` | `{approved: n}` |
+| POST | `/posts/{id}/reject` | `{reason?}` | `ok` |
+| POST | `/posts/{id}/restore` | | `ok` (rejected → previous state) |
+| POST | `/posts/{id}/reschedule` | `{scheduledAt?}` | `{scheduledAt}` (missed → scheduled, next best slot by default) |
+| POST | `/posts/{id}/retry` | | `ok` (failed → scheduled now) |
+| POST | `/posts/{id}/move` | `{dir: -1 \| 1}` | `ok` (swaps time with neighbour) |
+| GET | `/posts/{id}/events` | | audit log |
+| GET | `/publish-log` | | publish attempts, newest first |
+
+## Automation (Phase 4)
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/automation/settings` | | `AutopilotSettings` + `activeHours, approvalChannel, autoConfirmedAt` |
+| PUT | `/automation/settings` | same | same. `mode: 'auto'` requires `confirmAuto: true` in the body the first time (sets `auto_confirmed_at`) |
+| POST | `/automation/pause` | `{paused: bool}` | `ok` (kill switch: cancels queued jobs that would publish or generate; nothing publishes while paused) |
+| POST | `/automation/generate-plan` | | `202 {jobId}` → result `ScheduledPost[]` |
+| GET | `/automation/best-time` | | `BestTime & {source: 'default' \| 'measured'}` |
+| GET | `/jobs/{id}` | | `{id, type, status, result?, error?}` (own workspace only) |
+
+## Occasions (Phase 4)
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/occasions` | | `OccasionView[]` (computed dates for the next 366 days, + `hijri` string) |
+| GET / PUT | `/occasions/settings` | `{leadDays}` | same |
+| PATCH | `/occasions/{id}/pref` | `{off?, hidden?, ignored?}` | `ok` |
+| GET | `/occasions/{id}/campaign` | | `OccasionCampaign \| null` |
+| POST | `/occasions/{id}/campaign` | | `OccasionCampaign` (owner prepares early: charges `campaignCost`) |
+| POST | `/occasions/{id}/campaign/regenerate` | `{piece: offer\|greeting\|image}` | partial campaign (free, max 3 per piece) |
+| POST | `/occasions/{id}/campaign/approve` | `OccasionCampaign` (edited) | `ScheduledPost[]` |
+
+## Competitors (Phase 3)
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/competitors` | | `Competitor[]` |
+| POST | `/competitors` | `{input (name or link), pastedText?}` | `Competitor` (profile filled from pasted text by the model when given, else empty) |
+| PATCH | `/competitors/{id}` | `{pastedText}` | `Competitor` |
+| DELETE | `/competitors/{id}` · POST `/competitors/{id}/restore` | | `ok` |
+| GET | `/competitors/analysis` | | `CompetitorAnalysis \| null` |
+| POST | `/competitors/analysis` | | `CompetitorAnalysis` (charges `analysisCost`) |
+
+## Assistant (Phase 3)
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/assistant/conversations` | | `ConversationSummary[]` |
+| GET | `/assistant/conversations/{id}` | | `Conversation` |
+| POST | `/assistant/messages` | `{conversationId \| null, text}` | `{conversationId, user, reply}` (streaming via SSE `?stream=1` later; `ChatMessage.streaming` already exists) |
+| POST | `/assistant/messages/{id}/regenerate` | | `ChatMessage` |
+| DELETE | `/assistant/conversations/{id}` · POST `…/restore` | | `{removed}` / `ok` |
+
+## Integrations, chatbot, inbox (Phase 4)
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/integrations` | | `[{platform, status, displayName, tokenMasked, connectedAt, available}]` |
+| GET | `/integrations/telegram` | | `TelegramConnection & {channel?, ownerLinked: bool, linkUrl?}` |
+| POST | `/integrations/telegram` | `{token, consent: true}` | `TelegramConnection` (validates with `getMe`, encrypts token, returns mask only) |
+| PUT | `/integrations/telegram/channel` | `{channel: "@name"}` | checks the bot is admin of the channel |
+| POST | `/integrations/telegram/link-owner` | | `{url: "https://t.me/<bot>?start=<code>"}` (one-time code, 15 min) |
+| POST | `/integrations/telegram/test` | | sends a test message to the owner |
+| DELETE | `/integrations/telegram` | | `ok` (wipes credentials, pauses Telegram jobs) |
+| GET / POST | `/integrations/notify-me` | `{channel}` | `string[]` / `ok` |
+| POST | `/webhooks/telegram/{connectionId}/{secret}` | Telegram update | `ok` (prod only; checks `X-Telegram-Bot-Api-Secret-Token`) |
+| GET / PUT | `/chatbot` | `ChatbotSettings` | same |
+| POST | `/chatbot/import` | | `Partial<ChatbotSettings>` from business profile and sales file |
+| POST | `/chatbot/test` | `{question, settings}` | `BotAnswer` (Haiku, free, rate-limited) |
+| GET | `/inbox` | | `InboxConversation[]` (real Telegram conversations) |
+| GET | `/inbox/{id}` | | `InboxConversation` |
+
+## Credits, billing, notifications, dashboard
+
+| Method | Path | Body | Returns | Phase |
+| --- | --- | --- | --- | --- |
+| GET | `/credits` | | `Credits` (`{used, total, renewsAt}`) | 1 (static) → 2 |
+| GET | `/credits/usage` | | `CreditUsage[]` by tool, this cycle | 2 |
+| GET | `/credits/prices` | | `{task: credits}` (from routing.yaml, so the UI shows real costs) | 2 |
+| GET | `/billing/invoices` | | `Invoice[]` | 5 |
+| POST | `/billing/demo-checkout` | `{plan, billing}` | `User` (**fake checkout, no payment**, invoice marked demo) | 5 |
+| GET | `/notifications` | | `AppNotification[]` | 1 (empty) → 4 |
+| POST | `/notifications/read` | `{ids[] \| all}` | `ok` | 4 |
+| GET | `/dashboard` | | `DashboardSummary` (real counts only; trends omitted until there are 2 weeks of data) | 1 (partial) → 4 |
+
+## Admin / dev only (disabled when `ENV=production`)
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/dev/run-job` | `{type, payload}` run a job now (demo and testing) |
+| POST | `/dev/time-travel` | not planned: tests use a fake clock instead |
+| GET | `/dev/ai-calls` | last AI calls with cost (no prompts) |

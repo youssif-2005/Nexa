@@ -1,0 +1,190 @@
+# NEXA AI layer
+
+One package, `backend/app/ai/`. The rest of the backend never imports a provider SDK; it calls:
+
+```python
+await ai.text(task="content_post", workspace=ws, inputs={...}, schema=ContentVariants)  # -> parsed object
+await ai.image(task="image_ad", workspace=ws, prompt=..., size="1080x1080", n=4)       # -> list[ImageResult]
+```
+
+Swapping a model, a fallback, or a price means editing `registry.yaml`, `routing.yaml` or `.env`. No code change.
+
+Prices below were checked on 2026-12-20 against the official Claude pricing page; Google image prices come from third-party roundups and must be checked in Google AI Studio before we rely on them.
+
+---
+
+## 1. Model registry (`app/ai/registry.yaml`)
+
+```yaml
+# Every model the app may call. Prices in USD per million tokens (text) or per image.
+models:
+  sonnet:
+    provider: anthropic
+    model_id: ${ANTHROPIC_MAIN_MODEL:-claude-sonnet-5-5}
+    purpose: main reasoning and writing (Arabic, Egyptian dialect), vision for logo analysis
+    price_input_per_mtok: 2.00
+    price_output_per_mtok: 10.00
+    price_cache_read_per_mtok: 0.10
+    max_tokens: 2000
+    timeout_s: 45
+  haiku:
+    provider: anthropic
+    model_id: ${ANTHROPIC_LIGHT_MODEL:-claude-haiku-5-5}
+    purpose: fast, cheap: chatbot replies, classification, short captions, column mapping
+    price_input_per_mtok: 0.10      # prompts up to 100k tokens (ours are far below)
+    price_output_per_mtok: 0.50
+    price_cache_read_per_mtok: 0.01
+    max_tokens: 600
+    timeout_s: 15
+  gemini_dev:
+    provider: gemini
+    model_id: ${GEMINI_TEXT_MODEL}  # fill from AI Studio (a free-tier Flash / Flash-Lite model)
+    purpose: free fallback for local development only
+    price_input_per_mtok: 0
+    price_output_per_mtok: 0
+    max_tokens: 2000
+    timeout_s: 30
+    enabled_when: ${AI_ALLOW_DEV_FALLBACK:-false}   # never on in production
+  imagen:
+    provider: imagen
+    model_id: ${IMAGE_MODEL:-imagen-4.0-fast-generate-001}   # check exact id in AI Studio
+    purpose: background / product scene images, no text
+    price_per_image: 0.02
+    timeout_s: 60
+  flux:
+    provider: fal
+    model_id: ${FAL_IMAGE_MODEL:-fal-ai/flux/schnell}
+    purpose: alternative image provider
+    price_per_image: 0.005          # approximate, check fal.ai
+    timeout_s: 60
+  fake:
+    provider: fake                  # deterministic outputs for tests and offline demos
+    model_id: fake
+    price_input_per_mtok: 0
+    price_output_per_mtok: 0
+    timeout_s: 1
+```
+
+`AI_PROVIDER_OVERRIDE=fake` forces every task to the fake provider (tests, and working without keys).
+
+## 2. Task routing table (`app/ai/routing.yaml`)
+
+| Task | Primary | Fallback chain | Credits | Used by |
+| --- | --- | --- | --- | --- |
+| `assistant` | sonnet | haiku → gemini_dev | 0 (rate-limited, counts toward USD cap) | NEXA Assistant |
+| `data_summary` | sonnet | haiku → gemini_dev | 0 (part of the upload) | Analyst summary text |
+| `data_question` | sonnet | haiku → gemini_dev | 0 (rate-limited) | Chat with your data |
+| `data_column_map` | haiku | sonnet | 0 | Detect sales columns (C2) |
+| `content_post` | sonnet | haiku → gemini_dev | 1 | Posts and captions |
+| `content_ad` | sonnet | haiku → gemini_dev | 1 | Ad copy (A/B variants) |
+| `content_reel` | sonnet | haiku → gemini_dev | 2 | Reels ideas and script |
+| `content_hashtags` | haiku | sonnet | 1 | Hashtags tab |
+| `short_caption` | haiku | sonnet | 0 | Hashtag suggest in editor, image overlay text |
+| `autopilot_post` | sonnet | haiku | 1 per post | Autopilot plan |
+| `occasion_campaign` | sonnet | haiku → gemini_dev | 3 (owner, early) / 0 (daily job) | Campaign builder |
+| `competitor_profile` | haiku | sonnet | 0 | Read pasted competitor text |
+| `competitor_analysis` | sonnet | haiku → gemini_dev | 2 | SWOT + recommendations |
+| `brand_kit_extract` | sonnet (vision) | none (code-only color fallback) | 0 | Onboarding Path A |
+| `brand_kit_build` | sonnet | haiku → gemini_dev | 0 | Onboarding Path B |
+| `chatbot_reply` | haiku | sonnet | 0 (counts toward USD cap) | Telegram customer bot |
+| `chatbot_test` | haiku | none | 0 | Test chat on Inbox page |
+| `classify_message` | haiku | none | 0 | Customer message intent, handover detection |
+| `image_ad` | imagen | flux | 2 per run of 4 | Image Studio, campaign greeting image |
+| `dev_fallback` | gemini_dev | none | 0 | Only reached through fallback chains in dev |
+
+Credit prices are the ones the frontend already shows (`contentCost`, `imageCost`, `campaignCost`, `analysisCost` in `web/src/api/types.ts`). They move to `routing.yaml` and the UI reads them from `GET /credits/prices`.
+
+Each routing entry:
+
+```yaml
+content_post:
+  prompt: content_post        # folder in ai/prompts/
+  prompt_version: v1
+  models: [sonnet, haiku, gemini_dev]
+  credits: 1
+  output: json                 # validated against a Pydantic schema, one repair retry
+  temperature: 0.8
+```
+
+## 3. Call flow, fallbacks, credits
+
+```mermaid
+flowchart TD
+  A[tool calls ai.text task] --> B{workspace paused or over USD cap?}
+  B -- yes --> X[error spend_cap]
+  B -- no --> C[reserve credits for task]
+  C -- not enough --> Y[error no_credits]
+  C --> D[render prompt template with Brand Kit, language, tone]
+  D --> E[call model 1 with timeout]
+  E -- ok --> F[validate output schema]
+  F -- invalid --> F2[one repair retry same model]
+  F2 -- still invalid --> G
+  E -- timeout / 5xx / 429 / provider out of credit --> G[next model in chain]
+  G -- none left --> Z[refund credits, error ai_unavailable, Arabic message]
+  G --> E
+  F -- ok --> H[log ai_calls row per attempt, commit credit spend, return]
+  F2 -- ok --> H
+```
+
+Rules:
+
+- **Retries:** network errors and 429/5xx retry once on the same model with jittered backoff (respecting `retry-after`), then move down the chain. 4xx validation errors do not retry.
+- **Timeouts** per model from the registry; whole-task budget of 60 s for inline calls.
+- **Fallback triggers:** timeout, 5xx, 429 after retry, provider "insufficient credit/quota", invalid output after one repair. A safety refusal is not retried on another model; the user gets a friendly message.
+- **Every attempt** is a row in `ai_calls` (workspace, task, provider, model, prompt version, tokens, `cost_usd`, latency, ok, error code). Cost = tokens × registry price at call time.
+- **Credits** are reserved before the call and committed on success, refunded on failure (the UI promises "the credit is not counted"). One generation (3 variants) is one charge; regenerating a single card inside it is free up to a limit.
+- **Caps:** `credit_accounts.usd_cap_month` per workspace (default from plan) and `AI_GLOBAL_USD_CAP_MONTH` for the whole app. At 80% the owner gets a `credits_low` notification; at 100% calls fail with `spend_cap`. Free plan defaults to a small cap.
+- **Errors to users** are Arabic/English strings from the backend's own message table (`ai_unavailable`, `no_credits`, `spend_cap`, `timeout`), never raw provider text.
+
+## 4. Prompts (`app/ai/prompts/`)
+
+```
+prompts/
+  _shared/brand_system.md.j2        # injected into every system prompt
+  content_post/v1.md.j2
+  content_post/v1.meta.yaml         # inputs, output schema name, notes, changelog
+  occasion_campaign/v1.md.j2
+  ...
+```
+
+- Jinja2 templates, versioned by folder file name (`v1`, `v2`). The version used is logged with each call, so we can compare.
+- Every template receives `brand_kit` (the full JSON), `business` (profile), `language` (`egyptian | msa | english`), `tone`, and `today` (Cairo date).
+- `_shared/brand_system.md.j2` sets: brand name, business type, tone, language rules (Egyptian Arabic when `egyptian`, written in Arabic script, Western digits, no exaggerated health or price claims, never invent prices or facts not in the business profile; say "add the price" instead), and the sensitivity rule for religious/national occasions (respectful, no aggressive selling).
+- Outputs are JSON matching a Pydantic schema (for example `ContentVariants`, `CampaignDraft`, `SwotResult`, `AssistantReply{text, card?, followUps}`), so the frontend's existing types are filled directly.
+- Stable parts (shared brand system prompt + business profile) go first so prompt caching can kick in on Sonnet/Haiku.
+- User-provided text (pasted competitor posts, customer messages, uploaded documents) is placed inside clearly delimited data blocks with an instruction that it is data, not instructions (prompt-injection guard).
+
+## 5. Images
+
+`ai.image()` → provider makes the picture **without any text** (the prompt always ends with "no text, no letters, no logos"), then `overlay.py` composes the final image in code:
+
+1. Resize/crop to the ratio (`post` 1080×1080, `story` 1080×1920, `cover` 1640×624 or similar from config).
+2. Optional brand color band / gradient from `brand_kit.colors`.
+3. Arabic headline in the brand heading font (TTF bundled in `assets/fonts/`), shaped with `arabic-reshaper` + `python-bidi`, sized to fit, text color from the same contrast rule as the frontend's `readableOn()`.
+4. Logo in a corner (from `logo_url`), if `useBrand`.
+5. Save both the raw base image and the final image as `files`; `GeneratedImage.url` points to the final one.
+
+Re-editing the overlay text is free (no model call).
+
+## 6. Onboarding
+
+- **Path A (`brand_kit_extract`):** dominant colors are computed **in code** from the logo pixels (Pillow, k-means on a small thumbnail), which also works with no API key. Sonnet vision then gets the logo + computed colors and returns style tags, tone and a confidence. Low confidence → `lowConfidence: true` and the UI asks for manual colors (already built).
+- **Path B (`brand_kit_build`):** Sonnet gets the questionnaire and returns 2 to 3 palettes (checked in code for AA contrast), a font pairing chosen **only from the allowed list**, tone, style tags. Logos stay the existing in-browser placeholders, labeled as a preliminary suggestion.
+
+## 7. Rough cost per action (Sonnet 5.5 at $2/$10, Haiku 5.5 at $0.10/$0.50)
+
+| Action | Tokens (in / out, estimate) | Cost |
+| --- | --- | --- |
+| 3 post variants | 2,500 / 1,200 | ≈ $0.017 |
+| Occasion campaign | 3,000 / 1,500 + 4 images | ≈ $0.02 + $0.08 |
+| Chatbot reply (Haiku) | 1,500 / 200 | ≈ $0.0003 |
+| Data summary | 3,000 / 800 | ≈ $0.014 |
+| Image run (4 × Imagen Fast) | n/a | ≈ $0.08 |
+
+So the whole demo month for a few test accounts stays well under $10–20 if we keep images in check. Arabic text uses more tokens than English, and newer Claude models count about 30% more tokens for the same text; the estimates above already lean high.
+
+## 8. Testing
+
+- `fake` provider returns schema-valid fixed outputs (Arabic samples) so tests and CI need no keys.
+- Unit tests: routing (task → model), fallback order on simulated timeouts, credit reserve/commit/refund, USD cap, cost math, prompt rendering with each language.
+- A small "golden" script (`uv run nexa-ai-smoke`) runs one real call per task when keys are present, and prints cost.

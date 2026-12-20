@@ -1,0 +1,101 @@
+{
+  "auth": {
+    "visual": {
+      "title": "Make your marketing smarter",
+      "body": "Tell NEXA about your brand once, and it keeps working with you every day.",
+      "points": {
+        "brand": "One brand identity for every tool",
+        "arabic": "Content in Egyptian Arabic, MSA and English",
+        "approval": "Nothing is published without your approval"
+      },
+      "previewTitle": "A ready suggestion for you",
+      "previewBody": "Mother's Day campaign: two drinks for the price of one"
+    },
+    "google": "Continue with Google",
+    "googleLoading": "Signing in with Google...",
+    "or": "or",
+    "fields": {
+      "name": "Name",
+      "email": "Email",
+      "password": "Password",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm password",
+      "phone": "WhatsApp number",
+      "phoneHelp": "Only for important alerts. You can add it later.",
+      "passwordHelp": "At least 8 characters, with letters and numbers."
+    },
+    "placeholders": {
+      "name": "e.g. Kareem Ahmed",
+      "email": "name@example.com",
+      "phone": "01xxxxxxxxx"
+    },
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "strength": {
+      "label": "Password strength",
+      "weak": "Weak",
+      "fair": "Fair",
+      "good": "Good",
+      "strong": "Strong"
+    },
+    "errors": {
+      "nameRequired": "Enter your name",
+      "nameShort": "Name must be at least 2 characters",
+      "emailRequired": "Enter your email",
+      "emailInvalid": "This email doesn't look right. Example: name@example.com",
+      "passwordRequired": "Enter your password",
+      "passwordShort": "Password must be at least 8 characters",
+      "passwordWeak": "Password must include letters and numbers",
+      "confirmMismatch": "Passwords don't match",
+      "phoneInvalid": "Mobile number must be 11 digits starting with 010, 011, 012 or 015",
+      "termsRequired": "You need to accept the terms to continue",
+      "emailTaken": "This email already has an account.",
+      "emailTakenAction": "Log in instead",
+      "invalidCredentials": "Email or password is incorrect. Try again or reset your password.",
+      "network": "Connection problem. Check your internet and try again.",
+      "formTitle": "We couldn't continue"
+    },
+    "signup": {
+      "title": "Create your account",
+      "subtitle": "Start free in under a minute, no card needed.",
+      "planNote": "You picked the {{plan}} plan. You can change it later.",
+      "terms": "I agree to the terms and conditions and the privacy policy",
+      "submit": "Create account",
+      "submitting": "Creating account...",
+      "haveAccount": "Already have an account?",
+      "login": "Log in",
+      "success": "Welcome! Let's set up your brand."
+    },
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Log in and pick up where you left off.",
+      "forgot": "Forgot password?",
+      "submit": "Log in",
+      "submitting": "Logging in...",
+      "noAccount": "Don't have an account?",
+      "signup": "Sign up free",
+      "success": "Welcome, {{name}}"
+    },
+    "forgot": {
+      "title": "Forgot your password?",
+      "subtitle": "Enter the email you signed up with and we'll send you a link to reset your password.",
+      "submit": "Send link",
+      "submitting": "Sending...",
+      "back": "Back to log in",
+      "sentTitle": "Check your email",
+      "sentBody": "If {{email}} has an account, a link will arrive within a few minutes. Check your spam folder too.",
+      "openDemoLink": "Open the link (demo)",
+      "demoNote": "No real email is sent in the demo.",
+      "resend": "Send again",
+      "resent": "We sent the link again.",
+      "changeEmail": "Change email",
+      "resetTitle": "Choose a new password",
+      "resetSubtitle": "Pick a strong password you don't use on other sites.",
+      "resetSubmit": "Save password",
+      "resetSubmitting": "Saving...",
+      "doneTitle": "Password changed",
+      "doneBody": "You can log in now with your new password.",
+      "doneCta": "Log in"
+    }
+  }
+}

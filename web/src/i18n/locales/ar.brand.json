@@ -1,0 +1,89 @@
+{
+  "brandPage": {
+    "title": "هوية البراند",
+    "description": "اللوجو والألوان والخطوط ونبرة الكلام. أي تعديل هنا بيتطبق على كل أدوات NEXA.",
+    "identity": "الاسم واللوجو",
+    "name": "اسم البراند",
+    "nameRequired": "اكتب اسم البراند",
+    "logo": {
+      "title": "اللوجو",
+      "current": "لوجو {{name}}",
+      "upload": "ارفع لوجو",
+      "replace": "غيّر اللوجو",
+      "remove": "امسح اللوجو",
+      "help": "PNG أو JPG أو SVG أو WEBP، لحد 2 ميجا. يفضّل خلفية شفافة.",
+      "badType": "الملف لازم يكون صورة PNG أو JPG أو SVG أو WEBP",
+      "tooLarge": "الصورة أكبر من 2 ميجا",
+      "orGenerated": "أو استخدم لوجو مبدئي من NEXA",
+      "aiNote": "اللوجو المبدئي اقتراح مؤقت لحد ما يبقى عندك لوجو نهائي.",
+      "styles": {
+        "monogram": "حرف",
+        "wordmark": "اسم",
+        "badge": "شارة"
+      }
+    },
+    "colors": "الألوان",
+    "voice": "الخطوط والكلام",
+    "style": "الستايل",
+    "styleHelp": "كلمات بتوصف شكل البراند، بنستخدمها في الصور والكلام.",
+    "styleSuggestions": "اقتراحات للستايل",
+    "usedBy": {
+      "title": "الهوية دي بتتطبق على",
+      "body": "كل حاجة بتعملها الأدوات دي بتاخد الألوان واللوجو والنبرة من هنا.",
+      "content": "استوديو المحتوى",
+      "images": "استوديو الصور",
+      "scheduler": "الجدولة",
+      "occasions": "تقويم المناسبات",
+      "assistant": "مساعد NEXA"
+    },
+    "preview": {
+      "title": "معاينة مباشرة",
+      "post": "بوست",
+      "ad": "إعلان",
+      "postLabel": "معاينة بوست بهوية البراند",
+      "adLabel": "معاينة إعلان بهوية البراند",
+      "note": "نص تجريبي بلغة ونبرة البراند. المعاينة بتتغير مع كل تعديل قبل الحفظ."
+    },
+    "unsaved": "عندك تغييرات مش محفوظة",
+    "fixFirst": "صلّح الخانات اللي فيها مشكلة الأول",
+    "discard": "تجاهل",
+    "save": "احفظ الهوية",
+    "saved": "الهوية اتحفظت",
+    "savedBody": "كل الأدوات هتستخدم الهوية الجديدة من دلوقتي.",
+    "samples": {
+      "egyptian": {
+        "cta": "اعرف أكتر",
+        "adTitle": "الجديد وصل!",
+        "adOffer": "خصم 20%",
+        "tones": {
+          "friendly": "نورتونا! عندنا حاجة جديدة ومستنيينكم تجربوها في {{name}} 💛",
+          "formal": "يسعدنا نعلن عن الجديد في {{name}}. في انتظاركم.",
+          "youthful": "يا جماعة الجديد نزل وهو حكاية 🔥 تعالوا شوفوه في {{name}}!",
+          "premium": "تجربة جديدة بتفاصيل مختارة بعناية. اكتشفوها في {{name}}."
+        }
+      },
+      "msa": {
+        "cta": "اعرف المزيد",
+        "adTitle": "وصل الجديد!",
+        "adOffer": "خصم 20%",
+        "tones": {
+          "friendly": "أهلاً بكم! لدينا جديد ننتظر أن تجربوه في {{name}} 💛",
+          "formal": "يسرّنا أن نعلن عن الجديد في {{name}}. بانتظاركم.",
+          "youthful": "وصل الجديد وهو رائع 🔥 اكتشفوه اليوم في {{name}}!",
+          "premium": "تجربة جديدة بتفاصيل منتقاة بعناية. اكتشفوها في {{name}}."
+        }
+      },
+      "english": {
+        "cta": "Learn more",
+        "adTitle": "Something new is here!",
+        "adOffer": "20% off",
+        "tones": {
+          "friendly": "Hey friends! We have something new and can’t wait for you to try it at {{name}} 💛",
+          "formal": "We are pleased to introduce something new at {{name}}. We look forward to welcoming you.",
+          "youthful": "The new drop is here and it slaps 🔥 Come check it out at {{name}}!",
+          "premium": "A new experience, crafted with care. Discover it at {{name}}."
+        }
+      }
+    }
+  }
+}

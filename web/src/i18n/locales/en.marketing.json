@@ -1,0 +1,280 @@
+{
+  "marketing": {
+    "nav": {
+      "features": "Features",
+      "pricing": "Pricing",
+      "contact": "Contact",
+      "login": "Log in",
+      "signup": "Start free",
+      "label": "Site navigation"
+    },
+    "hero": {
+      "eyebrow": "AI marketing platform for small businesses",
+      "title": "Your business, your marketing, and all your smart tools in one platform",
+      "body": "NEXA learns your brand once, then analyzes your data, writes your posts, designs your images and publishes them on time. You just review and approve.",
+      "primary": "Start free",
+      "secondary": "See how it works",
+      "note": "No card needed · Arabic first",
+      "previewLabel": "NEXA dashboard preview for a demo cafe",
+      "previewGreeting": "Good morning, Kareem",
+      "previewApproval": "Post waiting for approval",
+      "previewCaption": "Try our new Spanish latte! Rich taste, student price.",
+      "previewOccasion": "Mother's Day in 9 days",
+      "previewOccasionCta": "Prepare campaign",
+      "previewSales": "Sales this week",
+      "previewOrders": "Orders",
+      "previewReach": "Reach",
+      "previewVsLast": "vs last week"
+    },
+    "problem": {
+      "title": "Is marketing eating all your time?",
+      "body": "Most business owners jump between many disconnected tools, and marketing ends up taking more effort than the business itself.",
+      "items": {
+        "tools": {
+          "title": "Too many scattered tools",
+          "body": "One tool to analyze, one to design, one to schedule, each with its own login and subscription."
+        },
+        "time": {
+          "title": "Time lost every day",
+          "body": "Hours writing one post, hunting for an image and guessing the best time."
+        },
+        "consistency": {
+          "title": "An inconsistent brand",
+          "body": "Every post has a different look and tone, so customers never learn your brand."
+        }
+      }
+    },
+    "solution": {
+      "title": "NEXA brings it all into one place that understands your brand",
+      "body": "Tell it about your business once: logo, colors and style. Every tool then works with that identity, from sales analysis to the post that goes live.",
+      "points": {
+        "brand": "One brand identity for every tool",
+        "arabic": "Writes in Egyptian Arabic, MSA and English",
+        "control": "You approve before anything is published"
+      }
+    },
+    "features": {
+      "title": "All your marketing tools",
+      "body": "Eight tools that work together, all aware of your brand.",
+      "items": {
+        "analyst": {
+          "title": "Data Analyst",
+          "body": "Upload your sales sheet and ask in plain words: what sells best?"
+        },
+        "content": {
+          "title": "Content Studio",
+          "body": "Posts, captions, ad copy, reel ideas and hashtags in your tone."
+        },
+        "images": {
+          "title": "Image Studio",
+          "body": "Ad images with your colors and logo in seconds."
+        },
+        "competitors": {
+          "title": "Competitor Analysis",
+          "body": "Compare yourself with competitors and get a SWOT with clear next steps."
+        },
+        "scheduler": {
+          "title": "Scheduler and Autopilot",
+          "body": "A ready weekly plan, published at the best time with your approval."
+        },
+        "occasions": {
+          "title": "Smart Occasions Calendar",
+          "body": "Ramadan, Eid, Mother's Day and more, with a campaign ready two weeks ahead."
+        },
+        "chatbot": {
+          "title": "Customer Chatbot",
+          "body": "Answers your customers on Telegram from your business info."
+        },
+        "assistant": {
+          "title": "NEXA Assistant",
+          "body": "One chat that connects every tool: ask for a campaign and it prepares it."
+        }
+      }
+    },
+    "spotlight": {
+      "eyebrow": "Marketing that runs itself",
+      "title": "Autopilot and smart occasions, with you always in control",
+      "autopilot": {
+        "title": "Automatic publishing with your approval",
+        "body": "NEXA prepares and schedules posts, then notifies you. Approve or edit with one tap.",
+        "modes": {
+          "manual": "Manual: you publish",
+          "approval": "With approval: the default and recommended mode",
+          "auto": "Fully automatic: only after you explicitly confirm"
+        }
+      },
+      "occasions": {
+        "title": "A ready campaign before every occasion",
+        "body": "7 to 14 days before an occasion you get an offer idea, a greeting post with an image, an announcement post and posting times.",
+        "sample": "Mother's Day",
+        "sampleOffer": "Offer: two drinks for the price of one",
+        "sampleGreeting": "Greeting post with image",
+        "sampleAnnounce": "Offer announcement post"
+      },
+      "sensitive": "Religious and national occasions always wait for your approval, even in fully automatic mode."
+    },
+    "audience": {
+      "title": "Who is it for?",
+      "body": "Any business owner who wants better marketing without becoming an expert.",
+      "items": {
+        "startups": "Startups and new brands",
+        "eshops": "Online stores",
+        "smb": "Small and medium businesses",
+        "services": "Service companies",
+        "food": "Restaurants and cafes",
+        "pharmacies": "Pharmacies"
+      }
+    },
+    "how": {
+      "title": "How does it work?",
+      "body": "Three steps and you're in.",
+      "steps": {
+        "signup": {
+          "title": "Sign up",
+          "body": "With email or Google in under a minute."
+        },
+        "brand": {
+          "title": "Tell us about your brand",
+          "body": "Upload your logo or answer a few questions and NEXA builds your identity."
+        },
+        "create": {
+          "title": "Start creating",
+          "body": "Analyze, write, design and schedule from one place."
+        }
+      }
+    },
+    "pricingPreview": {
+      "title": "Simple plans that fit your needs",
+      "body": "Start free and upgrade as your business grows.",
+      "cta": "Compare all plans"
+    },
+    "finalCta": {
+      "title": "Make your marketing smarter",
+      "body": "Start free today, no card needed.",
+      "cta": "Start free"
+    },
+    "footer": {
+      "product": "Product",
+      "company": "Company",
+      "contactTitle": "Contact us",
+      "email": "hello@nexa.example",
+      "telegram": "Telegram",
+      "about": "About NEXA",
+      "privacy": "Privacy policy",
+      "terms": "Terms and conditions",
+      "language": "Language",
+      "copyright": "© {{year}} NEXA. All rights reserved.",
+      "demoNote": "Graduation project. Data and prices are for demo only.",
+      "telegramHandle": "@nexa_support"
+    },
+    "pricing": {
+      "title": "Pricing",
+      "subtitle": "Pick the plan that fits you. Change or cancel any time.",
+      "placeholderNote": "These prices are placeholders for the demo; there is no real payment.",
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "yearlySave": "2 months free",
+      "billingLabel": "Billing period",
+      "perMonth": "/ month",
+      "billedYearly": "Billed yearly: {{total}}",
+      "free": "Free",
+      "recommended": "Most popular",
+      "creditsPerMonth": "{{n}} credits per month",
+      "choose": "Choose {{plan}}",
+      "startFree": "Start free",
+      "plans": {
+        "free": {
+          "name": "Free",
+          "fit": "For trying NEXA out"
+        },
+        "pro": {
+          "name": "Pro",
+          "fit": "For a running business that wants to grow"
+        },
+        "business": {
+          "name": "Business",
+          "fit": "For several brands or a team"
+        }
+      },
+      "features": {
+        "brandKit": "Full Brand Kit",
+        "content": "Content Studio",
+        "analyst": "Data Analyst",
+        "telegram": "Publishing to Telegram",
+        "occasionsBasic": "Occasions calendar",
+        "everythingFree": "Everything in Free",
+        "images": "Image Studio",
+        "autopilot": "Autopilot",
+        "occasions": "Ready occasion campaigns",
+        "chatbot": "Customer chatbot",
+        "competitors": "Competitor analysis",
+        "everythingPro": "Everything in Pro",
+        "brands": "Up to 3 brands",
+        "team": "Up to 5 team members",
+        "reports": "Exportable monthly reports",
+        "priority": "Priority support"
+      },
+      "compare": {
+        "title": "Compare plans",
+        "feature": "Feature",
+        "included": "Included",
+        "notIncluded": "Not included",
+        "rows": {
+          "credits": "Monthly credits",
+          "brands": "Brands",
+          "team": "Team members",
+          "analyst": "Data Analyst",
+          "content": "Content Studio",
+          "images": "Image Studio",
+          "scheduler": "Scheduler",
+          "autopilot": "Autopilot",
+          "occasions": "Occasions calendar",
+          "competitors": "Competitor analysis",
+          "chatbot": "Telegram chatbot",
+          "assistant": "NEXA Assistant",
+          "reports": "Exportable reports",
+          "support": "Priority support"
+        },
+        "unlimited": "Unlimited"
+      },
+      "credits": {
+        "title": "What is a credit?",
+        "body": "A credit is one AI generation. Each plan includes a monthly balance that renews at the start of every month, and NEXA shows the cost before you generate.",
+        "examples": {
+          "post": "A post or caption",
+          "image": "An ad image",
+          "analysis": "Analyzing a data file",
+          "campaign": "A full occasion campaign"
+        },
+        "cost": "{{n}} credits"
+      },
+      "faq": {
+        "title": "Frequently asked questions",
+        "items": {
+          "card": {
+            "q": "Do I need a card to start?",
+            "a": "No. The free plan needs no payment details."
+          },
+          "credits": {
+            "q": "What happens when my credits run out?",
+            "a": "Everything you made stays saved. Upgrade your plan or wait for the balance to renew next month."
+          },
+          "cancel": {
+            "q": "Can I cancel any time?",
+            "a": "Yes, from Settings and Billing, with no fees."
+          },
+          "publish": {
+            "q": "Will NEXA publish anything without my approval?",
+            "a": "No. By default every post waits for your approval. Fully automatic publishing has to be turned on and confirmed by you."
+          },
+          "platforms": {
+            "q": "Which platforms are supported?",
+            "a": "Telegram today; Facebook, Instagram and WhatsApp are coming soon."
+          }
+        }
+      },
+      "finalTitle": "Still deciding? Start with Free",
+      "finalBody": "Try all the core tools and upgrade when you need to."
+    }
+  }
+}

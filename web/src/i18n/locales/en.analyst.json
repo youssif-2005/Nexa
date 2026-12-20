@@ -1,0 +1,107 @@
+{
+  "analyst": {
+    "title": "Data Analyst",
+    "description": "Upload your sales sheet or any file, and NEXA summarizes it and answers your questions.",
+    "export": {
+      "label": "Export report",
+      "pdf": "PDF report",
+      "excel": "Excel sheet",
+      "preparing": "Preparing your report ({{format}})",
+      "demo": "This is a demo, so no file is downloaded."
+    },
+    "library": {
+      "title": "Your files",
+      "collapse": "Hide file list",
+      "expand": "Show file list",
+      "open": "Open {{name}}",
+      "retry": "Try again",
+      "remove": "Delete {{name}}",
+      "removed": "File deleted",
+      "uploaded": "File analyzed and ready"
+    },
+    "failReason": {
+      "corrupted": "The file is damaged or can't be opened.",
+      "empty": "The file is empty."
+    },
+    "stages": ["Uploading the file...", "Reading columns and rows...", "Calculating the numbers...", "Looking for key findings..."],
+    "empty": {
+      "title": "Upload your first file",
+      "body": "An Excel or CSV sales sheet, or a Word file with customer feedback. NEXA summarizes it in seconds.",
+      "sample": "Try a sample file"
+    },
+    "pick": {
+      "title": "Pick a file",
+      "body": "Pick a file from the list to see its analysis."
+    },
+    "notReady": {
+      "analyzingTitle": "Analyzing this file",
+      "failedTitle": "This file couldn't be analyzed",
+      "failedBody": "{{reason}} Upload it again or try another file."
+    },
+    "summary": {
+      "title": "Summary",
+      "sales": "In {{month}}, revenue reached {{revenue}} from {{orders}} orders. {{product}} sold the most, and revenue grew {{growth}} over the previous month.",
+      "document": "The file has {{responses}} customer responses over {{pages}} pages. What they praise most: {{topic}}. The most common request: {{request}}.",
+      "rows": "{{n}} rows read"
+    },
+    "metrics": {
+      "revenue": "Revenue",
+      "orders": "Orders",
+      "avgOrder": "Average order",
+      "topProduct": "Best seller",
+      "growthVs": "{{growth}} vs last month",
+      "responses": "Responses",
+      "pages": "Pages"
+    },
+    "charts": {
+      "products": { "title": "Revenue by product", "summary": "{{product}} alone brought in {{share}} of revenue." },
+      "months": { "title": "Revenue over the last 6 months", "summary": "Revenue grows every month, with the highest in {{month}}." },
+      "weekdays": { "title": "Orders by day", "summary": "{{day}} has the most orders." },
+      "explain": "Explain this chart",
+      "explainPrompt": "Explain the chart: {{title}}",
+      "showTable": "Show as table",
+      "showChart": "Show as chart",
+      "revenue": "Revenue",
+      "orders": "Orders",
+      "product": "Product",
+      "units": "Units",
+      "share": "Share",
+      "month": "Month",
+      "day": "Day"
+    },
+    "insights": {
+      "title": "Key findings",
+      "top_product": "{{product}} is your star: {{share}} of revenue.",
+      "growth": "Revenue grew {{growth}} over last month.",
+      "best_day": "{{day}} is your busiest day. Post your offers the day before.",
+      "low_product": "{{product}} sells the least ({{share}} of revenue). Try an offer or review its price.",
+      "doc_praise": "Customers praise {{topic}}.",
+      "doc_request": "Common request: {{request}}. It could be a new product.",
+      "positive": "Strength",
+      "attention": "Needs attention"
+    },
+    "chat": {
+      "title": "Ask your data",
+      "analysisTab": "Analysis",
+      "placeholder": "Ask anything about this file...",
+      "context": "Using: <file>{{file}}</file>",
+      "noFile": "Pick a ready file to ask about it.",
+      "suggestions": {
+        "topProduct": "Which product sells the most?",
+        "bestDay": "When do we sell the most?",
+        "growth": "Did sales go up or down this month?",
+        "lowProduct": "Which product sells the least?",
+        "docSummary": "What did customers say most?",
+        "docRequests": "What are customers asking for?"
+      }
+    },
+    "answers": {
+      "top_product": "{{product}} sells the most: {{units}} units for {{revenue}}, which is {{share}} of all revenue.",
+      "best_day": "{{day}} has the most orders ({{orders}}). It is the best time for your offers and posts.",
+      "growth": "Revenue grew {{growth}} over last month and reached {{revenue}}. Here is the trend over 6 months:",
+      "low_product": "{{product}} sells the least ({{share}} of revenue). Here is how all products rank:",
+      "document": "From {{responses}} responses: customers love {{topic}}, and many ask for {{request}}.",
+      "unknown": "I'm not sure I understood. Try asking about products, days, or monthly sales."
+    }
+  }
+}

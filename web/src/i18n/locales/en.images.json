@@ -1,0 +1,79 @@
+{
+  "images": {
+    "title": "Image Studio",
+    "description": "Describe the image you need, and NEXA makes it with your brand colors and logo.",
+    "tabs": { "create": "Create", "library": "Image library ({{n}})" },
+    "fromContent": "We brought the text from Content Studio. Edit it if you like.",
+    "prompt": "Describe the image",
+    "promptPlaceholder": "For example: a Spanish latte on a wooden table, warm mood",
+    "promptHelp": "Write the product and the mood you want. In the demo, this text becomes the image headline.",
+    "promptRequired": "Describe the image first",
+    "promptTooLong": "Keep it under {{n}} characters",
+    "ideas": "Quick ideas",
+    "ratio": "Size",
+    "ratios": {
+      "post": "Post",
+      "story": "Story",
+      "cover": "Cover"
+    },
+    "style": "Style",
+    "styles": {
+      "minimal": "Minimal",
+      "bold": "Bold",
+      "photo": "Realistic photo",
+      "illustration": "Illustration",
+      "festive": "Occasions"
+    },
+    "useBrand": "Use my Brand Kit",
+    "brandApplied": "We will use the colors and logo of {{name}}",
+    "brandOff": "We will use the style's colors instead of yours",
+    "logoAlt": "{{name}} logo",
+    "colorsLabel": "Brand colors",
+    "generate": "Create {{n}} images · {{cost}}",
+    "creditsLeft": "You have {{n}} credits left",
+    "notEnough": "You don't have enough credits for this.",
+    "upgrade": "Upgrade plan",
+    "stages": ["Reading your description...", "Applying your brand colors...", "Drawing the images...", "Polishing the details..."],
+    "progressLabel": "Image {{n}} is being made",
+    "idle": {
+      "title": "Ready to draw",
+      "body": "Describe the image, pick a size and style, then press Create. You get 4 images to download or use in a post."
+    },
+    "results": {
+      "title": "Images",
+      "note": "These are demo images that show the layout. Real images come once an image model is connected.",
+      "image": "Image {{n}}",
+      "download": "Download",
+      "downloaded": "Image downloaded",
+      "regenerate": "Make it again",
+      "regenerated": "New image ready",
+      "editPrompt": "Edit description",
+      "addToPost": "Make a post with it",
+      "schedule": "Schedule it",
+      "actions": "Actions for {{name}}",
+      "regenerating": "Making a new image..."
+    },
+    "schedule": {
+      "captionPlaceholder": "Write the post text"
+    },
+    "library": {
+      "search": "Search by description",
+      "allRatios": "All sizes",
+      "allStyles": "All styles",
+      "count": "{{n}} images",
+      "emptyTitle": "No images yet",
+      "emptyBody": "Every image you make is saved here automatically.",
+      "noResultsTitle": "No results",
+      "noResultsBody": "Try another word or clear the filters.",
+      "clearFilters": "Clear filters",
+      "remove": "Delete",
+      "removed": "Image deleted",
+      "made": "Made {{date}}"
+    },
+    "attached": {
+      "title": "Attached image",
+      "body": "It will be published with the post when you schedule it.",
+      "remove": "Remove image"
+    }
+  }
+}

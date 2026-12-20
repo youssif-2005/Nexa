@@ -1,0 +1,222 @@
+/* Self-hosted fonts (no Google CDN). Arabic + Latin subsets. */
+@import "@fontsource/ibm-plex-sans-arabic/400.css";
+@import "@fontsource/ibm-plex-sans-arabic/500.css";
+@import "@fontsource/ibm-plex-sans-arabic/600.css";
+@import "@fontsource/ibm-plex-sans-arabic/700.css";
+@import "@fontsource-variable/readex-pro/wght.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+
+@import "tailwindcss";
+
+/* Design tokens: the single source of truth, outside the app folder. */
+@import "@tokens/tokens.css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+  Tailwind utilities point straight at the tokens ("reference" = Tailwind
+  emits no variables of its own). Default Tailwind colors are removed, so a
+  raw color class such as bg-red-500 cannot be used by mistake.
+*/
+@theme inline reference {
+  --color-*: initial;
+  --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-on-primary: var(--color-on-primary);
+  --color-primary-soft: var(--color-primary-soft);
+  --color-on-primary-soft: var(--color-on-primary-soft);
+  --color-secondary: var(--color-secondary);
+  --color-on-secondary: var(--color-on-secondary);
+  --color-accent: var(--color-accent);
+  --color-on-accent: var(--color-on-accent);
+  --color-accent-text: var(--color-accent-text);
+  --color-accent-soft: var(--color-accent-soft);
+  --color-background: var(--color-background);
+  --color-surface: var(--color-surface);
+  --color-surface-2: var(--color-surface-2);
+  --color-surface-overlay: var(--color-surface-overlay);
+  --color-foreground: var(--color-foreground);
+  --color-muted-foreground: var(--color-muted-foreground);
+  --color-disabled-foreground: var(--color-disabled-foreground);
+  --color-border: var(--color-border);
+  --color-border-strong: var(--color-border-strong);
+  --color-ring: var(--color-ring);
+  --color-success: var(--color-success);
+  --color-success-soft: var(--color-success-soft);
+  --color-on-success-soft: var(--color-on-success-soft);
+  --color-warning: var(--color-warning);
+  --color-warning-soft: var(--color-warning-soft);
+  --color-on-warning-soft: var(--color-on-warning-soft);
+  --color-danger: var(--color-danger);
+  --color-danger-soft: var(--color-danger-soft);
+  --color-on-danger-soft: var(--color-on-danger-soft);
+  --color-on-danger: var(--color-on-danger);
+  --color-info: var(--color-info);
+  --color-info-soft: var(--color-info-soft);
+  --color-on-info-soft: var(--color-on-info-soft);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-brand-primary: var(--brand-primary);
+  --color-brand-secondary: var(--brand-secondary);
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-on-primary: var(--brand-on-primary);
+  --color-brand-on-secondary: var(--brand-on-secondary);
+  --color-brand-on-accent: var(--brand-on-accent);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-*: initial;
+  --font-heading: var(--font-heading);
+  --font-body: var(--font-body);
+  --font-mono: var(--font-mono);
+
+  --text-xs: var(--text-xs);
+  --text-sm: var(--text-sm);
+  --text-base: var(--text-base);
+  --text-lg: var(--text-lg);
+  --text-xl: var(--text-xl);
+  --text-2xl: var(--text-2xl);
+  --text-3xl: var(--text-3xl);
+  --text-4xl: var(--text-4xl);
+  --text-5xl: var(--text-5xl);
+
+  --leading-tight: var(--leading-tight);
+  --leading-normal: var(--leading-normal);
+  --leading-relaxed: var(--leading-relaxed);
+
+  --radius-*: initial;
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
+  --radius-full: var(--radius-full);
+
+  --shadow-*: initial;
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+
+  /* 4px base step, from --space-xs, so p-4 = --space-md (16px). */
+  --spacing: var(--space-xs);
+
+  --breakpoint-2xl: 90rem;
+
+  --ease-out: var(--ease-out);
+  --ease-in: var(--ease-in);
+  --ease-in-out: var(--ease-in-out);
+}
+
+@layer base {
+  html {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-body);
+    font-size: 100%;
+    line-height: var(--leading-normal);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    min-height: 100dvh;
+    font-variant-numeric: lining-nums;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-heading);
+    line-height: var(--leading-tight);
+    font-weight: var(--weight-semibold);
+  }
+  :lang(ar) {
+    letter-spacing: 0; /* letter-spacing breaks Arabic joining */
+  }
+  :focus-visible {
+    outline: var(--focus-ring-width) solid var(--color-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+  button, [role="button"], a, summary, label[for], select {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--color-primary-soft);
+    color: var(--color-on-primary-soft);
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  /* Isolated left-to-right run inside Arabic text (emails, URLs, codes). */
+  .ltr-run {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+  /* Mirror directional icons in RTL. */
+  [dir="rtl"] .rtl-flip {
+    transform: scaleX(-1);
+  }
+  .transition-ui {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-out);
+  }
+  .skeleton-shimmer {
+    background: linear-gradient(90deg, var(--color-surface-2) 0%, var(--color-border) 50%, var(--color-surface-2) 100%);
+    background-size: 200% 100%;
+    animation: nx-shimmer 1.4s infinite linear;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton-shimmer { animation: none; }
+  }
+  .typing-dot {
+    animation: nx-blink 1.2s infinite var(--ease-in-out);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .typing-dot { animation: none; opacity: 0.7; }
+  }
+  /* Landing scroll reveal: 12px fade-up, once. Hidden only after JS marks the root ready,
+     so content stays visible without JS and under reduced motion. */
+  [data-reveal-ready] .reveal:not(.is-visible) {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  .reveal {
+    transition: opacity 350ms var(--ease-out), transform 350ms var(--ease-out);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-reveal-ready] .reveal:not(.is-visible) { opacity: 1; transform: none; }
+    .reveal { transition: none; }
+  }
+  /* Wizard step change: 200ms slide in the reading direction (mirrored in RTL). */
+  .animate-step {
+    --step-from: 16px;
+    animation: nx-step var(--duration-normal) var(--ease-out) both;
+  }
+  [dir="rtl"] .animate-step {
+    --step-from: -16px;
+  }
+  .animate-enter {
+    animation: nx-enter var(--duration-slow) var(--ease-out) both;
+  }
+}
+
+@keyframes nx-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+@keyframes nx-blink {
+  0%, 80%, 100% { opacity: 0.3; }
+  40% { opacity: 1; }
+}
+@keyframes nx-step {
+  from { opacity: 0; transform: translateX(var(--step-from)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes nx-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}

@@ -1,0 +1,42 @@
+{
+  "integrationsPage": {
+    "title": "Integrations",
+    "description": "Connect your accounts so NEXA can publish your posts and answer your customers. You stay in control and can disconnect any time.",
+    "available": "Available now",
+    "status": {
+      "connected": "Connected",
+      "notConnected": "Not connected"
+    },
+    "permissions": {
+      "title": "What can NEXA do?",
+      "canTitle": "It can:",
+      "can": [
+        "Publish the posts you approved to your channel",
+        "Reply to messages customers send to the bot",
+        "Hand you the questions it is not sure about"
+      ],
+      "cannotTitle": "It cannot:",
+      "cannot": [
+        "See your personal Telegram chats",
+        "Delete messages or change channel settings",
+        "Access your personal account"
+      ],
+      "revoke": "You can revoke access any time by disconnecting the bot here or in BotFather."
+    },
+    "uses": {
+      "scheduler": "Publishing and Autopilot",
+      "schedulerBody": "Scheduled posts are published through this bot.",
+      "chatbot": "Customer reply bot",
+      "chatbotBody": "Set up the info the bot answers from."
+    },
+    "soon": "Coming soon",
+    "soonBody": "We are working on these. Ask to be notified and we will tell you when they are ready.",
+    "connect": "Connect (soon)",
+    "channels": {
+      "facebook": "Publish to your page and reply to Messenger messages.",
+      "instagram": "Publish posts and stories, and reply to messages and comments.",
+      "whatsapp": "Answer customers and send offers on WhatsApp Business."
+    },
+    "security": "Your data is safe: we never connect an account without your explicit consent, and the token is stored encrypted and never shown in full again."
+  }
+}

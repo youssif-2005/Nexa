@@ -1,0 +1,276 @@
+{
+  "onboarding": {
+    "title": "جهّز حسابك",
+    "savedNote": "إجاباتك بتتحفظ أول بأول",
+    "exit": "كمّل بعدين",
+    "steps": {
+      "business": "البيزنس",
+      "identity": "الهوية",
+      "audience": "الجمهور",
+      "competitors": "المنافسين",
+      "connect": "ربط الحسابات",
+      "data": "البيانات",
+      "done": "خلصنا"
+    },
+    "nav": {
+      "back": "رجوع",
+      "next": "التالي",
+      "skip": "تخطّى دلوقتي",
+      "required": "الخطوة دي مطلوبة",
+      "finish": "شوف الملخص"
+    },
+    "business": {
+      "title": "احكيلنا عن البيزنس بتاعك",
+      "subtitle": "المعلومات دي بتساعد NEXA يكتب ويصمم بأسلوب مناسب ليك.",
+      "name": "اسم البراند",
+      "namePlaceholder": "مثلاً: بن وحكاية",
+      "type": "نوع البيزنس",
+      "types": {
+        "cafe": "كافيه",
+        "restaurant": "مطعم",
+        "pharmacy": "صيدلية",
+        "online_store": "متجر أونلاين",
+        "services": "خدمات",
+        "other": "حاجة تانية"
+      },
+      "description": "وصف قصير",
+      "descriptionHelp": "جملة أو اتنين: بتبيع إيه ولمين؟",
+      "descriptionPlaceholder": "مثلاً: كافيه قهوة مختصة قريب من الجامعة",
+      "city": "المدينة",
+      "cityPlaceholder": "مثلاً: القاهرة",
+      "offering": "بتبيع إيه؟",
+      "offerings": {
+        "products": "منتجات",
+        "services": "خدمات",
+        "both": "الاتنين"
+      },
+      "website": "موقع أو صفحة موجودة",
+      "websitePlaceholder": "https://facebook.com/...",
+      "errors": {
+        "nameRequired": "اكتب اسم البراند",
+        "typeRequired": "اختار نوع البيزنس",
+        "descriptionRequired": "اكتب وصف قصير",
+        "descriptionShort": "الوصف قصير قوي، زوّد شوية تفاصيل",
+        "cityRequired": "اكتب المدينة",
+        "offeringRequired": "اختار بتبيع إيه",
+        "websiteInvalid": "اللينك مش مكتوب صح. لازم يبدأ بـ https://"
+      }
+    },
+    "identity": {
+      "title": "هوية البراند",
+      "question": "عندك هوية بصرية جاهزة (لوجو وألوان)؟",
+      "subtitle": "هنستخدم الهوية دي في كل تصميم وكل بوست.",
+      "existing": "أيوه، عندي لوجو",
+      "existingBody": "ارفع اللوجو، وNEXA هيستخرج الألوان والأسلوب.",
+      "new": "لأ، ابنيلي هوية",
+      "newBody": "جاوب على كام سؤال، وNEXA هيقترح لوجو وألوان وخطوط.",
+      "changePath": "غيّر الاختيار",
+      "upload": {
+        "title": "ارفع اللوجو",
+        "subtitle": "ويُفضّل كمان صور منتجات أو بوستات قديمة، عشان نفهم الأسلوب أحسن.",
+        "logo": "اللوجو",
+        "logoHint": "PNG أو JPG أو SVG أو WebP، لحد 5 ميجا",
+        "logoBrowse": "اختار اللوجو",
+        "logoReplace": "غيّر اللوجو",
+        "logoAlt": "لوجو {{name}}",
+        "materials": "صور منتجات أو بوستات قديمة",
+        "materialsHint": "لحد 10 صور",
+        "materialsBrowse": "أضف صور",
+        "materialsCount": "{{n}} صورة",
+        "clearMaterials": "امسح الصور",
+        "badType": "الملف ده مش صورة. استخدم PNG أو JPG أو SVG أو WebP.",
+        "tooLarge": "الصورة أكبر من 5 ميجا.",
+        "readFailed": "مقدرناش نقرا الصورة دي. جرّب صورة تانية.",
+        "analyze": "حلّل الهوية",
+        "manual": "أو اختار الألوان بإيدك",
+        "logoRequired": "ارفع اللوجو الأول",
+        "logoPreview": "معاينة اللوجو"
+      },
+      "analyzing": {
+        "title": "بنحلل الهوية بتاعتك",
+        "stages": {
+          "read": "بنقرا اللوجو...",
+          "colors": "بنستخرج الألوان...",
+          "style": "بنحدد الأسلوب...",
+          "tone": "بنختار نبرة الكلام..."
+        }
+      },
+      "questionnaire": {
+        "title": "يلا نبني هويتك",
+        "subtitle": "إجابات قصيرة كفاية.",
+        "description": "البيزنس بتاعك في جملة",
+        "words": "3 كلمات بتوصف البراند",
+        "word": "الكلمة {{n}}",
+        "wordsHelp": "مثلاً: دافي، شبابي، بسيط",
+        "likes": "براندات بتحب شكلها",
+        "likesPlaceholder": "مثلاً: ستاربكس، جاهز",
+        "build": "ابنيلي الهوية",
+        "errors": {
+          "descriptionRequired": "اكتب جملة عن البيزنس",
+          "wordsRequired": "اكتب كلمة واحدة على الأقل"
+        }
+      },
+      "building": {
+        "title": "بنبني هويتك",
+        "stages": {
+          "understand": "بنفهم البيزنس...",
+          "logo": "بنرسم أفكار للوجو...",
+          "colors": "بنختار الألوان...",
+          "fonts": "بننسّق الخطوط..."
+        }
+      },
+      "pick": {
+        "title": "اختار اللي يعجبك",
+        "subtitle": "تقدر تعدّل كل حاجة في الخطوة الجاية.",
+        "logos": "أفكار للوجو",
+        "logoStyles": {
+          "monogram": "حرف في دايرة",
+          "wordmark": "اسم البراند",
+          "badge": "شارة"
+        },
+        "preliminary": "اقتراح مبدئي",
+        "preliminaryNote": "اللوجوهات دي أفكار أولية من الذكاء الاصطناعي، مش لوجو نهائي. ممكن تستبدلها بلوجو من مصمم في أي وقت.",
+        "palettes": "الألوان",
+        "palette": "باليتة {{n}}",
+        "continue": "كمّل للمراجعة",
+        "regenerate": "اقتراحات تانية"
+      },
+      "review": {
+        "title": "ده اللي فهمناه من هويتك",
+        "titleManual": "اختار ألوان البراند",
+        "titleNew": "راجع هويتك الجديدة",
+        "subtitle": "عايز تغيّر حاجة؟ كل حاجة هنا قابلة للتعديل.",
+        "lowConfidence": "مقدرناش نقرا ألوان اللوجو كويس، فحطينا ألوان مقترحة. اختار ألوانك بإيدك.",
+        "aiNote": "الاقتراحات دي من الذكاء الاصطناعي، راجعها قبل ما تأكد.",
+        "colors": "الألوان",
+        "colorRoles": {
+          "primary": "اللون الأساسي",
+          "secondary": "لون الخلفية",
+          "accent": "لون مميز"
+        },
+        "hexLabel": "كود {{role}}",
+        "pickLabel": "اختار {{role}}",
+        "hexInvalid": "الكود لازم يكون بالشكل ده:",
+        "contrastWarn": "الكلام على اللون ده هيبقى صعب يتقري. جرّب لون أغمق أو أفتح.",
+        "style": "الأسلوب",
+        "tone": "نبرة الكلام",
+        "language": "لغة المحتوى",
+        "fonts": "الخطوط",
+        "fontHeading": "العناوين: {{font}}",
+        "fontBody": "النص: {{font}}",
+        "preview": "معاينة بوست",
+        "previewCaption": "جرّب منتجنا الجديد النهارده! عرض خاص لأول 50 عميل.",
+        "previewCta": "اطلب دلوقتي",
+        "confirm": "تمام، أكّد الهوية",
+        "confirmed": "الهوية اتحفظت",
+        "toneRequired": "اختار نبرة الكلام",
+        "colorsInvalid": "صحّح أكواد الألوان الأول",
+        "hexExample": "#A1B2C3"
+      }
+    },
+    "styleTags": {
+      "warm": "دافي",
+      "modern": "عصري",
+      "minimal": "بسيط",
+      "playful": "مرح",
+      "elegant": "أنيق",
+      "bold": "جريء",
+      "natural": "طبيعي",
+      "classic": "كلاسيك"
+    },
+    "tones": {
+      "friendly": "ودود",
+      "formal": "رسمي",
+      "youthful": "شبابي",
+      "premium": "فخم"
+    },
+    "languages": {
+      "egyptian": "عامية مصرية",
+      "msa": "فصحى",
+      "english": "إنجليزي"
+    },
+    "audience": {
+      "title": "مين جمهورك وإيه هدفك؟",
+      "subtitle": "عشان المحتوى يكلّم الناس الصح.",
+      "age": "السن",
+      "ageFrom": "من",
+      "ageTo": "لحد",
+      "interests": "اهتماماتهم",
+      "interestsHelp": "اكتب اهتمام واضغط Enter",
+      "interestsPlaceholder": "مثلاً: قهوة",
+      "addInterest": "أضف",
+      "removeInterest": "امسح {{name}}",
+      "area": "المنطقة",
+      "areaPlaceholder": "مثلاً: حوالين الجامعة",
+      "goal": "هدفك الأساسي",
+      "goals": {
+        "sales": "مبيعات أكتر",
+        "followers": "متابعين أكتر",
+        "messages": "رسايل وطلبات أكتر",
+        "awareness": "ناس أكتر تعرف البراند"
+      },
+      "budget": "ميزانية الإعلانات في الشهر",
+      "budgetHelp": "بالجنيه المصري. لو مش متأكد سيبها فاضية.",
+      "errors": {
+        "ageInvalid": "اكتب سن من 13 لـ 99",
+        "ageOrder": "السن الأول لازم يكون أصغر",
+        "budgetInvalid": "اكتب رقم صحيح"
+      }
+    },
+    "competitors": {
+      "title": "مين منافسينك؟",
+      "subtitle": "أضف 2 أو 3 أسماء أو لينكات. هنستخدمهم في تحليل المنافسين.",
+      "label": "المنافس {{n}}",
+      "placeholder": "اسم أو لينك صفحة",
+      "add": "أضف منافس",
+      "remove": "امسح المنافس {{n}}"
+    },
+    "connect": {
+      "title": "اربط حساباتك",
+      "subtitle": "عشان NEXA ينشر ويرد على العملاء. تقدر تعمل ده بعدين.",
+      "telegram": "تليجرام",
+      "telegramBody": "انشر على قناتك ورد على العملاء ببوت.",
+      "connect": "اربط",
+      "connected": "متربط: <bot>@{{bot}}</bot>",
+      "disconnect": "افصل",
+      "soon": "قريباً",
+      "facebook": "فيسبوك",
+      "instagram": "إنستجرام",
+      "whatsapp": "واتساب",
+      "dialog": {
+        "title": "اربط تليجرام",
+        "description": "3 خطوات بسيطة.",
+        "step1": "افتح تليجرام وابعت <code>/newbot</code> لـ <code>@BotFather</code>",
+        "step2": "اختار اسم للبوت، وهيبعتلك توكن",
+        "step3": "انسخ التوكن وحطّه هنا",
+        "token": "توكن البوت",
+        "tokenHelp": "التوكن سري، ومش هنعرضه تاني بعد الربط.",
+        "consent": "موافق إن NEXA ينشر ويرد على الرسايل من خلال البوت ده",
+        "submit": "اربط البوت",
+        "submitting": "جاري التأكد...",
+        "invalid": "التوكن ده مش صحيح. اتأكد إنك نسخته كامل من BotFather.",
+        "consentRequired": "لازم توافق عشان نربط البوت",
+        "tokenRequired": "حط التوكن",
+        "success": "تليجرام اتربط"
+      }
+    },
+    "data": {
+      "title": "ارفع بياناتك",
+      "subtitle": "شيت مبيعات أو منتجات، وNEXA يحللهولك ويطلّع أفكار. تقدر تعمل ده بعدين.",
+      "privacy": "ملفاتك متشافة ليك بس، ومش بتتشارك مع حد."
+    },
+    "done": {
+      "title": "حسابك جاهز يا <name>{{name}}</name>",
+      "subtitle": "ده الـ Brand Kit اللي كل أدوات NEXA هتشتغل بيه.",
+      "brandKit": "الـ Brand Kit",
+      "skippedTitle": "حاجات تكمّلها بعدين",
+      "skippedBody": "هتلاقيها في لوحة التحكم تحت \"كمّل إعداد حسابك\".",
+      "edit": "عدّل",
+      "cta": "روح للوحة التحكم",
+      "saving": "جاري الحفظ...",
+      "connectedTelegram": "تليجرام متربط",
+      "filesCount": "ملفات البيانات: {{n}}",
+      "competitorsCount": "المنافسين: {{n}}"
+    }
+  }
+}

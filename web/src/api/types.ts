@@ -1,0 +1,533 @@
+/** Shared data models. The real backend must return these shapes. */
+
+export type Tone = 'friendly' | 'formal' | 'youthful' | 'premium';
+export type ContentLanguage = 'egyptian' | 'msa' | 'english';
+export type BusinessType = 'cafe' | 'restaurant' | 'pharmacy' | 'online_store' | 'services' | 'other';
+
+/** How the brand looks and sounds (CLAUDE.md section 3). */
+export interface BrandKit {
+  brand_name: string;
+  business_type: BusinessType;
+  colors: { primary: string; secondary: string; accent: string };
+  fonts: { heading: string; body: string };
+  tone: Tone;
+  language: ContentLanguage;
+  style: string;
+  logo_url: string;
+}
+
+export type BrandColors = BrandKit['colors'];
+
+/** What the business is (kept apart from the Brand Kit). */
+export interface BusinessProfile {
+  name: string;
+  type: BusinessType;
+  description: string;
+  city: string;
+  offering: 'products' | 'services' | 'both';
+  website?: string;
+  audience: { ageRange: [number, number]; interests: string[]; area: string };
+  goal: 'sales' | 'followers' | 'messages' | 'awareness';
+  monthlyBudget?: number;
+  competitors: string[];
+}
+
+/** A font pairing the Brand Kit can use (names match the self-hosted fonts). */
+export interface FontPairing {
+  id: string;
+  heading: string;
+  body: string;
+}
+
+/** Result of the (mock) AI logo analysis in onboarding Path A. */
+export interface LogoAnalysis {
+  colors: { primary: string; secondary: string; accent: string };
+  styleTags: string[];
+  tone: Tone;
+  /** True when the colors could not be read reliably; the UI then asks for manual colors. */
+  lowConfidence: boolean;
+}
+
+/** Options proposed by the (mock) AI brand builder in onboarding Path B. */
+export interface BrandProposal {
+  /** Generated placeholder logo styles (rendered in the UI from the brand name). */
+  logos: ('monogram' | 'wordmark' | 'badge')[];
+  palettes: { primary: string; secondary: string; accent: string }[];
+  fonts: FontPairing[];
+  tone: Tone;
+  styleTags: string[];
+}
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  avatarUrl?: string;
+  phone?: string;
+  plan: 'free' | 'pro' | 'business';
+}
+
+export interface SignUpInput {
+  name: string;
+  email: string;
+  password: string;
+  /** Egyptian mobile (WhatsApp), optional. */
+  phone?: string;
+  plan?: 'free' | 'pro' | 'business';
+}
+
+export interface Credits {
+  used: number;
+  total: number;
+  renewsAt: string;
+}
+
+export type NotificationKind = 'approval' | 'occasion' | 'publish_failed' | 'credits_low';
+
+export interface AppNotification {
+  id: string;
+  kind: NotificationKind;
+  /** Values interpolated into the translated message. */
+  params: Record<string, string | number>;
+  createdAt: string;
+  read: boolean;
+  href: string;
+}
+
+export type Platform = 'telegram' | 'facebook' | 'instagram' | 'whatsapp';
+export type PostStatus = 'draft' | 'pending' | 'scheduled' | 'published' | 'failed' | 'missed';
+
+export interface ScheduledPost {
+  id: string;
+  caption: string;
+  /** "image:<id>" for an Image Studio image, or a URL. */
+  imageUrl?: string;
+  platform: Platform;
+  scheduledAt: string;
+  status: PostStatus;
+  /** Who made it: the owner, Autopilot, or an occasion campaign. */
+  source?: 'manual' | 'autopilot' | 'occasion';
+  /** Religious or national occasion: always waits for approval. */
+  sensitive?: boolean;
+  /** The occasion campaign this post belongs to. */
+  occasionId?: string;
+}
+
+export type OccasionType = 'religious' | 'national' | 'social' | 'commercial' | 'global' | 'business';
+
+export interface Occasion {
+  id: string;
+  nameKey: string;
+  date: string;
+  type: OccasionType;
+  businessTypes: BusinessType[] | 'all';
+  /** Religious and national occasions always need approval. */
+  sensitive: boolean;
+  /** The date depends on moon sighting, so it may move by a day. */
+  approximate?: boolean;
+}
+
+export interface SalesRecord {
+  product: string;
+  units: number;
+  revenue: number;
+  month: string;
+}
+
+export interface UploadedFile {
+  id: string;
+  name: string;
+  sizeBytes: number;
+  kind: 'xlsx' | 'csv' | 'docx';
+  status: 'uploading' | 'analyzing' | 'ready' | 'failed';
+  uploadedAt: string;
+  /** Why a file failed, shown with a Retry button. */
+  failReason?: 'corrupted' | 'empty';
+}
+
+export type PlanId = 'free' | 'pro' | 'business';
+
+/** Placeholder pricing (demo only, no real payment). */
+export interface Plan {
+  id: PlanId;
+  monthlyPrice: number;
+  /** Price per month when billed yearly. */
+  yearlyMonthlyPrice: number;
+  credits: number;
+  recommended?: boolean;
+  /** Feature ids shown on the card (translated in marketing.pricing.features). */
+  highlights: string[];
+}
+
+/** One row of the comparison table: a value per plan (true/false or a number). */
+export interface PlanFeatureRow {
+  id: string;
+  values: Record<PlanId, boolean | number | 'unlimited'>;
+}
+
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  createdAt: string;
+  /** Small chart or table shown under an answer (rendered by the screen that owns the chat). */
+  attachment?: string;
+  /** True while the answer is still being written (streamed). */
+  streaming?: boolean;
+  /** NEXA Assistant: an action card under the answer that hands the result to another tool. */
+  card?: AssistantCard;
+  /** NEXA Assistant: follow-up prompts shown as chips under the latest answer. */
+  followUps?: string[];
+}
+
+/** A "this week" recommendation on the dashboard. Text is translated from kind + params. */
+export interface Suggestion {
+  id: string;
+  kind: 'post_top_product' | 'best_time' | 'occasion' | 'first_post' | 'connect_telegram';
+  params: Record<string, string | number>;
+  href: string;
+}
+
+/** Short summary of the last analyzed file, shown on the dashboard. */
+export interface DataInsight {
+  fileName: string;
+  analyzedAt: string;
+  records: SalesRecord[];
+}
+
+/** Everything the dashboard needs in one call. */
+export interface DashboardSummary {
+  /** True for an account that has not used the tools yet: the dashboard shows a setup checklist. */
+  isNewAccount: boolean;
+  stats: { scheduledPosts: number; pendingApprovals: number; newMessages: number };
+  /** Change vs last week, as fractions (0.25 = +25%). */
+  trends: { scheduledPosts?: number; newMessages?: number };
+  insight: DataInsight | null;
+  suggestions: Suggestion[];
+  setup: { brandKit: boolean; telegram: boolean; dataFile: boolean; firstPost: boolean; autopilot: boolean; competitors: boolean };
+}
+
+export interface MonthlyPoint {
+  /** YYYY-MM */
+  month: string;
+  revenue: number;
+}
+
+export interface WeekdayPoint {
+  /** 0 = Sunday */
+  day: number;
+  orders: number;
+}
+
+export type InsightKind = 'top_product' | 'growth' | 'best_day' | 'low_product' | 'doc_praise' | 'doc_request';
+
+/** One highlighted finding. Text is translated from kind + params. */
+export interface AnalysisInsight {
+  kind: InsightKind;
+  tone: 'positive' | 'attention';
+  params: Record<string, string | number>;
+}
+
+/** What the (mock) AI analyst returns for a file. */
+export interface FileAnalysis {
+  fileId: string;
+  /** Sales sheets get numbers and charts; Word documents get a text summary and findings. */
+  kind: 'sales' | 'document';
+  rows: number;
+  period?: { from: string; to: string };
+  metrics?: { revenue: number; orders: number; avgOrder: number; topProduct: string; growth: number };
+  byProduct?: SalesRecord[];
+  byMonth?: MonthlyPoint[];
+  byWeekday?: WeekdayPoint[];
+  document?: { pages: number; responses: number };
+  insights: AnalysisInsight[];
+}
+
+export type AnswerIntent = 'top_product' | 'best_day' | 'growth' | 'low_product' | 'document' | 'unknown';
+
+/** A (mock) answer from "chat with your data": the screen writes the sentence from intent + params. */
+export interface AnalystAnswer {
+  intent: AnswerIntent;
+  params: Record<string, string | number>;
+  attachment?: 'products' | 'weekdays' | 'months' | 'table';
+}
+
+// ---------- Content Studio ----------
+
+export type ContentKind = 'post' | 'ad' | 'reel' | 'hashtags';
+export type ContentPlatform = 'instagram' | 'facebook' | 'telegram';
+export type ContentGoal = BusinessProfile['goal'];
+
+/** What the owner asks for; tone and language default from the Brand Kit. */
+export interface ContentBrief {
+  kind: ContentKind;
+  topic: string;
+  platform: ContentPlatform;
+  goal: ContentGoal;
+  tone: Tone;
+  language: ContentLanguage;
+}
+
+/** One generated result. Fields used depend on the kind. */
+export interface ContentVariant {
+  id: string;
+  kind: ContentKind;
+  /** Post caption, ad primary text, or reel caption. Empty for hashtag sets. */
+  text: string;
+  /** Ad headline, or the name of a hashtag set. */
+  headline?: string;
+  /** Ad call to action button text. */
+  cta?: string;
+  /** Reel: first 3 seconds and the shots that follow. */
+  hook?: string;
+  scenes?: string[];
+  durationSec?: number;
+  hashtags: string[];
+}
+
+export interface SavedContent extends ContentVariant {
+  brief: ContentBrief;
+  savedAt: string;
+}
+
+/** Credits each generation costs, shown before generating. */
+export const contentCost: Record<ContentKind, number> = { post: 1, ad: 1, reel: 2, hashtags: 1 };
+
+// ---------- Image Studio ----------
+
+export type ImageRatio = 'post' | 'story' | 'cover';
+export type ImageStyle = 'minimal' | 'bold' | 'photo' | 'illustration' | 'festive';
+
+export interface ImageRequest {
+  prompt: string;
+  ratio: ImageRatio;
+  style: ImageStyle;
+  useBrand: boolean;
+}
+
+/**
+ * A generated image. The mock draws it in the browser from these fields (a
+ * placeholder composition); the real backend returns `url` from the image model.
+ */
+export interface GeneratedImage extends ImageRequest {
+  id: string;
+  seed: number;
+  /** Colors the image was made with (brand colors, or the style's own palette). */
+  colors: { primary: string; secondary: string; accent: string };
+  brandName: string;
+  logoUrl: string;
+  url?: string;
+  createdAt: string;
+}
+
+export const imageCost = 2;
+export const imagesPerRun = 4;
+
+// ---------- Scheduler and Autopilot ----------
+
+export type AutopilotMode = 'manual' | 'approval' | 'auto';
+
+export interface AutopilotSettings {
+  mode: AutopilotMode;
+  paused: boolean;
+  /** The owner finished setting it up (the panel can fold). */
+  configured: boolean;
+  postsPerWeek: number;
+  /** Preferred weekdays, 0 = Sunday. */
+  days: number[];
+  /** Preferred times, "HH:mm". */
+  times: string[];
+  platforms: ContentPlatform[];
+}
+
+export interface BestTime {
+  /** 0 = Sunday. */
+  day: number;
+  time: string;
+}
+
+// ---------- Smart Occasions Calendar ----------
+
+export type CampaignStatus = 'upcoming' | 'ready' | 'scheduled' | 'ignored' | 'off';
+
+/** An occasion as the owner sees it this year. */
+export interface OccasionView extends Occasion {
+  daysLeft: number;
+  /** Fits the owner's business type. */
+  relevant: boolean;
+  /** Suggestions on for this occasion this year. */
+  enabled: boolean;
+  /** "Never suggest this occasion": hidden from the timeline. */
+  hidden: boolean;
+  status: CampaignStatus;
+  /** Posts already scheduled for it. */
+  postCount: number;
+}
+
+export interface OccasionSettings {
+  /** How many days before an occasion NEXA prepares the campaign and notifies. */
+  leadDays: 7 | 10 | 14;
+}
+
+export interface OccasionCampaign {
+  occasionId: string;
+  /** Prepared by the daily job (free) or on request (costs credits). */
+  preparedBy: 'auto' | 'owner';
+  includeOffer: boolean;
+  offer: { title: string; details: string };
+  greeting: { text: string; image: GeneratedImage; scheduledAt: string };
+  announcement: { text: string; scheduledAt: string };
+}
+
+/** Preparing a campaign early costs credits; the daily job prepares it for free inside the reminder window. */
+export const campaignCost = 3;
+
+// ---------- Competitor Analysis ----------
+
+export interface CompetitorProfile {
+  products: string[];
+  /** 1 = budget, 2 = mid-range, 3 = premium. */
+  priceLevel: 1 | 2 | 3;
+  postsPerWeek: number;
+  themes: string[];
+  strengths: string[];
+}
+
+export interface Competitor {
+  id: string;
+  name: string;
+  link?: string;
+  profile: CompetitorProfile;
+  addedAt: string;
+}
+
+export type RecommendationAction =
+  | { tool: 'content'; kind: ContentKind; topic: string }
+  | { tool: 'images'; prompt: string }
+  | { tool: 'scheduler' }
+  | { tool: 'occasions'; occasionId?: string };
+
+export interface Recommendation {
+  id: string;
+  title: string;
+  why: string;
+  action: RecommendationAction;
+}
+
+export interface CompetitorAnalysis {
+  updatedAt: string;
+  /** Competitor ids the analysis covered (the list changed since if they differ). */
+  covered: string[];
+  you: CompetitorProfile;
+  swot: { strengths: string[]; weaknesses: string[]; opportunities: string[]; threats: string[] };
+  recommendations: Recommendation[];
+}
+
+export const analysisCost = 2;
+export const maxCompetitors = 5;
+
+// ---------- NEXA Assistant ----------
+
+export type AssistantTool = 'analyst' | 'scheduler' | 'competitors' | 'occasions' | 'brand' | 'content' | 'images';
+
+export type AssistantCard =
+  | { kind: 'post'; caption: string; topic: string }
+  | { kind: 'campaign'; occasionId: string; occasionName: string; date: string; sensitive: boolean; offer?: string; steps: { piece: 'announcement' | 'greeting'; at: string }[] }
+  | { kind: 'chart'; title: string; data: { label: string; value: number }[] }
+  | { kind: 'image'; prompt: string }
+  | { kind: 'tool'; tool: AssistantTool };
+
+export interface Conversation {
+  id: string;
+  title: string;
+  updatedAt: string;
+  messages: ChatMessage[];
+}
+
+export type ConversationSummary = Omit<Conversation, 'messages'>;
+
+// ---------- Customer Chatbot and Inbox ----------
+
+export interface TelegramConnection {
+  connected: boolean;
+  botName?: string;
+  /** Only the masked form is kept after saving, e.g. "123456:••••wxyz". The full token is never shown again. */
+  tokenMasked?: string;
+  connectedAt?: string;
+}
+
+export interface Faq {
+  id: string;
+  q: string;
+  a: string;
+}
+
+export interface ChatbotSettings {
+  enabled: boolean;
+  hours: string;
+  location: string;
+  menu: string;
+  faqs: Faq[];
+  tone: Tone;
+  /** handover: tell the customer the owner will reply and notify the owner. collect: ask for a phone number. */
+  fallback: 'handover' | 'collect';
+  handoverMessage: string;
+}
+
+export type InboxChannel = 'telegram' | 'instagram' | 'facebook' | 'whatsapp';
+
+export interface InboxMessage {
+  id: string;
+  from: 'customer' | 'bot' | 'owner';
+  text: string;
+  at: string;
+}
+
+export interface InboxConversation {
+  id: string;
+  customer: string;
+  channel: InboxChannel;
+  unread: number;
+  status: 'bot' | 'needsYou' | 'done';
+  tags: string[];
+  orders: number;
+  firstSeen: string;
+  messages: InboxMessage[];
+}
+
+// ---------- Settings and billing ----------
+
+export type UsageTool = 'content' | 'images' | 'occasions' | 'competitors' | 'autopilot';
+
+export interface CreditUsage {
+  tool: UsageTool;
+  credits: number;
+}
+
+export interface NotificationPrefs {
+  approvals: boolean;
+  occasions: boolean;
+  failures: boolean;
+  creditsLow: boolean;
+  weekly: boolean;
+  email: boolean;
+  telegram: boolean;
+}
+
+export type TeamRole = 'owner' | 'editor' | 'viewer';
+
+export interface TeamMember {
+  id: string;
+  name: string;
+  email: string;
+  role: TeamRole;
+  status: 'active' | 'invited';
+}
+
+export interface Invoice {
+  id: string;
+  date: string;
+  plan: PlanId;
+  amount: number;
+  status: 'paid';
+}

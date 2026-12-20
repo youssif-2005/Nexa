@@ -1,0 +1,55 @@
+{
+  "assistantPage": {
+    "title": "NEXA Assistant",
+    "intro": "Hi {{name}}, how can I help today?",
+    "introBody": "I know {{brand}}'s brand and your data, and I take you straight to the right tool.",
+    "history": {
+      "title": "Chats",
+      "new": "New chat",
+      "empty": "No chats yet. Ask your first question and it will be saved here.",
+      "remove": "Delete {{title}}",
+      "removed": "Chat deleted",
+      "undo": "Undo",
+      "open": "Chats",
+      "count_one": "{{count}} chat",
+      "count_other": "{{count}} chats"
+    },
+    "panel": {
+      "openFull": "Open full page",
+      "newChat": "New chat"
+    },
+    "suggestions": ["Plan my White Friday campaign", "Summarize last month's sales", "Write a post for a new drink", "When's the best time to post?", "How do I get ahead of competitors?", "Make an image for the weekend offer"],
+    "notFound": "This chat doesn't exist. Start a new one.",
+    "failed": "I couldn't answer this time. Try again in a moment.",
+    "cards": {
+      "post": "Suggested post",
+      "campaign": "Campaign plan",
+      "chart": "Chart",
+      "image": "Image idea",
+      "tool": "Next step",
+      "salesTitle": "Revenue by product, last month",
+      "addToScheduler": "Add to Scheduler",
+      "editInContent": "Edit in Content Studio",
+      "makeImage": "Make an image for it",
+      "openInImages": "Open in Image Studio",
+      "reviewCampaign": "Review the campaign",
+      "openAnalyst": "Open in Data Analyst",
+      "offer": "Offer",
+      "noOffer": "No offer, greeting only",
+      "sensitive": "Always needs your approval",
+      "steps": {
+        "announcement": "Offer announcement",
+        "greeting": "Greeting post"
+      },
+      "tools": {
+        "analyst": "Open the Data Analyst",
+        "scheduler": "Open the Scheduler",
+        "competitors": "Open Competitor Analysis",
+        "occasions": "Open the Occasions Calendar",
+        "brand": "Open the Brand Kit",
+        "content": "Open Content Studio",
+        "images": "Open Image Studio"
+      }
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "competitors": {
+    "title": "Competitor Analysis",
+    "description": "Compare yourself with your competitors, see your strengths and weaknesses, and get practical steps to get ahead.",
+    "refresh": "Refresh analysis · {{cost}}",
+    "refreshing": "Refreshing the analysis...",
+    "updated": "Last updated: {{when}}",
+    "refreshed": "Analysis refreshed",
+    "noCredits": "You don't have enough credits to refresh the analysis.",
+    "stale": "Your competitor list changed since the last analysis. Refresh it so the results include the change.",
+    "list": {
+      "title": "Your competitors",
+      "help": "Type a competitor's name or page link. You can add up to {{n}} competitors.",
+      "label": "Competitor name or page link",
+      "placeholder": "For example: Elrokn Cafe or facebook.com/elrokn",
+      "add": "Add",
+      "adding": "Reading their page...",
+      "added": "{{name}} added",
+      "required": "Type a name or a link",
+      "duplicate": "This competitor is already on the list",
+      "limit": "You reached the limit ({{n}} competitors)",
+      "remove": "Remove {{name}}",
+      "removed": "{{name}} removed",
+      "undo": "Undo",
+      "openLink": "Open {{name}}'s page"
+    },
+    "empty": {
+      "title": "No competitors yet",
+      "body": "Add at least one competitor and NEXA will compare you with them, with a SWOT analysis and practical steps."
+    },
+    "table": {
+      "title": "Comparison",
+      "caption": "How you compare with your competitors",
+      "attribute": "Item",
+      "you": "You",
+      "products": "Products",
+      "price": "Price level",
+      "frequency": "Posting frequency",
+      "themes": "Content themes",
+      "strengths": "Strengths",
+      "priceLevels": [
+        "",
+        "Budget",
+        "Mid-range",
+        "Premium"
+      ],
+      "perWeek": "{{n}} a week"
+    },
+    "swot": {
+      "title": "SWOT analysis",
+      "subtitle": "Where you stand in the market compared with your competitors",
+      "strengths": "Strengths",
+      "weaknesses": "Weaknesses",
+      "opportunities": "Opportunities",
+      "threats": "Threats",
+      "notReady": "Add a competitor and refresh the analysis to see the SWOT.",
+      "runFirst": "Run the first analysis · {{cost}}"
+    },
+    "recs": {
+      "title": "Steps to take now",
+      "content": "Write it in Content Studio",
+      "reel": "Make the reel",
+      "images": "Make the image",
+      "scheduler": "Set up Autopilot",
+      "occasions": "Prepare the campaign"
+    },
+    "stages": [
+      "Reading competitors' pages",
+      "Comparing prices and products",
+      "Analysing content and posting frequency",
+      "Writing the SWOT and the steps"
+    ],
+    "disclaimer": "Data is estimated from competitors' public pages and the analysis is AI-generated. Review it before making decisions.",
+    "failed": "Something went wrong. Try again in a moment."
+  }
+}

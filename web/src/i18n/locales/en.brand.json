@@ -1,0 +1,89 @@
+{
+  "brandPage": {
+    "title": "Brand Kit",
+    "description": "Logo, colors, fonts and tone of voice. Any change here applies across every NEXA tool.",
+    "identity": "Name and logo",
+    "name": "Brand name",
+    "nameRequired": "Enter the brand name",
+    "logo": {
+      "title": "Logo",
+      "current": "{{name}} logo",
+      "upload": "Upload logo",
+      "replace": "Change logo",
+      "remove": "Remove logo",
+      "help": "PNG, JPG, SVG or WEBP, up to 2 MB. A transparent background works best.",
+      "badType": "The file must be a PNG, JPG, SVG or WEBP image",
+      "tooLarge": "The image is larger than 2 MB",
+      "orGenerated": "Or use a starter logo from NEXA",
+      "aiNote": "The starter logo is a temporary suggestion until you have a final logo.",
+      "styles": {
+        "monogram": "Letter",
+        "wordmark": "Name",
+        "badge": "Badge"
+      }
+    },
+    "colors": "Colors",
+    "voice": "Fonts and voice",
+    "style": "Style",
+    "styleHelp": "Words that describe the brand look; used in images and copy.",
+    "styleSuggestions": "Style suggestions",
+    "usedBy": {
+      "title": "This identity is used by",
+      "body": "Everything these tools make takes the colors, logo and tone from here.",
+      "content": "Content Studio",
+      "images": "Image Studio",
+      "scheduler": "Scheduler",
+      "occasions": "Occasions calendar",
+      "assistant": "NEXA Assistant"
+    },
+    "preview": {
+      "title": "Live preview",
+      "post": "Post",
+      "ad": "Ad",
+      "postLabel": "Post preview in the brand identity",
+      "adLabel": "Ad preview in the brand identity",
+      "note": "Sample text in the brand language and tone. The preview updates with every edit, before saving."
+    },
+    "unsaved": "You have unsaved changes",
+    "fixFirst": "Fix the fields with problems first",
+    "discard": "Discard",
+    "save": "Save identity",
+    "saved": "Brand Kit saved",
+    "savedBody": "All tools use the new identity from now on.",
+    "samples": {
+      "egyptian": {
+        "cta": "اعرف أكتر",
+        "adTitle": "الجديد وصل!",
+        "adOffer": "خصم 20%",
+        "tones": {
+          "friendly": "نورتونا! عندنا حاجة جديدة ومستنيينكم تجربوها في {{name}} 💛",
+          "formal": "يسعدنا نعلن عن الجديد في {{name}}. في انتظاركم.",
+          "youthful": "يا جماعة الجديد نزل وهو حكاية 🔥 تعالوا شوفوه في {{name}}!",
+          "premium": "تجربة جديدة بتفاصيل مختارة بعناية. اكتشفوها في {{name}}."
+        }
+      },
+      "msa": {
+        "cta": "اعرف المزيد",
+        "adTitle": "وصل الجديد!",
+        "adOffer": "خصم 20%",
+        "tones": {
+          "friendly": "أهلاً بكم! لدينا جديد ننتظر أن تجربوه في {{name}} 💛",
+          "formal": "يسرّنا أن نعلن عن الجديد في {{name}}. بانتظاركم.",
+          "youthful": "وصل الجديد وهو رائع 🔥 اكتشفوه اليوم في {{name}}!",
+          "premium": "تجربة جديدة بتفاصيل منتقاة بعناية. اكتشفوها في {{name}}."
+        }
+      },
+      "english": {
+        "cta": "Learn more",
+        "adTitle": "Something new is here!",
+        "adOffer": "20% off",
+        "tones": {
+          "friendly": "Hey friends! We have something new and can’t wait for you to try it at {{name}} 💛",
+          "formal": "We are pleased to introduce something new at {{name}}. We look forward to welcoming you.",
+          "youthful": "The new drop is here and it slaps 🔥 Come check it out at {{name}}!",
+          "premium": "A new experience, crafted with care. Discover it at {{name}}."
+        }
+      }
+    }
+  }
+}
