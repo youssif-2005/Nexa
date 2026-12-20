@@ -93,12 +93,12 @@ def out(row: GeneratedImageRow, brand: dict) -> dict:
 
 
 def _log_image_call(db, workspace_id, user_id, model: str, started: float, ok: bool, cost: float, error=None,
-                    provider: str | None = None) -> AiCall:  # fmt: skip
+                    provider: str | None = None, neurons: float | None = None) -> AiCall:  # fmt: skip
     row = AiCall(
         id=new_id("aic"), workspace_id=workspace_id, user_id=user_id, task=TASK,
         provider=provider or get_settings().image_provider,
         model=model, prompt_version="image_ad/v1", attempt=1, cost_usd=cost,
-        latency_ms=int((time.monotonic() - started) * 1000), ok=ok, error_code=error,
+        latency_ms=int((time.monotonic() - started) * 1000), ok=ok, error_code=error, neurons=neurons,
     )  # fmt: skip
     db.add(row)
     db.commit()
@@ -109,7 +109,8 @@ def _log_image_call(db, workspace_id, user_id, model: str, started: float, ok: b
 
 def _model_name() -> str:
     s = get_settings()
-    return (s.gemini_image_model or "unknown") if s.image_provider == "gemini_image" else "fake-image"
+    models = {"gemini_image": s.gemini_image_model, "cloudflare": s.cloudflare_image_model, "fake": "fake-image"}
+    return models.get(s.image_provider) or "unknown"
 
 
 def _render(db, ctx, *, req: dict, colors: dict, seed: int, overlay: Overlay, brand: dict, logo) -> tuple[File, File]:
@@ -128,7 +129,8 @@ def _render(db, ctx, *, req: dict, colors: dict, seed: int, overlay: Overlay, br
         reason = f"{e.code}:{(e.details or {}).get('lastError', '')}"[:30]
         _log_image_call(db, ctx.wid, ctx.user.id, _model_name(), started, False, 0, reason)
         raise
-    _log_image_call(db, ctx.wid, ctx.user.id, result.model, started, True, result.cost_usd, provider=provider.name)
+    _log_image_call(db, ctx.wid, ctx.user.id, result.model, started, True, result.cost_usd, provider=provider.name,
+                    neurons=result.neurons)  # fmt: skip
     base_img = fit_to_ratio(Image.open(io.BytesIO(result.png)), (w, h))
     buf = io.BytesIO()
     base_img.save(buf, "PNG", optimize=True)

@@ -2,6 +2,7 @@
 
 IMAGE_PROVIDER=fake (decision C18) draws a placeholder composition from the brand colors.
 IMAGE_PROVIDER=gemini_image (experimental) asks the Google Gemini API (app/images/gemini.py).
+IMAGE_PROVIDER=cloudflare (experimental) asks Cloudflare Workers AI (app/images/cloudflare.py).
 """
 
 import io
@@ -34,6 +35,7 @@ class ImageOut:
     png: bytes
     model: str
     cost_usd: float = 0.0
+    neurons: float | None = None  # Cloudflare Workers AI usage, when the response reports it
 
 
 class ImageProvider(Protocol):
@@ -165,6 +167,10 @@ def get_image_provider() -> ImageProvider:
             from app.images.gemini import GeminiImageProvider
 
             _PROVIDERS[name] = GeminiImageProvider()
+        elif name == "cloudflare":
+            from app.images.cloudflare import CloudflareImageProvider
+
+            _PROVIDERS[name] = CloudflareImageProvider()
         else:
             raise AppError("image_not_configured", 503, {"lastError": f"unknown image provider {name!r}"})
     return _PROVIDERS[name]

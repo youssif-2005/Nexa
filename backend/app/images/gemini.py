@@ -85,7 +85,8 @@ class GeminiImageProvider:
             if code == 429:
                 raise _fail("image_quota", 429, "quota") from None
             if code in (401, 403):
-                raise _fail("image_not_configured", 503, "auth") from None
+                status = str(getattr(e, "status", "") or "")[:30]  # e.g. PERMISSION_DENIED (an enum, never the key)
+                raise _fail("image_not_configured", 503, f"auth_{code}_{status}".rstrip("_")) from None
             if code == 404:
                 raise _fail("image_not_configured", 503, "model_not_found") from None
             text = str(getattr(e, "message", "") or "").upper()

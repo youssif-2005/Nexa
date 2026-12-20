@@ -2,7 +2,19 @@
 
 from datetime import datetime
 
-from sqlalchemy import JSON, BigInteger, Boolean, ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    Boolean,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin, UTCDateTime, WorkspaceScoped, _now
@@ -156,6 +168,7 @@ class AiCall(WorkspaceScoped, Base):
     ok: Mapped[bool] = mapped_column(Boolean)
     error_code: Mapped[str | None] = mapped_column(String(30))
     request_id: Mapped[str | None] = mapped_column(String(80))
+    neurons: Mapped[float | None] = mapped_column(Float)  # Cloudflare Workers AI usage, when reported
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now, index=True)
 
 

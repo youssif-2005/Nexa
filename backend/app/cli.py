@@ -42,31 +42,43 @@ def seed() -> None:
 
 
 def _image_smoke(s) -> None:
-    """`nexa-ai-smoke --image`: one real picture from gemini_image (a fixed demo prompt, no user data).
-
-    Saves it under STORAGE_DIR/smoke/ and prints the model that answered. Never prints the key.
+    """`nexa-ai-smoke --image`: one real picture from the configured IMAGE_PROVIDER (gemini_image or cloudflare),
+    with a fixed demo prompt (no user data). Saves it under STORAGE_DIR/smoke/ and prints the model that answered.
+    Never prints a key or token, only whether it is set.
     """
-    from app.core.errors import AppError
-    from app.images.gemini import GeminiImageProvider
-    from app.images.providers import NO_TEXT_SUFFIX, ImageJob
+    from PIL import Image
 
-    print(f"IMAGE_PROVIDER={s.image_provider} GEMINI_IMAGE_MODEL={s.gemini_image_model or '-'}")
-    print("GEMINI_IMAGE_API_KEY is", "set" if s.gemini_image_api_key else "EMPTY")
+    from app.core.errors import AppError
+    from app.images.providers import NO_TEXT_SUFFIX, ImageJob, get_image_provider
+
+    print(f"IMAGE_PROVIDER={s.image_provider}")
+    if s.image_provider == "gemini_image":
+        print(f"GEMINI_IMAGE_MODEL={s.gemini_image_model or '-'}")
+        print("GEMINI_IMAGE_API_KEY is", "set" if s.gemini_image_api_key else "EMPTY")
+    elif s.image_provider == "cloudflare":
+        print(f"CLOUDFLARE_IMAGE_MODEL={s.cloudflare_image_model or '-'}")
+        print("CLOUDFLARE_ACCOUNT_ID is", "set" if s.cloudflare_account_id else "EMPTY")
+        print("CLOUDFLARE_API_TOKEN is", "set" if s.cloudflare_api_token else "EMPTY")
+    else:
+        print(
+            "Set IMAGE_PROVIDER=gemini_image or IMAGE_PROVIDER=cloudflare in backend/.env (fake makes no real image)."
+        )
+        return
     prompt = f"A cup of iced latte on a wooden cafe table, soft morning light. Style: photo. {NO_TEXT_SUFFIX}"
     job = ImageJob(prompt=prompt, style="photo", width=1080, height=1920, seed=1, colors={})
     try:
-        out = GeminiImageProvider().generate(job)
+        out = get_image_provider().generate(job)
     except AppError as e:
         print(f"failed: {e.code} {e.details}")
         return
     folder = s.storage_dir / "smoke"
     folder.mkdir(parents=True, exist_ok=True)
-    path = folder / "gemini_image_smoke.png"
+    path = folder / f"{s.image_provider}_smoke.png"
     path.write_bytes(out.png)
-    from PIL import Image
-
     w, h = Image.open(path).size
-    print(f"ok: provider=gemini_image model={out.model} cost_usd={out.cost_usd:.4f} size={w}x{h} (asked 9:16)")
+    neurons = f" neurons={out.neurons:g}" if out.neurons is not None else ""
+    print(f"ok: provider={s.image_provider} model={out.model} cost_usd={out.cost_usd:.4f}{neurons} "
+          f"raw_size={w}x{h} (asked 9:16; the app crops to 1080x1920)")  # fmt: skip
     print(f"saved: {path.resolve()}")
 
 

@@ -55,3 +55,9 @@ image_models:
     purpose: experimental base pictures (no text); demo prompts only, free-tier terms may use the inputs
     price_per_image_usd: 0                  # free tier
     price_verified: false                   # UNVERIFIED: set the paid price here before any paid use
+  cloudflare:
+    provider: cloudflare
+    model_id_setting: cloudflare_image_model  # CLOUDFLARE_IMAGE_MODEL in backend/.env
+    purpose: experimental base pictures (no text) from Workers AI; demo prompts only, free-tier terms may change
+    price_per_image_usd: 0                    # free daily neuron allocation; neurons are logged when reported
+    price_verified: false                     # UNVERIFIED: set the paid price here before any paid use
