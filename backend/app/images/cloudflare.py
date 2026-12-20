@@ -10,6 +10,9 @@ httpx request logging is kept at WARNING (it would not contain the token anyway:
 - Sizes: we ask for the closest size the model can make (longest side 1024, multiples of 64); the caller
   resizes and crops to the exact target (post 1080x1080, story 1080x1920, cover 1920x1080). Models that do not
   take width/height (FLUX.1 schnell makes squares) are asked again with the prompt only, then cropped.
+- Requests: JSON for most models; multipart/form-data for the FLUX.2 family (their input schema is
+  `{"multipart": {...}}`, even for a prompt alone). CLOUDFLARE_IMAGE_INPUT=auto picks by model id, and a JSON
+  request the API refuses as "multipart" is sent again as a form.
 - Responses: a binary image (image/png, image/jpeg) or JSON `{"result": {"image": "<base64>"}}`.
 - No silent fallback: a failure is an error with a clear Arabic message, and the run is refunded.
 """
@@ -98,14 +101,21 @@ class CloudflareImageProvider:
         self.url = f"{s.cloudflare_api_base.rstrip('/')}/accounts/{s.cloudflare_account_id.strip()}/ai/run/{self.model}"
         self._token = s.cloudflare_api_token.strip()
         self.timeout = s.cloudflare_image_timeout_s
+        mode = (s.cloudflare_image_input or "auto").lower()
+        self.multipart = mode == "multipart" or (mode == "auto" and "flux-2" in self.model.lower())
 
     def __repr__(self) -> str:  # never print the token
         return f"CloudflareImageProvider(model={self.model!r})"
 
     def _post(self, body: dict) -> httpx.Response:
+        headers = {"Authorization": f"Bearer {self._token}"}
         try:
             with httpx.Client(transport=_transport, timeout=self.timeout) as client:
-                return client.post(self.url, json=body, headers={"Authorization": f"Bearer {self._token}"})
+                if self.multipart:
+                    # Form fields as multipart parts (files= with no filename forces multipart/form-data).
+                    form = {k: (None, str(v)) for k, v in body.items()}
+                    return client.post(self.url, files=form, headers=headers)
+                return client.post(self.url, json=body, headers=headers)
         except httpx.TimeoutException:
             raise _fail("image_unavailable", 503, "timeout") from None
         except httpx.HTTPError:
@@ -113,7 +123,11 @@ class CloudflareImageProvider:
 
     def generate(self, job: ImageJob) -> ImageOut:
         w, h = closest_size(job.width, job.height)
-        r = self._post({"prompt": job.prompt, "width": w, "height": h, "seed": job.seed})
+        sized = {"prompt": job.prompt, "width": w, "height": h, "seed": job.seed}
+        r = self._post(sized)
+        if r.status_code == 400 and not self.multipart and "multipart" in _messages(r).lower():
+            self.multipart = True  # this model takes form data: remember it for the rest of the run
+            r = self._post(sized)
         if r.status_code == 400 and any(word in _messages(r).lower() for word in SIZE_WORDS):
             r = self._post({"prompt": job.prompt, "seed": job.seed})  # model without size options: crop in code
         self._raise_for(r)

@@ -37,21 +37,41 @@ def cf_error(status, message, code=5000):
     )
 
 
+def parse_form(request: httpx.Request) -> dict:
+    """Fields of a multipart/form-data body (text parts only)."""
+    boundary = request.headers["content-type"].split("boundary=", 1)[1].encode()
+    fields = {}
+    for part in request.content.split(b"--" + boundary):
+        if b"\r\n\r\n" not in part:
+            continue
+        head, value = part.split(b"\r\n\r\n", 1)
+        name = head.split(b'name="', 1)[1].split(b'"', 1)[0].decode()
+        fields[name] = value.rsplit(b"\r\n", 1)[0].decode()
+    return fields
+
+
 class FakeWorkersAI:
     def __init__(self):
         self.requests: list[dict] = []
         self.plan: list = []  # httpx.Response, Exception, or "sized" (honours width/height)
+        self.require_multipart = False
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         assert request.url.path == f"/client/v4/accounts/{ACCOUNT}/ai/run/{MODEL}"
         assert request.headers["authorization"] == f"Bearer {TOKEN}"
-        body = json.loads(request.content)
+        if request.headers.get("content-type", "").startswith("multipart/form-data"):
+            body = {"_multipart": True, **parse_form(request)}
+        else:
+            if self.require_multipart:
+                self.requests.append({"_json_refused": True})
+                return cf_error(400, "This model requires multipart form data input")
+            body = json.loads(request.content)
         self.requests.append(body)
         step = self.plan.pop(0) if self.plan else "sized"
         if isinstance(step, Exception):
             raise step
         if step == "sized":
-            return ok_json(body.get("width", 1024), body.get("height", 1024))
+            return ok_json(int(body.get("width", 1024)), int(body.get("height", 1024)))
         return step
 
 
@@ -182,3 +202,31 @@ def test_token_never_in_logs_errors_or_repr(owner, cf, caplog):
 
     assert TOKEN not in r.text and TOKEN not in caplog.text
     assert TOKEN not in repr(get_settings()) and TOKEN not in repr(get_image_provider())
+
+
+def test_flux2_models_get_multipart_form_data(owner, cf, monkeypatch):
+    monkeypatch.setenv("CLOUDFLARE_IMAGE_MODEL", "@cf/black-forest-labs/flux-2-klein-9b")
+    from app.core.config import get_settings
+    from app.images import providers
+
+    get_settings.cache_clear()
+    providers.reset_image_providers()
+    global MODEL
+    old, MODEL = MODEL, "@cf/black-forest-labs/flux-2-klein-9b"
+    try:
+        imgs = owner.post("/api/v1/images/generate", json={**REQ, "ratio": "cover"}).json()
+    finally:
+        MODEL = old
+    req = cf.requests[0]
+    assert req["_multipart"] and req["width"] == "1024" and req["height"] == "576"
+    assert req["prompt"].endswith("no text, no letters, no words, no logos, no watermark")
+    assert size_of(owner, imgs[0]["baseUrl"]) == (1920, 1080)  # base64 output, resized to the target
+
+
+def test_json_refused_as_multipart_is_sent_again_as_a_form(owner, cf):
+    cf.require_multipart = True
+    r = owner.post("/api/v1/images/generate", json=REQ)
+    assert r.status_code == 200, r.text
+    assert cf.requests[0] == {"_json_refused": True} and cf.requests[1]["_multipart"]
+    assert all(q.get("_multipart") for q in cf.requests[1:])  # remembered for the rest of the run
+    assert len(cf.requests) == 5

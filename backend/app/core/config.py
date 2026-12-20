@@ -71,6 +71,8 @@ class Settings(BaseSettings):
     cloudflare_account_id: str = ""
     cloudflare_api_token: str = Field(default="", repr=False)
     cloudflare_image_model: str = ""  # e.g. @cf/black-forest-labs/flux-1-schnell
+    # auto = multipart for FLUX.2 models (their schema says so), JSON for the others; or force json | multipart.
+    cloudflare_image_input: str = "auto"
     cloudflare_image_timeout_s: float = 90.0
     cloudflare_api_base: str = "https://api.cloudflare.com/client/v4"
 
