@@ -62,6 +62,11 @@ export function useAssistantChat() {
       setMessages([]);
       return;
     }
+    // A chat id saved by the old mock version (before the real assistant) no longer exists: start fresh.
+    if (!conversationId.startsWith('cnv_')) {
+      setConversationId(null);
+      return;
+    }
     let alive = true;
     setLoading(true);
     api.assistant
@@ -76,7 +81,7 @@ export function useAssistantChat() {
     return () => {
       alive = false;
     };
-  }, [conversationId]);
+  }, [conversationId, setConversationId]);
 
   const refreshList = useCallback(() => void queryClient.invalidateQueries({ queryKey: queryKeys.assistant }), [queryClient]);
 
@@ -112,9 +117,11 @@ export function useAssistantChat() {
     setMessages((list) => [...list, temp]);
     setTyping(true);
     try {
-      const r = await api.assistant.send(conversationId, text);
+      // A chat that was not found (deleted, or from another account) is not sent to: this starts a new one.
+      const r = await api.assistant.send(missing ? null : conversationId, text);
       if (token !== run.current) return;
       setMessages((list) => list.map((m) => (m.id === temp.id ? r.user : m)));
+      setMissing(false);
       if (r.conversationId !== conversationId) {
         ownNew.current = r.conversationId;
         setConversationId(r.conversationId);
