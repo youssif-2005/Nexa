@@ -242,3 +242,19 @@ __all__ = [
     "ContentItem",
     "GeneratedImageRow",
 ]
+
+
+class DataAnalysis(WorkspaceScoped, Base):
+    """Data Analyst result for one uploaded file (Phase 3c). Numbers are computed in code (`result`);
+    `facts` is exactly what the model may see (computed stats, no rows)."""
+
+    __tablename__ = "data_analyses"
+    __table_args__ = (UniqueConstraint("file_id"),)
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    file_id: Mapped[str] = mapped_column(String(32), ForeignKey("files.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(12))  # sales | table | document
+    result: Mapped[dict] = mapped_column(JSON)
+    facts: Mapped[dict] = mapped_column(JSON)
+    summary_text: Mapped[str | None] = mapped_column(Text)
+    model: Mapped[str | None] = mapped_column(String(80))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)

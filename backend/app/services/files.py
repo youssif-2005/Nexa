@@ -109,8 +109,8 @@ async def save_upload(db: Session, upload: UploadFile, *, workspace_id: str, use
         kind=kind,
         size_bytes=len(data),
         sha256=hashlib.sha256(data).hexdigest(),
-        # Data files are analyzed in Phase 3; until then they are simply stored.
-        status="ready",
+        # Data files are analyzed by the Data Analyst (the analyst page starts files left "analyzing").
+        status="analyzing" if purpose == "data" else "ready",
         uploaded_by=user_id,
     )
     db.add(row)

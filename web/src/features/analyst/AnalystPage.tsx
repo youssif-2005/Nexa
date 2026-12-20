@@ -102,10 +102,11 @@ function Attachment({ kind, analysis }: { kind: string; analysis: FileAnalysis }
   if (!analysis.byProduct) return null;
   if (kind === 'products')
     return <HBarChart height={170} data={analysis.byProduct.map((p) => ({ label: p.product, value: p.revenue }))} format="currency" seriesName={t('analyst.charts.revenue')} />;
-  if (kind === 'months')
+  if (kind === 'months' && analysis.byMonth?.length)
     return <TrendChart height={170} data={analysis.byMonth!.map((p) => ({ label: monthName(p.month, lang), value: p.revenue }))} format="currency" seriesName={t('analyst.charts.revenue')} />;
-  if (kind === 'weekdays')
+  if (kind === 'weekdays' && analysis.byWeekday?.length)
     return <ColumnChart height={170} data={analysis.byWeekday!.map((d) => ({ label: weekdayName(d.day, lang, 'short'), value: d.orders }))} format="count" seriesName={t('analyst.charts.orders')} />;
+  if (kind !== 'table') return null;
   const sorted = [...analysis.byProduct].sort((a, b) => a.revenue - b.revenue);
   return (
     <DataTable
@@ -157,26 +158,42 @@ export function AnalystPage() {
     queryClient.setQueryData<UploadedFile[]>(FILES_KEY, (old) => (old ?? []).map((f) => (f.id === id ? { ...f, ...patch } : f)));
   const refreshDashboard = () => void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
 
-  const run = async (file: UploadedFile, sizeBytes?: number) => {
-    await api.analyst.process(
-      file.id,
-      (status) => {
-        patchFile(file.id, { status, failReason: status === 'failed' ? 'empty' : undefined });
+  const running = useRef(new Set<string>());
+  const run = async (file: UploadedFile) => {
+    running.current.add(file.id);
+    try {
+      await api.analyst.process(file.id, (status, failReason) => {
+        patchFile(file.id, { status, failReason: status === 'failed' ? failReason ?? 'corrupted' : undefined });
         if (status === 'ready') {
+          void queryClient.invalidateQueries({ queryKey: ['analysis', file.id] });
           toast({ tone: 'success', title: t('analyst.library.uploaded'), description: file.name });
           refreshDashboard();
         }
-      },
-      sizeBytes,
-    );
+      });
+    } catch {
+      patchFile(file.id, { status: 'failed', failReason: 'timeout' });
+    } finally {
+      running.current.delete(file.id);
+    }
   };
+  // A file left "analyzing" (the page was closed mid-way) is analyzed again when the page opens.
+  useEffect(() => {
+    list.filter((f) => f.status === 'analyzing' && !running.current.has(f.id)).forEach((f) => void run(f));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [files.data]);
 
   const onFiles = (picked: File[]) => {
     picked.forEach(async (f, i) => {
-      const item = await api.analyst.add(f);
+      let item: UploadedFile;
+      try {
+        item = await api.analyst.add(f);
+      } catch {
+        toast({ tone: 'error', title: t('upload.failed'), description: f.name });
+        return;
+      }
       queryClient.setQueryData<UploadedFile[]>(FILES_KEY, (old) => [item, ...(old ?? [])]);
       if (i === 0) select(item.id);
-      void run(item, f.size);
+      if (item.status !== 'failed') void run(item);
     });
   };
 
@@ -192,12 +209,13 @@ export function AnalystPage() {
     const item = await api.analyst.addSample();
     queryClient.setQueryData<UploadedFile[]>(FILES_KEY, (old) => [item, ...(old ?? [])]);
     select(item.id);
-    refreshDashboard();
+    void run(item);
   };
 
   /** Writes the answer word by word (mock streaming). */
   const stream = (fileId: string, answer: AnalystAnswer) => {
-    const text = t(`analyst.answers.${answer.intent}`, answerParams(answer.intent, answer.params));
+    // C3: the server's sentence when the model wrote one; otherwise the template from intent + params.
+    const text = answer.text?.trim() || t(`analyst.answers.${answer.intent}`, answerParams(answer.intent, answer.params));
     const id = newId();
     const words = text.split(' ');
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -224,6 +242,8 @@ export function AnalystPage() {
     setTyping(true);
     try {
       stream(fileId, await api.analyst.ask(fileId, question));
+    } catch {
+      toast({ tone: 'error', title: t('analyst.chat.failed') });
     } finally {
       setTyping(false);
     }
@@ -255,7 +275,9 @@ export function AnalystPage() {
   const suggestions =
     analysis.data?.kind === 'document'
       ? [t('analyst.chat.suggestions.docSummary'), t('analyst.chat.suggestions.docRequests')]
-      : ['topProduct', 'bestDay', 'growth', 'lowProduct'].map((k) => t(`analyst.chat.suggestions.${k}`));
+      : analysis.data?.kind === 'table'
+        ? (analysis.data.table?.columns ?? []).slice(0, 3).map((c) => t('analyst.chat.suggestions.column', { column: c.name }))
+        : ['topProduct', 'bestDay', 'growth', 'lowProduct'].map((k) => t(`analyst.chat.suggestions.${k}`));
 
   // ---------- Areas ----------
 
@@ -288,7 +310,7 @@ export function AnalystPage() {
         list.length > 0 && (
           <ul className="flex flex-col gap-2">
             {list.map((f) => (
-              <FileRow key={f.id} file={f} selected={f.id === selectedId} onSelect={() => select(f.id)} onRetry={() => void run(f, f.sizeBytes)} onRemove={() => void remove(f)} />
+              <FileRow key={f.id} file={f} selected={f.id === selectedId} onSelect={() => select(f.id)} onRetry={() => void run(f)} onRemove={() => void remove(f)} />
             ))}
           </ul>
         )
@@ -332,7 +354,7 @@ export function AnalystPage() {
             title={t('analyst.notReady.failedTitle')}
             description={t('analyst.notReady.failedBody', { reason: t(`analyst.failReason.${selected.failReason ?? 'corrupted'}`) })}
             action={
-              <Button variant="secondary" onClick={() => void run(selected, selected.sizeBytes)}>
+              <Button variant="secondary" onClick={() => void run(selected)}>
                 <RefreshCw className="size-4" aria-hidden />
                 {t('analyst.library.retry')}
               </Button>

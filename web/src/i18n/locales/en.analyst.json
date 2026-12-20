@@ -21,7 +21,14 @@
     },
     "failReason": {
       "corrupted": "The file is damaged or can't be opened.",
-      "empty": "The file is empty."
+      "empty": "The file is empty, or has headers with no data.",
+      "macros": "The file contains macros (VBA). For your safety we don't open files with macros. Save it as a regular .xlsx and upload it again.",
+      "too_big": "The file is too large (10 MB max, and no more than 80 MB once unpacked).",
+      "too_many_rows": "The file has more than 50,000 rows. Split it into smaller files (for example one per month).",
+      "too_many_columns": "The file has too many columns (more than 60). Keep only the important ones.",
+      "too_many_sheets": "The file has too many sheets (more than 20). Keep only the important ones.",
+      "timeout": "Reading the file took too long. Try a smaller file.",
+      "unsupported": "This file type isn't supported. Upload Excel, CSV or Word."
     },
     "stages": ["Uploading the file...", "Reading columns and rows...", "Calculating the numbers...", "Looking for key findings..."],
     "empty": {
@@ -40,7 +47,10 @@
     },
     "summary": {
       "title": "Summary",
-      "sales": "In {{month}}, revenue reached {{revenue}} from {{orders}} orders. {{product}} sold the most, and revenue grew {{growth}} over the previous month.",
+      "sales": "In {{month}}, revenue reached {{revenue}} from {{orders}} orders. {{product}} sold the most, and the change from the previous month is {{growth}}.",
+      "salesBasic": "Revenue in the file is {{revenue}} from {{orders}} orders, and {{product}} sold the most.",
+      "documentBasic": "The file has {{responses}} paragraphs over about {{pages}} pages.",
+      "skipped": "{{n}} incomplete or total rows skipped",
       "document": "The file has {{responses}} customer responses over {{pages}} pages. What they praise most: {{topic}}. The most common request: {{request}}.",
       "rows": "{{n}} rows read"
     },
@@ -55,7 +65,7 @@
     },
     "charts": {
       "products": { "title": "Revenue by product", "summary": "{{product}} alone brought in {{share}} of revenue." },
-      "months": { "title": "Revenue over the last 6 months", "summary": "Revenue grows every month, with the highest in {{month}}." },
+      "months": { "title": "Revenue over the last 6 months", "summary": "The highest revenue month was {{month}}." },
       "weekdays": { "title": "Orders by day", "summary": "{{day}} has the most orders." },
       "explain": "Explain this chart",
       "explainPrompt": "Explain the chart: {{title}}",
@@ -69,10 +79,27 @@
       "month": "Month",
       "day": "Day"
     },
+    "findings": { "title": "Findings from the file" },
+    "table": {
+      "title": "Columns",
+      "note": "This file is not a sales sheet, so we computed general stats for each column.",
+      "summary": "The file has {{rows}} rows and {{columns}} columns.",
+      "rows": "Rows",
+      "columns": "Columns",
+      "totalOf": "Total of {{column}}",
+      "column": "Column",
+      "type": "Type",
+      "filled": "Filled",
+      "details": "Details",
+      "numberStats": "Total {{sum}}, average {{mean}}, from {{min}} to {{max}}",
+      "dateRange": "From {{from}} to {{to}}",
+      "types": { "number": "Numbers", "date": "Dates", "text": "Text" }
+    },
     "insights": {
       "title": "Key findings",
       "top_product": "{{product}} is your star: {{share}} of revenue.",
       "growth": "Revenue grew {{growth}} over last month.",
+      "decline": "Revenue dropped {{growth}} from last month. Try an offer or more posts this week.",
       "best_day": "{{day}} is your busiest day. Post your offers the day before.",
       "low_product": "{{product}} sells the least ({{share}} of revenue). Try an offer or review its price.",
       "doc_praise": "Customers praise {{topic}}.",
@@ -92,14 +119,17 @@
         "growth": "Did sales go up or down this month?",
         "lowProduct": "Which product sells the least?",
         "docSummary": "What did customers say most?",
-        "docRequests": "What are customers asking for?"
-      }
+        "docRequests": "What are customers asking for?",
+        "column": "Tell me about the {{column}} column"
+      },
+      "failed": "We couldn't answer right now. Try again in a bit."
     },
     "answers": {
       "top_product": "{{product}} sells the most: {{units}} units for {{revenue}}, which is {{share}} of all revenue.",
       "best_day": "{{day}} has the most orders ({{orders}}). It is the best time for your offers and posts.",
       "growth": "Revenue grew {{growth}} over last month and reached {{revenue}}. Here is the trend over 6 months:",
       "low_product": "{{product}} sells the least ({{share}} of revenue). Here is how all products rank:",
+      "decline": "Revenue dropped {{growth}} from last month to {{revenue}}. Here is the recent trend:",
       "document": "From {{responses}} responses: customers love {{topic}}, and many ask for {{request}}.",
       "unknown": "I'm not sure I understood. Try asking about products, days, or monthly sales."
     }

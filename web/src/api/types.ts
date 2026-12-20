@@ -137,6 +137,9 @@ export interface SalesRecord {
   month: string;
 }
 
+/** Why the Data Analyst refused a file (each has an owner-friendly message in analyst.failReason). */
+export type DataFailReason = 'corrupted' | 'empty' | 'macros' | 'too_big' | 'too_many_rows' | 'too_many_columns' | 'too_many_sheets' | 'timeout' | 'unsupported';
+
 export interface UploadedFile {
   id: string;
   name: string;
@@ -145,7 +148,7 @@ export interface UploadedFile {
   status: 'uploading' | 'analyzing' | 'ready' | 'failed';
   uploadedAt: string;
   /** Why a file failed, shown with a Retry button. */
-  failReason?: 'corrupted' | 'empty';
+  failReason?: DataFailReason | null;
   /** Where the backend serves the file (files uploaded to the real API). */
   url?: string;
 }
@@ -224,7 +227,7 @@ export interface WeekdayPoint {
   orders: number;
 }
 
-export type InsightKind = 'top_product' | 'growth' | 'best_day' | 'low_product' | 'doc_praise' | 'doc_request';
+export type InsightKind = 'top_product' | 'growth' | 'decline' | 'best_day' | 'low_product' | 'doc_praise' | 'doc_request';
 
 /** One highlighted finding. Text is translated from kind + params. */
 export interface AnalysisInsight {
@@ -233,13 +236,35 @@ export interface AnalysisInsight {
   params: Record<string, string | number>;
 }
 
-/** What the (mock) AI analyst returns for a file. */
+/** Generic stats for one column of a non-sales sheet ('table' kind). */
+export interface TableColumnStats {
+  name: string;
+  type: 'number' | 'date' | 'text';
+  filled: number;
+  missing: number;
+  sum?: number;
+  mean?: number | null;
+  min?: number | null;
+  max?: number | null;
+  from?: string;
+  to?: string;
+  distinct?: number;
+  top?: { value: string; count: number }[];
+}
+
+/** What the analyst returns for a file (numbers computed on the server, in code). */
 export interface FileAnalysis {
   fileId: string;
-  /** Sales sheets get numbers and charts; Word documents get a text summary and findings. */
-  kind: 'sales' | 'document';
+  /** Sales sheets get numbers and charts; other sheets get column stats; Word documents get a summary and findings. */
+  kind: 'sales' | 'table' | 'document';
   rows: number;
-  period?: { from: string; to: string };
+  /** Rows we could not use (totals rows, rows with no product or amount). */
+  skippedRows?: number;
+  /** The model's summary sentence; missing when the model was unavailable (the screen uses its template). */
+  summaryText?: string | null;
+  table?: { columns: TableColumnStats[] };
+  findings?: string[];
+  period?: { from: string; to: string } | null;
   metrics?: { revenue: number; orders: number; avgOrder: number; topProduct: string; growth: number };
   byProduct?: SalesRecord[];
   byMonth?: MonthlyPoint[];
@@ -248,10 +273,12 @@ export interface FileAnalysis {
   insights: AnalysisInsight[];
 }
 
-export type AnswerIntent = 'top_product' | 'best_day' | 'growth' | 'low_product' | 'document' | 'unknown';
+export type AnswerIntent = 'top_product' | 'best_day' | 'growth' | 'decline' | 'low_product' | 'document' | 'unknown';
 
-/** A (mock) answer from "chat with your data": the screen writes the sentence from intent + params. */
+/** An answer from "chat with your data", computed on the server. `text` is the model's sentence (C3);
+ * without it the screen writes the sentence from intent + params. */
 export interface AnalystAnswer {
+  text?: string;
   intent: AnswerIntent;
   params: Record<string, string | number>;
   attachment?: 'products' | 'weekdays' | 'months' | 'table';

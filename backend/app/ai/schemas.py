@@ -101,6 +101,37 @@ class ImageHeadlineOut(Strict):
     headline: str = Field(description="2 to 6 words to print on the image")
 
 
+# ---------- Data Analyst (Phase 3c) ----------
+
+ColumnRole = Literal["order_id", "date", "quantity", "price", "revenue", "product", "customer", "category"]
+
+
+class ColumnRoleOut(Strict):
+    role: ColumnRole
+    column_index: int = Field(ge=0, description="index of the column in the list you were given")
+
+
+class ColumnMapOut(Strict):
+    columns: list[ColumnRoleOut] = Field(max_length=8, description="only columns you are confident about")
+
+
+class DataSummaryOut(Strict):
+    summary: str = Field(
+        max_length=600, description="2 to 3 short sentences for the owner, using only the given numbers"
+    )
+
+
+class DocFindingsOut(Strict):
+    summary: str = Field(max_length=600, description="2 to 3 short sentences about what the document says")
+    praise: str = Field(default="", max_length=80, description="what readers praise most, a few words, or empty")
+    request: str = Field(default="", max_length=80, description="the most repeated request, a few words, or empty")
+    findings: list[str] = Field(default_factory=list, max_length=4, description="short useful findings")
+
+
+class DataAnswerOut(Strict):
+    text: str = Field(max_length=500, description="the answer in 1 to 2 short sentences")
+
+
 SCHEMAS: dict[str, type[BaseModel]] = {
     "smoke": SmokeOut,
     "brand_kit_build": BrandBuildOut,
@@ -112,4 +143,8 @@ SCHEMAS: dict[str, type[BaseModel]] = {
     "hashtag_suggest": HashtagSuggestOut,
     "content_ideas": IdeasOut,
     "image_headline": ImageHeadlineOut,
+    "data_column_map": ColumnMapOut,
+    "data_summary": DataSummaryOut,
+    "data_question": DataAnswerOut,
+    "doc_findings": DocFindingsOut,
 }

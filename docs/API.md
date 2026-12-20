@@ -114,14 +114,18 @@ Password rules match `web/src/lib/password.ts` (min 8, strength check).
 
 Validation: allowed types by **magic bytes** (`png`, `jpg`, `webp`, sanitized `svg`, `xlsx`, `csv`, `docx`), size limits from config, file name never used as a path.
 
-## Data Analyst (Phase 3)
+## Data Analyst (Phase 3c, built)
 
 | Method | Path | Body | Returns |
 | --- | --- | --- | --- |
-| GET | `/files/{id}/analysis` | | `FileAnalysis` (+ `kind: 'table'`, `summary?: string`) |
-| POST | `/files/{id}/ask` | `{question}` | `AnalystAnswer` + `text` |
-| GET | `/files/{id}/questions` | | earlier Q&A |
-| GET | `/files/{id}/export?format=xlsx` | | report file (PDF later) |
+| GET | `/analyst/files` | | `UploadedFile[]` (data files; `failReason` says why a file failed) |
+| POST | `/analyst/files` | multipart `file` | `UploadedFile` with status `analyzing`; refused files: `data_file` error with `details.reason` |
+| POST | `/analyst/sample` | | the bundled sample sales sheet as a new file |
+| POST | `/analyst/files/{id}/analyze` | | `UploadedFile` (`ready`, or `failed` + `failReason`); 10/min |
+| GET | `/analyst/files/{id}/analysis` | | `FileAnalysis` (`kind: sales / table / document`, `summaryText`, `table`, `findings`, `skippedRows`) |
+| POST | `/analyst/files/{id}/ask` | `{question}` | `AnalystAnswer` (`intent`, `params`, `attachment`, `text`); 20/min, 0 credits |
+
+Fail reasons: `corrupted, empty, macros, too_big, too_many_rows, too_many_columns, too_many_sheets, timeout, unsupported`. Not built yet: saved Q&A history and report export (the export button stays a demo toast).
 
 ## Content Studio (Phase 3)
 

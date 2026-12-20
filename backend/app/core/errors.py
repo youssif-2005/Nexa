@@ -31,6 +31,11 @@ MESSAGES: dict[str, dict[str, str]] = {
     "plan_required": {"ar": "الميزة دي مش في خطتك الحالية.", "en": "This feature is not in your plan."},
     "file_too_large": {"ar": "الملف أكبر من المسموح.", "en": "The file is too large."},
     "file_type": {"ar": "نوع الملف ده مش مدعوم.", "en": "This file type is not supported."},
+    "data_file": {
+        "ar": "مقدرناش نقرا الملف ده. اتأكد إنه Excel أو CSV أو Word سليم ومن غير ماكرو.",
+        "en": "We could not read this file. Make sure it is a valid Excel, CSV or Word file without macros.",
+    },
+    "not_ready": {"ar": "الملف لسه بيتحلل.", "en": "The file is still being analyzed."},
     "rate_limited": {
         "ar": "محاولات كتير، استنى دقيقة وجرّب تاني.",
         "en": "Too many attempts, wait a minute and try again.",

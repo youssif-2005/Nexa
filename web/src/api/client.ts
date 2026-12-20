@@ -8,7 +8,7 @@ import * as chatbotMock from './mock/chatbot';
 import { formatCurrency, formatDate, formatPercent, formatTime } from '@/lib/format';
 import i18n from '@/i18n';
 import { ApiError, atLeast, dataUrlToFile, http } from './http';
-import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, Occasion, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, AnswerIntent, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, AssistantCard, Conversation, ConversationSummary, TelegramConnection, ChatbotSettings, InboxConversation, InboxChannel, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
+import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, Occasion, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, AssistantCard, Conversation, ConversationSummary, TelegramConnection, ChatbotSettings, InboxConversation, InboxChannel, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
 import { analysisCost, campaignCost, maxCompetitors } from './types';
 
 /**
@@ -137,18 +137,7 @@ const files = () => {
   }
   return filesMem;
 };
-const setFile = (id: string, patch: Partial<UploadedFile>) => {
-  filesMem = files().map((f) => (f.id === id ? { ...f, ...patch } : f));
-};
 
-/** Mock intent detection for "chat with your data" (Arabic and English keywords). */
-const intentRules: [AnswerIntent, RegExp][] = [
-  ['low_product', /أقل|اقل|ضعيف|مش بيتباع|least|worst|lowest|weak/i],
-  ['best_day', /يوم|إمتى|امتى|وقت|أيام|when|day|time|busiest/i],
-  ['growth', /شهور|شهر|نمو|زيادة|زاد|اتغير|month|growth|grow|trend|compare/i],
-  ['top_product', /منتج|بيتباع|أكتر|اكتر|مبيع|product|sell|best|top|most/i],
-];
-const detectIntent = (q: string): AnswerIntent => intentRules.find(([, re]) => re.test(q))?.[0] ?? 'unknown';
 
 function salesAnalysis(fileId: string): FileAnalysis {
   const byProduct = [...mock.demoSales].sort((a, b) => b.revenue - a.revenue);
@@ -177,19 +166,6 @@ function salesAnalysis(fileId: string): FileAnalysis {
   };
 }
 
-function documentAnalysis(fileId: string): FileAnalysis {
-  const d = mock.demoDocument;
-  return {
-    fileId,
-    kind: 'document',
-    rows: d.responses,
-    document: { pages: d.pages, responses: d.responses },
-    insights: [
-      { kind: 'doc_praise', tone: 'positive', params: { topic: d.praise } },
-      { kind: 'doc_request', tone: 'attention', params: { request: d.request } },
-    ],
-  };
-}
 
 /** In-memory post queue for this page load (approve / reject / edit change it). */
 let postsMem: ScheduledPost[] | null = null;
@@ -835,66 +811,38 @@ export const api = {
     /** Suggested palettes for a business type (manual color picking starts from the first one). */
     palettes: (type: BusinessType) => http<BrandColors[]>('GET', `/config/palettes?type=${encodeURIComponent(type)}`),
   },
+  /** Real since Phase 3c: files are parsed and analyzed on the server; numbers are computed in code. */
   analyst: {
-    files: () => respond<UploadedFile[]>(files(), 300),
-    /** Adds the file as "uploading"; the screen then calls process() to finish it. */
-    add: (file: File) => {
-      const item: UploadedFile = { id: `f_${Date.now()}`, name: file.name, sizeBytes: file.size, kind: fileKind(file.name), status: 'uploading', uploadedAt: new Date().toISOString() };
-      filesMem = [item, ...files()];
-      return respond(item, 50);
-    },
-    /** Mock upload + analysis: uploading for ~1.2 s, analyzing for ~3 s, then ready (empty files fail). */
-    process: async (id: string, onStatus: (status: UploadedFile['status']) => void, sizeBytes?: number) => {
-      setFile(id, { status: 'uploading', failReason: undefined });
-      onStatus('uploading');
-      await respond(null, 1200);
-      if (sizeBytes === 0) {
-        setFile(id, { status: 'failed', failReason: 'empty' });
-        onStatus('failed');
-        return;
+    files: () => http<UploadedFile[]>('GET', '/analyst/files'),
+    /**
+     * Uploads the file (status "analyzing"); the screen then calls process() to analyze it.
+     * A file the server refuses (corrupted, empty, macros, too big) comes back as a local "failed" item
+     * with the reason, so the screen can explain it; it is not stored.
+     */
+    add: async (file: File): Promise<UploadedFile> => {
+      const form = new FormData();
+      form.append('file', file);
+      try {
+        return await http<UploadedFile>('POST', '/analyst/files', { form });
+      } catch (e) {
+        if (!(e instanceof ApiError) || !['data_file', 'file_type', 'file_too_large'].includes(e.code)) throw e;
+        const reason = (e.details.reason as UploadedFile['failReason']) ?? (e.code === 'file_too_large' ? 'too_big' : 'corrupted');
+        return { id: `local_${Date.now()}_${file.name}`, name: file.name, sizeBytes: file.size, kind: fileKind(file.name), status: 'failed', failReason: reason, uploadedAt: new Date().toISOString() };
       }
-      setFile(id, { status: 'analyzing' });
+    },
+    /** Runs the analysis on the server; the result says ready or failed (with the reason). */
+    process: async (id: string, onStatus: (status: UploadedFile['status'], failReason?: UploadedFile['failReason']) => void) => {
+      if (id.startsWith('local_')) return onStatus('failed', 'corrupted');
       onStatus('analyzing');
-      await respond(null, 3000);
-      setFile(id, { status: 'ready' });
-      onStatus('ready');
+      const [f] = await Promise.all([http<UploadedFile>('POST', `/analyst/files/${id}/analyze`), atLeast(1500, Promise.resolve())]);
+      onStatus(f.status, f.failReason);
     },
-    remove: (id: string) => {
-      filesMem = files().filter((f) => f.id !== id);
-      return respond({ ok: true as const }, 200);
-    },
-    /** Sample sheet for a new account that wants to try the analyst first. */
-    addSample: () => {
-      const item: UploadedFile = { ...mock.demoFiles[0], id: `f_sample_${Date.now()}`, uploadedAt: new Date().toISOString() };
-      filesMem = [item, ...files()];
-      return respond(item, 300);
-    },
-    analysis: (fileId: string) => {
-      const file = files().find((f) => f.id === fileId);
-      if (!file || file.status !== 'ready') return fail(new ApiError('unknown'), 400);
-      return respond<FileAnalysis>(file.kind === 'docx' ? documentAnalysis(fileId) : salesAnalysis(fileId), 700);
-    },
-    ask: (fileId: string, question: string): Promise<AnalystAnswer> => {
-      const file = files().find((f) => f.id === fileId);
-      if (file?.kind === 'docx') {
-        const d = mock.demoDocument;
-        return respond({ intent: 'document', params: { responses: d.responses, topic: d.praise, request: d.request } }, 900);
-      }
-      const a = salesAnalysis(fileId);
-      const intent = detectIntent(question);
-      const top = a.byProduct![0];
-      const low = a.byProduct![a.byProduct!.length - 1];
-      const best = [...a.byWeekday!].sort((x, y) => y.orders - x.orders)[0];
-      const answers: Record<AnswerIntent, AnalystAnswer> = {
-        top_product: { intent, params: { product: top.product, units: top.units, revenue: top.revenue, share: top.revenue / a.metrics!.revenue }, attachment: 'products' },
-        best_day: { intent, params: { day: best.day, orders: best.orders }, attachment: 'weekdays' },
-        growth: { intent, params: { growth: a.metrics!.growth, revenue: a.metrics!.revenue }, attachment: 'months' },
-        low_product: { intent, params: { product: low.product, share: low.revenue / a.metrics!.revenue }, attachment: 'table' },
-        document: { intent: 'unknown', params: {} },
-        unknown: { intent: 'unknown', params: {} },
-      };
-      return respond(answers[intent], 900);
-    },
+    remove: (id: string) => (id.startsWith('local_') ? Promise.resolve({ ok: true as const }) : http<{ ok: true }>('DELETE', `/files/${id}`)),
+    /** Sample sheet (fictional cafe sales) for a new account that wants to try the analyst first. */
+    addSample: () => http<UploadedFile>('POST', '/analyst/sample'),
+    analysis: (fileId: string) => http<FileAnalysis>('GET', `/analyst/files/${fileId}/analysis`),
+    /** The answer is computed on the server; `text` is the model's sentence (missing when the model is down). */
+    ask: (fileId: string, question: string) => http<AnalystAnswer>('POST', `/analyst/files/${fileId}/ask`, { body: { question } }),
   },
   competitors: {
     list: () => respond<Competitor[]>(competitorList(), 300),

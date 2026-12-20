@@ -104,7 +104,43 @@ def _headline(inputs):
     return {"headline": " ".join(words) or "جديد عندنا"}
 
 
+# ---------- Data Analyst: built from the computed facts only ----------
+
+
+def _column_map(inputs):
+    return {"columns": []}
+
+
+def _data_summary(inputs):
+    f = inputs.get("facts") or {}
+    if f.get("kind") == "sales":
+        top = (f.get("top_products") or [{}])[0].get("name", "")
+        return {
+            "summary": f"ملخص تجريبي: الإيراد {f.get('revenue_total')} جنيه من {f.get('orders')} طلب، "
+            f"والأكتر مبيعاً {top}."
+        }
+    return {"summary": f"ملخص تجريبي: الجدول فيه {f.get('rows', 0)} صف و{len(f.get('columns') or [])} عمود."}
+
+
+def _doc_findings(inputs):
+    f = inputs.get("facts") or {}
+    return {
+        "summary": f"ملخص تجريبي: الملف فيه {f.get('paragraphs', 0)} فقرة.",
+        "praise": "",
+        "request": "",
+        "findings": [],
+    }
+
+
+def _data_answer(inputs):
+    return {"text": "إجابة تجريبية محسوبة من بيانات الملف."}
+
+
 FAKE_CONTENT = {
+    "data_column_map": _column_map,
+    "data_summary": _data_summary,
+    "doc_findings": _doc_findings,
+    "data_question": _data_answer,
     "content_post": _posts,
     "content_ad": _ads,
     "content_reel": _reels,

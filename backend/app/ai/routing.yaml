@@ -11,9 +11,10 @@ tasks:
 
   # Phase 3 tools (prompts are added with each tool; Content Studio has its prompts since 3a).
   assistant:             {prompt: assistant, version: v1, models: [sonnet, haiku, gemini_dev], credits: 0}
-  data_summary:          {prompt: data_summary, version: v1, models: [sonnet, haiku, gemini_dev], credits: 0}
-  data_question:         {prompt: data_question, version: v1, models: [sonnet, haiku, gemini_dev], credits: 0}
-  data_column_map:       {prompt: data_column_map, version: v1, models: [haiku, sonnet], credits: 0, effort: low}
+  data_summary:          {prompt: data_summary, version: v1, models: [sonnet, haiku, gemini_dev], credits: 0, effort: low}
+  data_question:         {prompt: data_question, version: v1, models: [haiku, sonnet, gemini_dev], credits: 0, effort: low}
+  data_column_map:       {prompt: data_column_map, version: v1, models: [haiku, sonnet, gemini_dev], credits: 0, effort: low}
+  doc_findings:          {prompt: doc_findings, version: v1, models: [sonnet, haiku, gemini_dev], credits: 0, effort: low}
   content_post:          {prompt: content_post, version: v1, models: [sonnet, haiku, gemini_dev], credits: 1}
   content_ad:            {prompt: content_ad, version: v1, models: [sonnet, haiku, gemini_dev], credits: 1}
   content_reel:          {prompt: content_reel, version: v1, models: [sonnet, haiku, gemini_dev], credits: 2}

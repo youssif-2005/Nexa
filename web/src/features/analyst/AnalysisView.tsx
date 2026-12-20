@@ -3,7 +3,7 @@ import { AlertTriangle, BarChart3, CheckCircle2, FileText, MessageSquareText, Sp
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { formatCurrency, formatDate, formatNumber, formatPercent, type Lang } from '@/lib/format';
-import type { FileAnalysis, InsightKind, UploadedFile } from '@/api/types';
+import type { FileAnalysis, InsightKind, TableColumnStats, UploadedFile } from '@/api/types';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
@@ -116,15 +116,27 @@ export function AnalysisView({ file, analysis, onExplain }: { file: UploadedFile
     const iso = (v: string | number) => `\u2068${v}\u2069`;
     return (
       <div className="@container flex flex-col gap-6">
-        <SummaryCard rows={analysis.rows} text={t('analyst.summary.document', { responses: formatNumber(d.responses, lang), pages: formatNumber(d.pages, lang), topic: iso(praise), request: iso(request) })} />
+        <SummaryCard
+          rows={analysis.rows}
+          text={
+            analysis.summaryText ||
+            (praise && request
+              ? t('analyst.summary.document', { responses: formatNumber(d.responses, lang), pages: formatNumber(d.pages, lang), topic: iso(praise), request: iso(request) })
+              : t('analyst.summary.documentBasic', { responses: formatNumber(d.responses, lang), pages: formatNumber(d.pages, lang) }))
+          }
+          fileName={file.name}
+        />
         <div className="grid grid-cols-2 gap-3">
           <Metric label={t('analyst.metrics.responses')} value={formatNumber(d.responses, lang)} icon={<MessageSquareText className="size-5" />} />
           <Metric label={t('analyst.metrics.pages')} value={formatNumber(d.pages, lang)} icon={<FileText className="size-5" />} />
         </div>
-        <Insights analysis={analysis} />
+        {analysis.insights.length > 0 && <Insights analysis={analysis} />}
+        {!!analysis.findings?.length && <Findings items={analysis.findings} />}
       </div>
     );
   }
+
+  if (analysis.kind === 'table') return <TableView file={file} analysis={analysis} />;
 
   const m = analysis.metrics!;
   const products = analysis.byProduct!;
@@ -132,7 +144,8 @@ export function AnalysisView({ file, analysis, onExplain }: { file: UploadedFile
   const days = analysis.byWeekday!;
   const bestMonth = [...months].sort((a, b) => b.revenue - a.revenue)[0];
   const bestDay = [...days].sort((a, b) => b.orders - a.orders)[0];
-  const lastMonth = months[months.length - 1].month;
+  const lastMonth = months.length ? months[months.length - 1].month : undefined;
+  const growthText = `${m.growth >= 0 ? '+' : ''}${formatPercent(m.growth, lang)}`;
   const titles = {
     products: t('analyst.charts.products.title'),
     months: t('analyst.charts.months.title'),
@@ -143,13 +156,17 @@ export function AnalysisView({ file, analysis, onExplain }: { file: UploadedFile
     <div className="@container flex flex-col gap-6">
       <SummaryCard
         rows={analysis.rows}
-        text={t('analyst.summary.sales', {
-          month: monthName(lastMonth, lang, 'long'),
-          revenue: formatCurrency(m.revenue, lang),
-          orders: formatNumber(m.orders, lang),
-          product: `\u2068${m.topProduct}\u2069`,
-          growth: formatPercent(m.growth, lang),
-        })}
+        skipped={analysis.skippedRows}
+        text={
+          analysis.summaryText ||
+          t(lastMonth && months.length > 1 ? 'analyst.summary.sales' : 'analyst.summary.salesBasic', {
+            month: lastMonth ? monthName(lastMonth, lang, 'long') : '',
+            revenue: formatCurrency(m.revenue, lang),
+            orders: formatNumber(m.orders, lang),
+            product: `\u2068${m.topProduct}\u2069`,
+            growth: growthText,
+          })
+        }
         fileName={file.name}
       />
 
@@ -162,9 +179,7 @@ export function AnalysisView({ file, analysis, onExplain }: { file: UploadedFile
           value={m.topProduct}
           icon={<Sparkles className="size-5" />}
           hint={
-            <span className="text-success">
-              {t('analyst.metrics.growthVs', { growth: `${m.growth >= 0 ? '+' : ''}${formatPercent(m.growth, lang)}` })}
-            </span>
+            months.length > 1 ? <span className={m.growth >= 0 ? 'text-success' : 'text-warning'}>{t('analyst.metrics.growthVs', { growth: growthText })}</span> : undefined
           }
         />
       </div>
@@ -184,6 +199,7 @@ export function AnalysisView({ file, analysis, onExplain }: { file: UploadedFile
             />
           }
         />
+        {months.length > 1 && bestMonth && (
         <ChartCard
           id="chart-months"
           title={titles.months}
@@ -198,6 +214,8 @@ export function AnalysisView({ file, analysis, onExplain }: { file: UploadedFile
             />
           }
         />
+        )}
+        {days.length > 0 && bestDay && (
         <ChartCard
           id="chart-weekdays"
           title={titles.weekdays}
@@ -212,6 +230,7 @@ export function AnalysisView({ file, analysis, onExplain }: { file: UploadedFile
             />
           }
         />
+        )}
         <div className="@4xl:self-start">
           <Insights analysis={analysis} />
         </div>
@@ -220,7 +239,7 @@ export function AnalysisView({ file, analysis, onExplain }: { file: UploadedFile
   );
 }
 
-function SummaryCard({ text, rows, fileName }: { text: string; rows: number; fileName?: string }) {
+function SummaryCard({ text, rows, fileName, skipped }: { text: string; rows: number; fileName?: string; skipped?: number }) {
   const { t } = useTranslation();
   const lang = useLang();
   return (
@@ -236,6 +255,12 @@ function SummaryCard({ text, rows, fileName }: { text: string; rows: number; fil
       <p className="text-lg leading-relaxed text-foreground">{text}</p>
       <p className="mt-2 text-sm text-muted-foreground">
         {t('analyst.summary.rows', { n: formatNumber(rows, lang) })}
+        {!!skipped && (
+          <>
+            <span aria-hidden> · </span>
+            {t('analyst.summary.skipped', { n: formatNumber(skipped, lang) })}
+          </>
+        )}
         {fileName && (
           <>
             <span aria-hidden> · </span>
@@ -244,5 +269,59 @@ function SummaryCard({ text, rows, fileName }: { text: string; rows: number; fil
         )}
       </p>
     </section>
+  );
+}
+
+function Findings({ items }: { items: string[] }) {
+  const { t } = useTranslation();
+  return (
+    <section aria-labelledby="findings-title" className="rounded-lg border border-border bg-surface p-5 shadow-sm">
+      <h2 id="findings-title" className="mb-3 text-lg font-semibold text-foreground">
+        {t('analyst.findings.title')}
+      </h2>
+      <ul className="flex list-disc flex-col gap-2 ps-5 text-foreground">
+        {items.map((f, i) => (
+          <li key={i}>{f}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Any sheet that is not sales: generic stats per column, computed on the server. */
+function TableView({ file, analysis }: { file: UploadedFile; analysis: FileAnalysis }) {
+  const { t } = useTranslation();
+  const lang = useLang();
+  const columns = analysis.table?.columns ?? [];
+  const numbers = columns.filter((c) => c.type === 'number');
+  const describe = (c: TableColumnStats) => {
+    if (c.type === 'number') return t('analyst.table.numberStats', { sum: formatNumber(c.sum ?? 0, lang), mean: formatNumber(c.mean ?? 0, lang), min: formatNumber(c.min ?? 0, lang), max: formatNumber(c.max ?? 0, lang) });
+    if (c.type === 'date') return c.from && c.to ? t('analyst.table.dateRange', { from: formatDate(`${c.from}T00:00:00`, lang), to: formatDate(`${c.to}T00:00:00`, lang) }) : '';
+    return (c.top ?? []).map((v) => `\u2068${v.value}\u2069 (${formatNumber(v.count, lang)})`).join('، ');
+  };
+  return (
+    <div className="@container flex flex-col gap-6">
+      <SummaryCard
+        rows={analysis.rows}
+        text={analysis.summaryText || t('analyst.table.summary', { rows: formatNumber(analysis.rows, lang), columns: formatNumber(columns.length, lang) })}
+        fileName={file.name}
+      />
+      <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-3">
+        <Metric label={t('analyst.table.rows')} value={formatNumber(analysis.rows, lang)} icon={<Table2 className="size-5" />} />
+        <Metric label={t('analyst.table.columns')} value={formatNumber(columns.length, lang)} icon={<BarChart3 className="size-5" />} />
+        {numbers[0] && <Metric label={t('analyst.table.totalOf', { column: numbers[0].name })} value={formatNumber(numbers[0].sum ?? 0, lang)} icon={<TrendingUp className="size-5" />} />}
+      </div>
+      <section aria-labelledby="columns-title" className="rounded-lg border border-border bg-surface p-5 shadow-sm">
+        <h2 id="columns-title" className="text-lg font-semibold text-foreground">
+          {t('analyst.table.title')}
+        </h2>
+        <p className="mb-4 mt-1 text-sm text-muted-foreground">{t('analyst.table.note')}</p>
+        <DataTable
+          caption={t('analyst.table.title')}
+          columns={[t('analyst.table.column'), t('analyst.table.type'), t('analyst.table.filled'), t('analyst.table.details')]}
+          rows={columns.map((c) => [c.name, t(`analyst.table.types.${c.type}`), `${formatNumber(c.filled, lang)} / ${formatNumber(c.filled + c.missing, lang)}`, describe(c)])}
+        />
+      </section>
+    </div>
   );
 }

@@ -32,6 +32,15 @@ class Settings(BaseSettings):
     outbox_dir: Path = BACKEND_DIR / "outbox"
     max_image_mb: int = 5
     max_data_file_mb: int = 10
+    # Data Analyst safety caps (decision P3C-CAPS): anything above fails with a clear reason.
+    data_max_rows: int = 50_000
+    data_max_columns: int = 60
+    data_max_sheets: int = 20
+    data_max_uncompressed_mb: int = 80
+    data_max_zip_ratio: int = 200  # uncompressed / compressed, per entry over 1 MB
+    data_max_zip_entries: int = 5_000
+    data_parse_timeout_s: float = 15.0
+    doc_max_chars: int = 200_000
 
     # Plans (decision C10): switch off to let every plan use every feature.
     plan_limits_enforced: bool = True

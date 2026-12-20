@@ -27,12 +27,14 @@ export type ApiErrorCode =
   | 'spend_cap'
   | 'ai_unavailable'
   | 'ai_refused'
+  | 'data_file'
+  | 'not_ready'
   | 'unknown';
 
 const KNOWN = new Set<string>([
   'network', 'no_credits', 'not_connected', 'invalid_credentials', 'email_taken', 'invalid_token', 'duplicate', 'limit',
   'unauthenticated', 'forbidden', 'not_found', 'validation', 'wrong_password', 'plan_required', 'file_too_large',
-  'file_type', 'rate_limited', 'spend_cap', 'ai_unavailable', 'ai_refused',
+  'file_type', 'rate_limited', 'spend_cap', 'ai_unavailable', 'ai_refused', 'data_file', 'not_ready',
 ]);
 
 export class ApiError extends Error {
