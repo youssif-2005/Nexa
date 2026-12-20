@@ -160,7 +160,30 @@ def _competitor_analysis(inputs):
     }  # fmt: skip
 
 
+# ---------- Assistant: numbers only from the computed context ----------
+
+
+def _assistant(inputs):
+    ctx = inputs.get("context") or {}
+    q = str(inputs.get("question", ""))
+    sales = ctx.get("sales")
+    if any(w in q for w in ("مبيع", "بيتباع", "sales", "منتج", "إيراد", "ايراد")):
+        if not sales:
+            return {"text": "لسه مفيش بيانات مبيعات. ارفع شيت المبيعات في محلل البيانات وأقدر أجاوبك.",
+                    "card": {"kind": "tool", "tool": "analyst"}, "follow_ups": ["إزاي أرفع شيت المبيعات؟"],
+                    "missing_data": True}  # fmt: skip
+        top = (sales.get("top_products") or [{}])[0]
+        return {
+            "text": f"رد تجريبي: الأكتر مبيعاً {top.get('name')} بإيراد {top.get('revenue')} جنيه.",
+            "card": {"kind": "chart", "chart": "sales_by_product"},
+            "follow_ups": ["إيه أقل منتج بيتباع؟"],
+            "missing_data": False,
+        }
+    return {"text": "رد تجريبي من مساعد NEXA.", "card": {"kind": "none"}, "follow_ups": [], "missing_data": False}
+
+
 FAKE_CONTENT = {
+    "assistant": _assistant,
     "competitor_profile": _competitor_profile,
     "competitor_analysis": _competitor_analysis,
     "data_column_map": _column_map,

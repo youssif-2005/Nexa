@@ -10,7 +10,7 @@ tasks:
   brand_kit_extract:     {prompt: brand_kit_extract, version: v1, models: [sonnet, gemini_dev], credits: 0, effort: medium}
 
   # Phase 3 tools (prompts are added with each tool; Content Studio has its prompts since 3a).
-  assistant:             {prompt: assistant, version: v1, models: [sonnet, haiku, gemini_dev], credits: 0}
+  assistant:             {prompt: assistant, version: v1, models: [sonnet, haiku, gemini_dev], credits: 0, effort: low}
   data_summary:          {prompt: data_summary, version: v1, models: [sonnet, haiku, gemini_dev], credits: 0, effort: low}
   data_question:         {prompt: data_question, version: v1, models: [haiku, sonnet, gemini_dev], credits: 0, effort: low}
   data_column_map:       {prompt: data_column_map, version: v1, models: [haiku, sonnet, gemini_dev], credits: 0, effort: low}

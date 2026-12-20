@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { api } from '@/api/client';
+import { ApiError } from '@/api/http';
 import { queryKeys } from '@/api/hooks';
 import type { ChatMessage } from '@/api/types';
 import { toast } from '@/stores/toast';
@@ -20,7 +21,17 @@ export const useAssistantStore = create<{ conversationId: string | null; setConv
   ),
 );
 
-/** Messages of the open conversation, with sending, mock streaming and regenerate. */
+/** The toast title for a failed answer: says why when the server said so. */
+function failKey(e: unknown): string {
+  if (!(e instanceof ApiError)) return 'assistantPage.failed';
+  if (e.code === 'rate_limited') return 'assistantPage.errors.rateLimited';
+  if (e.code === 'spend_cap') return 'assistantPage.errors.spendCap';
+  if (e.code === 'limit') return 'assistantPage.errors.full';
+  if (e.code === 'validation') return 'assistantPage.errors.tooLong';
+  return 'assistantPage.failed';
+}
+
+/** Messages of the open conversation, with sending, word-by-word display and regenerate. */
 export function useAssistantChat() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -111,9 +122,9 @@ export function useAssistantChat() {
       setTyping(false);
       stream(r.reply);
       refreshList();
-    } catch {
+    } catch (e) {
       setMessages((list) => list.filter((m) => m.id !== temp.id));
-      toast({ tone: 'error', title: t('assistantPage.failed') });
+      toast({ tone: 'error', title: t(failKey(e)) });
     } finally {
       setTyping(false);
     }
@@ -133,13 +144,13 @@ export function useAssistantChat() {
       setTyping(false);
       stream(reply, index);
       refreshList();
-    } catch {
+    } catch (e) {
       setMessages((list) => {
         const next = [...list];
         next.splice(index, 0, previous);
         return next;
       });
-      toast({ tone: 'error', title: t('assistantPage.failed') });
+      toast({ tone: 'error', title: t(failKey(e)) });
     } finally {
       setTyping(false);
     }

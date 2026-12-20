@@ -287,3 +287,28 @@ class CompetitorAnalysisRow(WorkspaceScoped, Base):
     note: Mapped[str | None] = mapped_column(Text)
     model: Mapped[str | None] = mapped_column(String(80))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now, index=True)
+
+
+class AssistantConversation(WorkspaceScoped, Base):
+    """NEXA Assistant chat (Phase 3d-2)."""
+
+    __tablename__ = "assistant_conversations"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    user_id: Mapped[str | None] = mapped_column(String(32))
+    title: Mapped[str] = mapped_column(String(120))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now, index=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+class AssistantMessage(WorkspaceScoped, Base):
+    __tablename__ = "assistant_messages"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    conversation_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("assistant_conversations.id", ondelete="CASCADE"), index=True
+    )
+    role: Mapped[str] = mapped_column(String(10))  # user | assistant
+    text: Mapped[str] = mapped_column(Text)
+    card: Mapped[dict | None] = mapped_column(JSON)
+    follow_ups: Mapped[list | None] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)

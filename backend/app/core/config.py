@@ -44,6 +44,12 @@ class Settings(BaseSettings):
     # Competitors (decision P3D-PASTE): pasted text only, never fetched.
     competitor_paste_max_chars: int = 6_000
     max_competitors: int = 5
+    # Assistant (decision P3D-ASSIST-LIMITS)
+    assistant_message_max_chars: int = 1_000
+    assistant_history_messages: int = 10  # earlier messages sent to the model with each question
+    assistant_history_chars: int = 600  # each earlier message is cut to this length
+    assistant_max_messages: int = 200  # per conversation; then start a new chat
+    assistant_per_minute: int = 15
 
     # Plans (decision C10): switch off to let every plan use every feature.
     plan_limits_enforced: bool = True

@@ -201,6 +201,8 @@ export interface DataInsight {
   fileName: string;
   analyzedAt: string;
   records: SalesRecord[];
+  /** Revenue of the whole file (the records may be only the top products). */
+  revenueTotal?: number;
 }
 
 /** Everything the dashboard needs in one call. */
@@ -484,7 +486,7 @@ export type AssistantTool = 'analyst' | 'scheduler' | 'competitors' | 'occasions
 export type AssistantCard =
   | { kind: 'post'; caption: string; topic: string }
   | { kind: 'campaign'; occasionId: string; occasionName: string; date: string; sensitive: boolean; offer?: string; steps: { piece: 'announcement' | 'greeting'; at: string }[] }
-  | { kind: 'chart'; title: string; data: { label: string; value: number }[] }
+  | { kind: 'chart'; title: string; source?: 'sales_by_product' | 'sales_by_month' | 'sales_by_weekday'; data: { label: string; value: number }[] }
   | { kind: 'image'; prompt: string }
   | { kind: 'tool'; tool: AssistantTool };
 

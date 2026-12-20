@@ -425,7 +425,7 @@ export function InsightCard({ insight, className }: { insight: DataInsight | nul
     );
 
   const rows = [...insight.records].sort((a, b) => b.revenue - a.revenue);
-  const total = rows.reduce((s, r) => s + r.revenue, 0);
+  const total = insight.revenueTotal ?? rows.reduce((s, r) => s + r.revenue, 0);
   const top = rows[0];
 
   return (

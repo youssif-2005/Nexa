@@ -2,12 +2,10 @@ import * as mock from './mock/data';
 import * as contentMock from './mock/content';
 import * as imagesMock from './mock/images';
 import { campaignTexts } from './mock/occasions';
-import * as assistantMock from './mock/assistant';
 import * as chatbotMock from './mock/chatbot';
-import { formatCurrency, formatDate, formatPercent, formatTime } from '@/lib/format';
 import i18n from '@/i18n';
 import { ApiError, atLeast, dataUrlToFile, http } from './http';
-import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, Occasion, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, AssistantCard, Conversation, ConversationSummary, TelegramConnection, ChatbotSettings, InboxConversation, InboxChannel, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
+import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, Occasion, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, DataInsight, Conversation, ConversationSummary, TelegramConnection, ChatbotSettings, InboxConversation, InboxChannel, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
 import { campaignCost } from './types';
 
 /**
@@ -314,10 +312,6 @@ const occasionViews = (): OccasionView[] => {
 
 const writeDbField = (patch: Partial<MockDb>) => localStorage.setItem(DB_KEY, JSON.stringify({ ...readDb(), ...patch }));
 
-/** Last competitors data seen from the server, for tools that are still mocked (assistant, dashboard setup) until 3d-2. */
-let competitorsSeen: { list: Competitor[]; analysis: CompetitorAnalysis | null } = { list: [], analysis: null };
-const competitorList = () => competitorsSeen.list;
-const competitorAnalysis = () => competitorsSeen.analysis;
 
 /** "https://facebook.com/cafe.elrokn" or "elrokn.com" become a readable name; plain names stay as typed. */
 const nameFromInput = (input: string) => {
@@ -337,115 +331,13 @@ const nameFromInput = (input: string) => {
 
 /* ---------- NEXA Assistant ---------- */
 
+/** Chart cards name their source; the title is written here in the UI language. */
+const chartTitle = (m: ChatMessage): ChatMessage =>
+  m.card?.kind === 'chart' && m.card.source ? { ...m, card: { ...m.card, title: i18n.t(`assistantPage.cards.charts.${m.card.source}`) } } : m;
+
 const uiLang = (): 'ar' | 'en' => (i18n.language === 'en' ? 'en' : 'ar');
 const hasSales = () => files().some((f) => f.status === 'ready' && f.kind !== 'docx');
 
-interface Reply {
-  text: string;
-  card?: AssistantCard;
-  followUps: string[];
-}
-
-/** One answer: what the owner asked, read against the Brand Kit and their data. */
-function assistantReply(question: string, variant: number): Reply {
-  const lang = uiLang();
-  const db = readDb();
-  const brand = db.brand ?? mock.demoBrandKit;
-  const user = db.user ?? mock.demoUser;
-  const g = generateContext();
-  const day = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { weekday: 'long' }).format(new Date(2026, 10, 1 + mock.bestTime.day));
-  const [hh, mm] = mock.bestTime.time.split(':').map(Number);
-  const facts: assistantMock.AssistantFacts = {
-    owner: user.name.split(' ')[0],
-    brand: brand.brand_name,
-    bestTime: { day, time: formatTime(new Date(2026, 0, 1, hh, mm), lang) },
-    brandKit: { tone: assistantMock.toneName(brand.tone, lang), language: assistantMock.languageName(brand.language, lang) },
-  };
-  let key: assistantMock.ReplyKey = assistantMock.detectAssistantIntent(question);
-  let card: AssistantCard | undefined;
-
-  if (key === 'campaign') {
-    const views = occasionViews().filter((o) => o.enabled);
-    const wanted = assistantMock.occasionFromText(question);
-    const view = views.find((o) => o.id === wanted) ?? views.find((o) => o.relevant && o.status !== 'scheduled') ?? views[0];
-    if (!view) key = 'unknown';
-    else {
-      const c = buildCampaign(view, 'owner', variant);
-      const name = i18n.t(view.nameKey, { lng: lang });
-      facts.occasion = { name, date: formatDate(view.date, lang, { day: 'numeric', month: 'long' }), days: view.daysLeft, offer: c.includeOffer ? c.offer.title : undefined, sensitive: view.sensitive };
-      card = {
-        kind: 'campaign',
-        occasionId: view.id,
-        occasionName: name,
-        date: view.date,
-        sensitive: view.sensitive,
-        offer: facts.occasion.offer,
-        steps: [...(c.includeOffer ? [{ piece: 'announcement' as const, at: c.announcement.scheduledAt }] : []), { piece: 'greeting' as const, at: c.greeting.scheduledAt }],
-      };
-    }
-  } else if (key === 'sales') {
-    if (!hasSales()) {
-      key = 'noSales';
-      card = { kind: 'tool', tool: 'analyst' };
-    } else {
-      const a = salesAnalysis('assistant');
-      const products = a.byProduct!;
-      const total = a.metrics!.revenue;
-      const growth = a.metrics!.growth;
-      facts.sales = {
-        revenue: formatCurrency(total, lang),
-        top: products[0].product,
-        topShare: formatPercent(products[0].revenue / total, lang),
-        growth: formatPercent(Math.abs(growth), lang),
-        growthUp: growth >= 0,
-        low: products[products.length - 1].product,
-      };
-      card = { kind: 'chart', title: i18n.t('assistantPage.cards.salesTitle', { lng: lang }), data: products.map((p) => ({ label: p.product, value: p.revenue })) };
-    }
-  } else if (key === 'post' || key === 'image') {
-    const fallback = hasSales() ? salesAnalysis('assistant').byProduct![0].product : brand.brand_name;
-    facts.topic = assistantMock.topicFromText(question, fallback);
-    // "my best seller" / "my weakest product" become the real product from the sales data.
-    if (hasSales()) {
-      const ranked = salesAnalysis('assistant').byProduct!;
-      const offer = /عرض|offer|promo/i.test(question);
-      if (/الأضعف|الاضعف|أقل|weakest|lowest/i.test(question)) facts.topic = offer ? `${lang === 'ar' ? 'عرض على' : 'An offer on'} ${ranked[ranked.length - 1].product}` : ranked[ranked.length - 1].product;
-      else if (/الأكتر مبيع|الاكتر مبيع|best.?sell|top product/i.test(question)) facts.topic = ranked[0].product;
-    }
-    if (key === 'post') {
-      const v = contentMock.buildVariant({ kind: 'post', topic: facts.topic, platform: 'telegram', goal: (db.business ?? mock.demoBusiness).goal, tone: brand.tone, language: brand.language }, variant, g);
-      card = { kind: 'post', caption: v.text, topic: facts.topic };
-    } else card = { kind: 'image', prompt: facts.topic };
-  } else if (key === 'bestTime') {
-    card = { kind: 'tool', tool: 'scheduler' };
-  } else if (key === 'competitors') {
-    const list = competitorList();
-    const analysis = competitorAnalysis();
-    facts.competitors = { count: list.length, strength: analysis?.swot.strengths[0], weakness: analysis?.swot.weaknesses[0] };
-    card = { kind: 'tool', tool: 'competitors' };
-  } else if (key === 'brand') {
-    card = { kind: 'tool', tool: 'brand' };
-  }
-
-  return { text: assistantMock.replyText(key, facts, lang, variant), card, followUps: assistantMock.followUpsFor(key, lang) };
-}
-
-const assistantMessage = (r: Reply, at = new Date()): ChatMessage => ({ id: `a_${at.getTime()}_${Math.random().toString(36).slice(2, 6)}`, role: 'assistant', text: r.text, card: r.card, followUps: r.followUps, createdAt: at.toISOString() });
-
-const conversations = (): Conversation[] => {
-  const db = readDb();
-  if (db.assistant) return db.assistant;
-  if (db.isNewAccount) return [];
-  // The demo account has a few earlier chats.
-  return assistantMock.demoQuestions[uiLang()].map((q, i) => {
-    const at = new Date(Date.now() - q.daysAgo * DAY - 2 * 3600000);
-    const user: ChatMessage = { id: `u_demo_${i}`, role: 'user', text: q.text, createdAt: at.toISOString() };
-    const reply = assistantMessage(assistantReply(q.text, 0), new Date(at.getTime() + 8000));
-    return { id: `conv_demo_${i}`, title: assistantMock.titleFrom(q.text, uiLang()), updatedAt: reply.createdAt, messages: [user, reply] };
-  });
-};
-const saveConversations = (list: Conversation[]) => writeDbField({ assistant: list });
-const summary = ({ messages: _m, ...rest }: Conversation): ConversationSummary => rest;
 
 const fileKind = (name: string): UploadedFile['kind'] => (name.toLowerCase().endsWith('.csv') ? 'csv' : name.toLowerCase().endsWith('.docx') ? 'docx' : 'xlsx');
 
@@ -644,7 +536,12 @@ export const api = {
     },
   },
   dashboard: {
-    summary: (): Promise<DashboardSummary> => {
+    /**
+     * Real (server): the data insight, the "post your best seller" suggestion, and the data file and competitors
+     * setup steps. MOCK until Phase 4: post counts, approvals, messages, trends and the other suggestions.
+     */
+    summary: async (): Promise<DashboardSummary> => {
+      const real = await http<{ insight: DataInsight | null; topProduct: string | null; setup: { dataFile: boolean; competitors: boolean } }>('GET', '/dashboard/data');
       const db = readDb();
       const list = posts();
       const stats = {
@@ -652,42 +549,30 @@ export const api = {
         pendingApprovals: list.filter((p) => p.status === 'pending').length,
         newMessages: db.isNewAccount ? 0 : mock.demoDashboard.newMessages,
       };
+      const telegram = telegramConnected();
+      const top: Suggestion[] = real.topProduct ? [{ id: 's0', kind: 'post_top_product', params: { product: real.topProduct }, href: '/app/content' }] : [];
       if (!db.isNewAccount) {
-        const top = [...mock.demoSales].sort((a, b) => b.revenue - a.revenue)[0];
-        const suggestions: Suggestion[] = [
-          { id: 's1', kind: 'post_top_product', params: { product: top.product }, href: '/app/content' },
-          { id: 's2', kind: 'best_time', params: { day: 4, hour: 17 }, href: '/app/scheduler' },
-          { id: 's3', kind: 'occasion', params: { occasion: 'occasions.newYear' }, href: '/app/occasions' },
-        ];
-        return respond({
+        return {
           isNewAccount: false,
           stats,
           trends: mock.demoDashboard.trends,
-          insight: (() => {
-            const f = files().find((x) => x.status === 'ready' && x.kind !== 'docx');
-            return f ? { fileName: f.name, analyzedAt: f.uploadedAt, records: mock.demoSales } : null;
-          })(),
-          suggestions,
-          setup: mock.demoDashboard.setup,
-        });
+          insight: real.insight,
+          suggestions: [...top, { id: 's2', kind: 'best_time', params: { day: 4, hour: 17 }, href: '/app/scheduler' }, { id: 's3', kind: 'occasion', params: { occasion: 'occasions.newYear' }, href: '/app/occasions' }],
+          setup: { ...mock.demoDashboard.setup, ...real.setup },
+        };
       }
-      const file = files().find((f) => f.status === 'ready' && f.kind !== 'docx');
-      const telegram = telegramConnected();
-      const suggestions: Suggestion[] = [
-        telegram
-          ? { id: 's1', kind: 'first_post', params: {}, href: '/app/content' }
-          : { id: 's1', kind: 'connect_telegram', params: {}, href: '/app/integrations' },
-        { id: 's2', kind: 'occasion', params: { occasion: 'occasions.newYear' }, href: '/app/occasions' },
-      ];
-      return respond({
+      return {
         isNewAccount: true,
         stats,
         trends: {},
-        // Mock: an uploaded file is "analyzed" with the demo sales data.
-        insight: file ? { fileName: file.name, analyzedAt: file.uploadedAt, records: mock.demoSales } : null,
-        suggestions,
-        setup: { brandKit: !!db.brand, telegram, dataFile: !!file, firstPost: false, autopilot: false, competitors: competitorList().length > 0 },
-      });
+        insight: real.insight,
+        suggestions: [
+          ...top,
+          telegram ? { id: 's1', kind: 'first_post', params: {}, href: '/app/content' } : { id: 's1', kind: 'connect_telegram', params: {}, href: '/app/integrations' },
+          { id: 's2', kind: 'occasion', params: { occasion: 'occasions.newYear' }, href: '/app/occasions' },
+        ],
+        setup: { brandKit: !!db.brand, telegram, dataFile: real.setup.dataFile, firstPost: false, autopilot: false, competitors: real.setup.competitors },
+      };
     },
   },
   occasions: {
@@ -827,8 +712,8 @@ export const api = {
   },
   /** Real since Phase 3d-1: profiles are read only from pasted text (C7); links are stored, never fetched. */
   competitors: {
-    list: () => http<Competitor[]>('GET', '/competitors').then((list) => ((competitorsSeen = { ...competitorsSeen, list }), list)),
-    analysis: () => http<CompetitorAnalysis | null>('GET', '/competitors/analysis').then((analysis) => ((competitorsSeen = { ...competitorsSeen, analysis }), analysis)),
+    list: () => http<Competitor[]>('GET', '/competitors'),
+    analysis: () => http<CompetitorAnalysis | null>('GET', '/competitors/analysis'),
     /** Add by name or page link, with optional pasted text (posts, menu, prices, reviews). */
     add: (input: string, pastedText?: string) => {
       const { name, link } = nameFromInput(input);
@@ -842,51 +727,15 @@ export const api = {
     refresh: () => http<CompetitorAnalysis>('POST', '/competitors/analysis'),
   },
   assistant: {
-    conversations: () => respond<ConversationSummary[]>([...conversations()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map(summary), 250),
-    conversation: (id: string) => {
-      const c = conversations().find((x) => x.id === id);
-      return c ? respond<Conversation>(c, 250) : fail(new ApiError('unknown'), 250);
-    },
-    /** Sends a question; starts a conversation when there is none. Answers take a moment, like a model. */
-    send: (conversationId: string | null, text: string) => {
-      const list = conversations();
-      const now = new Date();
-      const user: ChatMessage = { id: `u_${now.getTime()}`, role: 'user', text, createdAt: now.toISOString() };
-      const reply = assistantMessage(assistantReply(text, 0), new Date(now.getTime() + 1));
-      const existing = conversationId ? list.find((c) => c.id === conversationId) : undefined;
-      const conv: Conversation = existing
-        ? { ...existing, updatedAt: reply.createdAt, messages: [...existing.messages, user, reply] }
-        : { id: `conv_${now.getTime()}`, title: assistantMock.titleFrom(text, uiLang()), updatedAt: reply.createdAt, messages: [user, reply] };
-      saveConversations([conv, ...list.filter((c) => c.id !== conv.id)]);
-      return respond({ conversationId: conv.id, user, reply }, 1100);
-    },
+    conversations: () => http<ConversationSummary[]>('GET', '/assistant/conversations'),
+    conversation: (id: string) => http<Conversation>('GET', `/assistant/conversations/${id}`).then((c) => ({ ...c, messages: c.messages.map(chartTitle) })),
+    /** Sends a question; starts a conversation when there is none. The server answers from the Brand Kit, business profile and computed stats. */
+    send: (conversationId: string | null, text: string) =>
+      http<{ conversationId: string; user: ChatMessage; reply: ChatMessage }>('POST', '/assistant/messages', { body: { conversationId, text } }).then((r) => ({ ...r, reply: chartTitle(r.reply) })),
     /** Another answer to the same question. */
-    regenerate: (conversationId: string, messageId: string) => {
-      const list = conversations();
-      const conv = list.find((c) => c.id === conversationId);
-      const index = conv?.messages.findIndex((m) => m.id === messageId) ?? -1;
-      const question = conv && [...conv.messages.slice(0, index)].reverse().find((m) => m.role === 'user');
-      if (!conv || index < 0 || !question) return fail(new ApiError('unknown'), 250);
-      // Try the next variants until the answer (or its card) actually differs from the one shown.
-      const old = conv.messages[index];
-      const same = (r: Reply) => r.text === old.text && JSON.stringify(r.card) === JSON.stringify(old.card);
-      let r = assistantReply(question.text, 1);
-      for (let v = 2; v < 8 && same(r); v++) r = assistantReply(question.text, v);
-      const reply = assistantMessage(r);
-      const messages = conv.messages.map((m, i) => (i === index ? reply : m));
-      saveConversations(list.map((c) => (c.id === conv.id ? { ...c, messages, updatedAt: reply.createdAt } : c)));
-      return respond(reply, 1100);
-    },
-    remove: (id: string) => {
-      const list = conversations();
-      const removed = list.find((c) => c.id === id);
-      saveConversations(list.filter((c) => c.id !== id));
-      return respond({ removed }, 200);
-    },
-    restore: (conv: Conversation) => {
-      saveConversations([conv, ...conversations().filter((c) => c.id !== conv.id)]);
-      return respond({ ok: true as const }, 200);
-    },
+    regenerate: (conversationId: string, messageId: string) => http<ChatMessage>('POST', `/assistant/conversations/${conversationId}/messages/${messageId}/regenerate`).then(chartTitle),
+    remove: (id: string) => http<Conversation>('DELETE', `/assistant/conversations/${id}`).then((removed) => ({ removed })),
+    restore: (conv: Conversation) => http<ConversationSummary>('POST', `/assistant/conversations/${conv.id}/restore`).then(() => ({ ok: true as const })),
   },
   telegram: {
     get: () => respond<TelegramConnection>(telegramConnection(), 200),

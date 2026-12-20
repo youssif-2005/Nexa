@@ -205,15 +205,18 @@ Fail reasons: `corrupted, empty, macros, too_big, too_many_rows, too_many_column
 
 Pasted text max 6,000 characters per competitor (`validation` with `fields.pastedText = too_long`), 5 competitors, reading pasted text is 0 credits and 10/min.
 
-## Assistant (Phase 3)
+## Assistant and dashboard data (Phase 3d-2, built)
 
 | Method | Path | Body | Returns |
 | --- | --- | --- | --- |
-| GET | `/assistant/conversations` | | `ConversationSummary[]` |
+| GET | `/assistant/conversations` | | `ConversationSummary[]` (latest 50) |
 | GET | `/assistant/conversations/{id}` | | `Conversation` |
-| POST | `/assistant/messages` | `{conversationId \| null, text}` | `{conversationId, user, reply}` (streaming via SSE `?stream=1` later; `ChatMessage.streaming` already exists) |
-| POST | `/assistant/messages/{id}/regenerate` | | `ChatMessage` |
-| DELETE | `/assistant/conversations/{id}` · POST `…/restore` | | `{removed}` / `ok` |
+| POST | `/assistant/messages` | `{conversationId \| null, text}` | `{conversationId, user, reply}`; reply `{text, card?, followUps}` |
+| POST | `/assistant/conversations/{id}/messages/{mid}/regenerate` | | `ChatMessage` |
+| DELETE | `/assistant/conversations/{id}` · POST `…/restore` | | the removed `Conversation` / summary |
+| GET | `/dashboard/data` | | `{insight: DataInsight \| null, topProduct, setup: {dataFile, competitors}}` |
+
+0 credits, but counts toward the USD caps (`spend_cap` 402). 15 questions/min per workspace (`rate_limited`). Text max 1,000 characters (`validation`), 200 messages per chat (`limit`, `reason: conversation_full`). Chart cards are `{kind: "chart", source: sales_by_product | sales_by_month | sales_by_weekday, data}`, filled by the server from the analysis.
 
 ## Integrations, chatbot, inbox (Phase 4)
 

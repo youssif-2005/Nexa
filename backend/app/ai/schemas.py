@@ -171,6 +171,28 @@ class CompetitorAnalysisOut(Strict):
     note: str = Field(default="", max_length=300, description="one sentence on what information is missing, if any")
 
 
+# ---------- NEXA Assistant (Phase 3d-2) ----------
+
+
+class AssistantCardOut(Strict):
+    """The card under the answer. Chart numbers are never written by the model: it only picks a source."""
+
+    kind: Literal["none", "chart", "post", "image", "tool"] = "none"
+    chart: Literal["sales_by_product", "sales_by_month", "sales_by_weekday"] | None = None
+    caption: str | None = Field(default=None, max_length=1200, description="for kind post: the full post text")
+    topic: str | None = Field(default=None, max_length=120, description="for kind post or image")
+    tool: Literal["analyst", "scheduler", "competitors", "occasions", "brand", "content", "images"] | None = None
+
+
+class AssistantReplyOut(Strict):
+    text: str = Field(max_length=1500, description="the answer, short and practical")
+    card: AssistantCardOut = Field(default_factory=AssistantCardOut)
+    follow_ups: list[str] = Field(
+        default_factory=list, max_length=3, description="short next questions the owner could ask"
+    )
+    missing_data: bool = Field(default=False, description="true when the context does not have what the question needs")
+
+
 SCHEMAS: dict[str, type[BaseModel]] = {
     "smoke": SmokeOut,
     "brand_kit_build": BrandBuildOut,
@@ -188,4 +210,5 @@ SCHEMAS: dict[str, type[BaseModel]] = {
     "doc_findings": DocFindingsOut,
     "competitor_profile": CompetitorProfileOut,
     "competitor_analysis": CompetitorAnalysisOut,
+    "assistant": AssistantReplyOut,
 }

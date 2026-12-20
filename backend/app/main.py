@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes import (
     account,
     analyst,
+    assistant,
     auth,
     brand,
     competitors,
@@ -69,6 +70,7 @@ def create_app() -> FastAPI:
         images.router,
         analyst.router,
         competitors.router,
+        assistant.router,
     ):
         app.include_router(r, prefix="/api/v1")
     if not s.is_production:

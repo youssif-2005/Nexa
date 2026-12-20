@@ -18,7 +18,14 @@
       "openFull": "Open full page",
       "newChat": "New chat"
     },
-    "suggestions": ["Plan my White Friday campaign", "Summarize last month's sales", "Write a post for a new drink", "When's the best time to post?", "How do I get ahead of competitors?", "Make an image for the weekend offer"],
+    "suggestions": [
+      "Plan my White Friday campaign",
+      "Summarize last month's sales",
+      "Write a post for a new drink",
+      "When's the best time to post?",
+      "How do I get ahead of competitors?",
+      "Make an image for the weekend offer"
+    ],
     "notFound": "This chat doesn't exist. Start a new one.",
     "failed": "I couldn't answer this time. Try again in a moment.",
     "cards": {
@@ -49,7 +56,18 @@
         "brand": "Open the Brand Kit",
         "content": "Open Content Studio",
         "images": "Open Image Studio"
+      },
+      "charts": {
+        "sales_by_product": "Revenue by product",
+        "sales_by_month": "Revenue by month",
+        "sales_by_weekday": "Orders by day of the week"
       }
+    },
+    "errors": {
+      "rateLimited": "Too many questions in a row. Wait a minute and try again.",
+      "spendCap": "You reached the monthly AI usage limit.",
+      "full": "This chat is too long. Start a new chat.",
+      "tooLong": "The question is too long. Shorten it a bit."
     }
   }
 }
