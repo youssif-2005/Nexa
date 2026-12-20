@@ -120,6 +120,22 @@ MESSAGES: dict[str, dict[str, str]] = {
         "ar": "الذكاء الاصطناعي مش متاح دلوقتي، والكريديت ما اتحسبش. جرّب تاني كمان شوية.",
         "en": "AI is not available right now and no credits were used. Try again soon.",
     },
+    "image_blocked": {
+        "ar": "نموذج الصور رفض الطلب ده لأسباب أمان. غيّر وصف الصورة شوية وجرّب تاني، والكريديت ما اتحسبش.",
+        "en": "The image model refused this for safety reasons. Rephrase it and try again; no credits were used.",
+    },
+    "image_quota": {
+        "ar": "خلصنا الحد المسموح لعمل الصور دلوقتي. جرّب تاني بعد شوية، والكريديت ما اتحسبش.",
+        "en": "The image quota is used up for now. Try again later; no credits were used.",
+    },
+    "image_unavailable": {
+        "ar": "خدمة الصور مش متاحة دلوقتي. جرّب تاني كمان شوية، والكريديت ما اتحسبش.",
+        "en": "The image service is not available right now. Try again soon; no credits were used.",
+    },
+    "image_not_configured": {
+        "ar": "خدمة الصور مش متظبطة على السيرفر. كلّم الدعم.",
+        "en": "The image service is not configured on the server. Contact support.",
+    },
     "ai_refused": {
         "ar": "مقدرناش نعمل الطلب ده. غيّر الكلام شوية وجرّب تاني، والكريديت ما اتحسبش.",
         "en": "We could not do this request. Rephrase it and try again; no credits were used.",

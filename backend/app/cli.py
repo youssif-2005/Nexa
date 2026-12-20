@@ -41,6 +41,35 @@ def seed() -> None:
     print(seed_demo())
 
 
+def _image_smoke(s) -> None:
+    """`nexa-ai-smoke --image`: one real picture from gemini_image (a fixed demo prompt, no user data).
+
+    Saves it under STORAGE_DIR/smoke/ and prints the model that answered. Never prints the key.
+    """
+    from app.core.errors import AppError
+    from app.images.gemini import GeminiImageProvider
+    from app.images.providers import NO_TEXT_SUFFIX, ImageJob
+
+    print(f"IMAGE_PROVIDER={s.image_provider} GEMINI_IMAGE_MODEL={s.gemini_image_model or '-'}")
+    print("GEMINI_IMAGE_API_KEY is", "set" if s.gemini_image_api_key else "EMPTY")
+    prompt = f"A cup of iced latte on a wooden cafe table, soft morning light. Style: photo. {NO_TEXT_SUFFIX}"
+    job = ImageJob(prompt=prompt, style="photo", width=1080, height=1920, seed=1, colors={})
+    try:
+        out = GeminiImageProvider().generate(job)
+    except AppError as e:
+        print(f"failed: {e.code} {e.details}")
+        return
+    folder = s.storage_dir / "smoke"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / "gemini_image_smoke.png"
+    path.write_bytes(out.png)
+    from PIL import Image
+
+    w, h = Image.open(path).size
+    print(f"ok: provider=gemini_image model={out.model} cost_usd={out.cost_usd:.4f} size={w}x{h} (asked 9:16)")
+    print(f"saved: {path.resolve()}")
+
+
 def ai_smoke() -> None:
     """One real `smoke` call through the whole AI layer (routing, fallback, logging, caps).
 
@@ -62,6 +91,9 @@ def ai_smoke() -> None:
     from app.services.accounts import first_membership
 
     s = get_settings()
+    if "--image" in sys.argv:
+        _image_smoke(s)
+        return
     print(f"AI_PROFILE={s.ai_profile} AI_PROVIDER_OVERRIDE={s.ai_provider_override or '-'}")
     print("chain:", " -> ".join(f"{m.key}({m.model_id})" for m in resolve_chain("smoke", s)))
     gen = get_db()

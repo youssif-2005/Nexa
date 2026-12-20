@@ -61,8 +61,12 @@ class Settings(BaseSettings):
     # Plans (decision C10): switch off to let every plan use every feature.
     plan_limits_enforced: bool = True
 
-    # Image provider (decision C18): fake until a real one is added before the demo.
+    # Image provider (decision C18): fake | gemini_image (experimental, Phase 4 side task).
     image_provider: str = "fake"
+    # gemini_image: its own key (may hold the same value as GEMINI_API_KEY) and model id. Never logged.
+    gemini_image_api_key: str = Field(default="", repr=False)
+    gemini_image_model: str = ""
+    gemini_image_timeout_s: float = 90.0
 
     # AI layer (docs/AI-LAYER.md). Keys live only here (from .env) and are never logged or returned.
     anthropic_api_key: str = Field(default="", repr=False)

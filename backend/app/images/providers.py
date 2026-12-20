@@ -1,7 +1,7 @@
 """Image providers. Each returns a base picture with NO text; the overlay adds the words in code.
 
-IMAGE_PROVIDER=fake (Phases 1 to 3, decision C18) draws a placeholder composition from the brand colors.
-A real provider (Imagen or FLUX on fal.ai) is added before the demo behind the same interface.
+IMAGE_PROVIDER=fake (decision C18) draws a placeholder composition from the brand colors.
+IMAGE_PROVIDER=gemini_image (experimental) asks the Google Gemini API (app/images/gemini.py).
 """
 
 import io
@@ -156,10 +156,19 @@ _PROVIDERS: dict[str, ImageProvider] = {}
 
 
 def get_image_provider() -> ImageProvider:
+    """The configured provider. An unknown or unconfigured one is an error: never a silent fallback to fake."""
     name = get_settings().image_provider
-    if name != "fake":
-        # Real providers are added before the demo (open decision: Imagen or FLUX on fal.ai).
-        raise AppError("ai_unavailable", 503, {"lastError": f"image provider {name!r} is not configured"})
     if name not in _PROVIDERS:
-        _PROVIDERS[name] = FakeImageProvider()
+        if name == "fake":
+            _PROVIDERS[name] = FakeImageProvider()
+        elif name == "gemini_image":
+            from app.images.gemini import GeminiImageProvider
+
+            _PROVIDERS[name] = GeminiImageProvider()
+        else:
+            raise AppError("image_not_configured", 503, {"lastError": f"unknown image provider {name!r}"})
     return _PROVIDERS[name]
+
+
+def reset_image_providers() -> None:
+    _PROVIDERS.clear()

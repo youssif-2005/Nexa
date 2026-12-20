@@ -46,3 +46,12 @@ models:
     price_output_per_mtok: 0
     max_tokens: 4000
     timeout_s: 1
+
+# Image models (IMAGE_PROVIDER). Price per image in USD, logged in ai_calls.cost_usd and counted toward the caps.
+image_models:
+  gemini_image:
+    provider: gemini_image
+    model_id_setting: gemini_image_model   # GEMINI_IMAGE_MODEL in backend/.env
+    purpose: experimental base pictures (no text); demo prompts only, free-tier terms may use the inputs
+    price_per_image_usd: 0                  # free tier
+    price_verified: false                   # UNVERIFIED: set the paid price here before any paid use

@@ -19,6 +19,8 @@ Swapping a model, a fallback, or a price means editing `registry.yaml`, `routing
 
 Image provider: `IMAGE_PROVIDER=fake` for Phases 1 to 3 (decision C18). A real provider (Imagen or FLUX on fal.ai) is added before the demo by changing that env var.
 
+**Experimental: `IMAGE_PROVIDER=gemini_image`** (`app/images/gemini.py`, decision P4X-GEMINI-IMAGE). Demo prompts only: on the free tier Google may use the inputs to improve its products. Env: `GEMINI_IMAGE_API_KEY` (its own variable, may hold the same value as `GEMINI_API_KEY`) and `GEMINI_IMAGE_MODEL` (for example `gemini-3.1-flash-lite-image`). It calls `generateContent` with image output and `imageConfig.aspectRatio` (1:1, 9:16, 16:9; the closest supported ratio for anything else), reads the picture from the inline base64 data, and the code crops it to the exact size (also when the model ignores the ratio, or refuses the setting: then it is asked again without it). Each image is logged in `ai_calls` (provider `gemini_image`, the model that answered, cost from `registry.yaml` `image_models.gemini_image.price_per_image_usd`, 0 on the free tier and marked `price_verified: false`). Credits and the USD caps apply as for any image run; a failure refunds the run. Errors: `image_blocked` (safety), `image_quota` (429), `image_unavailable` (5xx, timeouts, no image in the answer), `image_not_configured` (missing key or model, rejected key, unknown model). There is no silent fallback to the fake provider. Smoke test: `uv run nexa-ai-smoke --image`.
+
 ---
 
 ## 1. Model registry (`app/ai/registry.yaml`)

@@ -59,14 +59,15 @@ export function ErrorState({ onRetry }: { onRetry?: () => void }) {
   );
 }
 
-export function AiFailedState({ onRetry }: { onRetry?: () => void }) {
+/** `description`: the server's own explanation when it gave one (quota, safety block...). */
+export function AiFailedState({ onRetry, description }: { onRetry?: () => void; description?: string }) {
   const { t } = useTranslation();
   return (
     <EmptyState
       tone="accent"
       icon={<Sparkles className="size-6" />}
       title={t('states.aiFailedTitle')}
-      description={t('states.aiFailedBody')}
+      description={description ?? t('states.aiFailedBody')}
       action={
         <Button variant="ai" onClick={onRetry}>
           <RefreshCw className="size-4" aria-hidden />

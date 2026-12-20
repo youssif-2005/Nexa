@@ -154,6 +154,7 @@ export function ImagesPage() {
   const [fromContent] = useState(!!incoming);
   const [error, setError] = useState<string>();
   const [status, setStatus] = useState<Status>('idle');
+  const [failReason, setFailReason] = useState<string>();
   const [results, setResults] = useState<GeneratedImage[]>([]);
   const [regenerating, setRegenerating] = useState<Record<string, boolean>>({});
   const promptRef = useRef<HTMLTextAreaElement>(null);
@@ -184,6 +185,7 @@ export function ImagesPage() {
       setStatus('ready');
       queryClient.setQueryData<GeneratedImage[]>(queryKeys.images, (old) => [...made, ...(old ?? [])]);
     } catch (err) {
+      setFailReason(err instanceof ApiError && err.message && err.message !== err.code ? err.message : undefined);
       setStatus(err instanceof ApiError && err.code === 'no_credits' ? 'no_credits' : 'failed');
     } finally {
       void queryClient.invalidateQueries({ queryKey: queryKeys.credits });
@@ -208,7 +210,7 @@ export function ImagesPage() {
       queryClient.setQueryData<GeneratedImage[]>(queryKeys.images, (old) => (old ?? []).map((x) => (x.id === img.id ? next : x)));
       toast({ tone: 'success', title: t('images.results.regenerated') });
     } catch (err) {
-      toast({ tone: 'error', title: t(err instanceof ApiError && err.code === 'limit' ? 'images.results.regenerateLimit' : 'images.results.regenerateFailed') });
+      toast({ tone: 'error', title: err instanceof ApiError && err.code === 'limit' ? t('images.results.regenerateLimit') : err instanceof ApiError && err.message && err.message !== err.code ? err.message : t('images.results.regenerateFailed') });
     } finally {
       setRegenerating((r) => ({ ...r, [img.id]: false }));
     }
@@ -322,7 +324,7 @@ export function ImagesPage() {
         </Card>
       );
     if (status === 'no_credits') return <Card><NoCreditsState /></Card>;
-    if (status === 'failed') return <Card><AiFailedState onRetry={() => void generate()} /></Card>;
+    if (status === 'failed') return <Card><AiFailedState description={failReason} onRetry={() => void generate()} /></Card>;
     return (
       <div className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold text-foreground">{t('images.results.title')}</h2>

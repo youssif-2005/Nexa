@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.ai import config as aicfg
 from app.ai.service import run_text
 from app.core.brand_config import IMAGE_PROMPT_IDEAS, STYLE_PALETTES
+from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.ids import new_id
 from app.core.security import utcnow
@@ -91,9 +92,11 @@ def out(row: GeneratedImageRow, brand: dict) -> dict:
     }
 
 
-def _log_image_call(db, workspace_id, user_id, model: str, started: float, ok: bool, cost: float, error=None) -> AiCall:
+def _log_image_call(db, workspace_id, user_id, model: str, started: float, ok: bool, cost: float, error=None,
+                    provider: str | None = None) -> AiCall:  # fmt: skip
     row = AiCall(
-        id=new_id("aic"), workspace_id=workspace_id, user_id=user_id, task=TASK, provider=get_image_provider().name,
+        id=new_id("aic"), workspace_id=workspace_id, user_id=user_id, task=TASK,
+        provider=provider or get_settings().image_provider,
         model=model, prompt_version="image_ad/v1", attempt=1, cost_usd=cost,
         latency_ms=int((time.monotonic() - started) * 1000), ok=ok, error_code=error,
     )  # fmt: skip
@@ -102,6 +105,11 @@ def _log_image_call(db, workspace_id, user_id, model: str, started: float, ok: b
     if cost:
         credits.add_usd(db, workspace_id, cost)
     return row
+
+
+def _model_name() -> str:
+    s = get_settings()
+    return (s.gemini_image_model or "unknown") if s.image_provider == "gemini_image" else "fake-image"
 
 
 def _render(db, ctx, *, req: dict, colors: dict, seed: int, overlay: Overlay, brand: dict, logo) -> tuple[File, File]:
@@ -113,11 +121,14 @@ def _render(db, ctx, *, req: dict, colors: dict, seed: int, overlay: Overlay, br
     )  # fmt: skip
     started = time.monotonic()
     try:
-        result = get_image_provider().generate(job)
-    except AppError:
-        _log_image_call(db, ctx.wid, ctx.user.id, "unknown", started, False, 0, "provider_error")
+        provider = get_image_provider()
+        result = provider.generate(job)
+    except AppError as e:
+        # Logged with the model that was asked and why it failed (never a key), then the run is refunded.
+        reason = f"{e.code}:{(e.details or {}).get('lastError', '')}"[:30]
+        _log_image_call(db, ctx.wid, ctx.user.id, _model_name(), started, False, 0, reason)
         raise
-    _log_image_call(db, ctx.wid, ctx.user.id, result.model, started, True, result.cost_usd)
+    _log_image_call(db, ctx.wid, ctx.user.id, result.model, started, True, result.cost_usd, provider=provider.name)
     base_img = fit_to_ratio(Image.open(io.BytesIO(result.png)), (w, h))
     buf = io.BytesIO()
     base_img.save(buf, "PNG", optimize=True)

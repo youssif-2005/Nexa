@@ -23,6 +23,7 @@ def app_env(tmp_path, monkeypatch):
     monkeypatch.setenv("AI_RETRY_BACKOFF_S", "0")
     monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "")
     monkeypatch.setenv("AI_ENABLED", "true")
+    monkeypatch.setenv("IMAGE_PROVIDER", "fake")  # never a real image model from tests
     from app.ai import config as aicfg
     from app.ai.providers import FakeProvider, reset_providers
 
@@ -36,6 +37,9 @@ def app_env(tmp_path, monkeypatch):
     get_settings.cache_clear()
     reset_engine()
     ratelimit.reset()
+    from app.images.providers import reset_image_providers
+
+    reset_image_providers()
     from app.cli import migrate
 
     migrate()  # the real Alembic migrations, so they are tested too
