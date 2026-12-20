@@ -223,7 +223,8 @@ function TelegramDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
       setToken('');
       onOpenChange(false);
     } catch (e) {
-      setErrors({ token: e instanceof ApiError && e.code === 'invalid_token' ? t('onboarding.connect.dialog.invalid') : t('auth.errors.network') });
+      // The server says what went wrong (wrong token, bot already used elsewhere, Telegram unreachable).
+      setErrors({ token: e instanceof ApiError && e.message && e.message !== e.code ? e.message : t('auth.errors.network') });
     } finally {
       setLoading(false);
     }

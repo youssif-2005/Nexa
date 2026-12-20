@@ -11,7 +11,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { toast } from '@/stores/toast';
-import { ChannelIcon, TelegramCard } from '@/features/inbox/InboxPage';
+import { ChannelIcon } from '@/features/inbox/InboxPage';
+import { TelegramSetup as TelegramCard } from './TelegramSetup';
 
 const soon: Exclude<InboxChannel, 'telegram'>[] = ['facebook', 'instagram', 'whatsapp'];
 
@@ -31,7 +32,7 @@ export function IntegrationsPage() {
           </h2>
           <Badge tone={connected ? 'success' : 'neutral'}>{t(connected ? 'integrationsPage.status.connected' : 'integrationsPage.status.notConnected')}</Badge>
         </div>
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
           <TelegramCard />
           <Permissions />
         </div>

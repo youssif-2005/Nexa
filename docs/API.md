@@ -212,19 +212,23 @@ Pasted text max 6,000 characters per competitor (`validation` with `fields.paste
 
 0 credits, but counts toward the USD caps (`spend_cap` 402). 15 questions/min per workspace (`rate_limited`). Text max 1,000 characters (`validation`), 200 messages per chat (`limit`, `reason: conversation_full`). Chart cards are `{kind: "chart", source: sales_by_product | sales_by_month | sales_by_weekday, data}`, filled by the server from the analysis.
 
-## Integrations, chatbot, inbox (Phase 4)
+## Telegram (Phase 4b, built)
 
 | Method | Path | Body | Returns |
 | --- | --- | --- | --- |
-| GET | `/integrations` | | `[{platform, status, displayName, tokenMasked, connectedAt, available}]` |
-| GET | `/integrations/telegram` | | `TelegramConnection & {channel?, ownerLinked: bool, linkUrl?}` |
-| POST | `/integrations/telegram` | `{token, consent: true}` | `TelegramConnection` (validates with `getMe`, encrypts token, returns mask only) |
-| PUT | `/integrations/telegram/channel` | `{channel: "@name"}` | checks the bot is admin of the channel |
-| POST | `/integrations/telegram/link-owner` | | `{url: "https://t.me/<bot>?start=<code>"}` (one-time code, 15 min) |
-| POST | `/integrations/telegram/test` | | sends a test message to the owner |
-| DELETE | `/integrations/telegram` | | `ok` (wipes credentials, pauses Telegram jobs) |
+| GET | `/integrations/telegram` | | `TelegramConnection`: `{connected, botName, botTitle, tokenMasked, connectedAt, channel: {ref, title, ok}?, detectedChannel?, ownerLinked, ownerName, lastError, ready}` (never the token) |
+| POST | `/integrations/telegram` | `{token, consent: true}` | `TelegramConnection` (format check, `getMe`, token encrypted with Fernet, mask only). Errors: `consent_required`, `tg_invalid_token`, `tg_bot_in_use`, `tg_network`, `tg_rate_limited` |
+| POST | `/integrations/telegram/channel` | `{channel}` (`@name`, `t.me/name` or `-100…` id) | `TelegramConnection`. Errors: `tg_bad_channel`, `tg_chat_not_found`, `tg_not_channel`, `tg_not_admin`, `tg_cannot_post` |
+| POST | `/integrations/telegram/link-code` | | `{code, deepLink: "https://t.me/<bot>?start=<code>", expiresAt}` (8 chars, hashed, 15 min, single use) |
+| POST | `/integrations/telegram/test` | | `TelegramConnection & {test: {bot, owner, channel}}` and a test message in the owner's chat. Errors: `tg_owner_not_linked`, `tg_owner_blocked` |
+| DELETE | `/integrations/telegram` | | `ok` (the row and the encrypted token are deleted) |
+| POST | `/telegram/webhook/{connectionId}` | Telegram update | `ok` (production, `TELEGRAM_MODE=webhook`; needs `X-Telegram-Bot-Api-Secret-Token`, anything else is 404). Dev uses long polling in the worker. |
+
+## Chatbot and inbox (Phase 4e)
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
 | GET / POST | `/integrations/notify-me` | `{channel}` | `string[]` / `ok` |
-| POST | `/webhooks/telegram/{connectionId}/{secret}` | Telegram update | `ok` (prod only; checks `X-Telegram-Bot-Api-Secret-Token`) |
 | GET / PUT | `/chatbot` | `ChatbotSettings` | same |
 | POST | `/chatbot/import` | | `Partial<ChatbotSettings>` from business profile and sales file |
 | POST | `/chatbot/test` | `{question, settings}` | `BotAnswer` (Haiku, free, rate-limited) |

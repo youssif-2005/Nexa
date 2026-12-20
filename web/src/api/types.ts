@@ -510,10 +510,34 @@ export type ConversationSummary = Omit<Conversation, 'messages'>;
 
 export interface TelegramConnection {
   connected: boolean;
+  /** The bot's @username (without @). */
   botName?: string;
-  /** Only the masked form is kept after saving, e.g. "123456:••••wxyz". The full token is never shown again. */
+  botTitle?: string;
+  /** Only the masked form comes back, e.g. "123456:••••wxyz". The full token is never shown again. */
   tokenMasked?: string;
-  connectedAt?: string;
+  connectedAt?: string | null;
+  /** The channel posts go to; ok = the bot is an admin there with permission to post. */
+  channel?: { ref: string; title?: string | null; ok: boolean } | null;
+  /** A channel where the bot was just made admin (private channels have no @username to type). */
+  detectedChannel?: { id: string; title?: string | null; username?: string | null } | null;
+  /** The owner's own Telegram chat is linked (approvals and alerts go there). */
+  ownerLinked?: boolean;
+  ownerName?: string | null;
+  /** tg_not_admin, tg_cannot_post, tg_chat_not_found, tg_not_channel, bot_removed, invalid_token... */
+  lastError?: string | null;
+  /** Posts can go out: working bot + channel where it can post. */
+  ready?: boolean;
+}
+
+export interface TelegramLinkCode {
+  code: string;
+  /** Opens the bot in Telegram with the code filled in. */
+  deepLink: string;
+  expiresAt: string;
+}
+
+export interface TelegramTestResult extends TelegramConnection {
+  test: { bot: boolean; owner: boolean; channel: string };
 }
 
 export interface Faq {

@@ -52,6 +52,11 @@ class Settings(BaseSettings):
     assistant_per_minute: int = 15
     # Automation (Phase 4)
     worker_in_api: bool = False  # nexa-dev sets WORKER_IN_API=1 so the worker runs inside the dev server
+    # Telegram (Phase 4b). The key encrypts bot tokens at rest (Fernet, 32 url-safe base64 bytes).
+    telegram_token_encryption_key: str = ""
+    telegram_api_base: str = "https://api.telegram.org"
+    telegram_mode: str = "polling"  # polling (dev, the worker calls getUpdates) | webhook (production)
+    public_base_url: str = ""  # https URL of this API, needed for webhook mode
 
     # Plans (decision C10): switch off to let every plan use every feature.
     plan_limits_enforced: bool = True

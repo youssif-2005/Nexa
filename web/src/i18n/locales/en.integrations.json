@@ -37,6 +37,71 @@
       "instagram": "Publish posts and stories, and reply to messages and comments.",
       "whatsapp": "Answer customers and send offers on WhatsApp Business."
     },
-    "security": "Your data is safe: we never connect an account without your explicit consent, and the token is stored encrypted and never shown in full again."
+    "security": "Your data is safe: we never connect an account without your explicit consent, and the token is stored encrypted and never shown in full again.",
+    "telegram": {
+      "title": "Connect Telegram in 4 steps",
+      "subtitle": "The same bot posts to your channel and sends you alerts and approvals.",
+      "readyTitle": "Telegram is ready",
+      "readyBody": "<bot>{{bot}}</bot> posts to {{channel}}, and alerts go to {{owner}}.",
+      "step": "Step {{n}}",
+      "done": "Done",
+      "steps": {
+        "bot": {
+          "title": "Create a bot and connect it",
+          "help1": "Open Telegram and send <code>/newbot</code> to <code>@BotFather</code>",
+          "help2": "Pick a name and a username that ends in bot",
+          "help3": "It sends a long token under HTTP API. Copy all of it and paste it here",
+          "doneBody": "<bot>{{bot}}</bot> is connected. Token: <mask>{{mask}}</mask>",
+          "replace": "Change token"
+        },
+        "channel": {
+          "title": "Make the bot an admin of your channel",
+          "help1": "Open the channel, then Settings, then Administrators",
+          "help2": "Tap Add Admin and search for <bot>{{bot}}</bot>",
+          "help3": "Keep Post Messages on and save",
+          "label": "Channel username or link",
+          "placeholder": "@mychannel or t.me/mychannel",
+          "privateHint": "Private channel with no username? Once the bot is an admin, it shows up here by itself within seconds.",
+          "check": "Check the channel",
+          "detected": "We found a channel where the bot just became admin: {{title}}",
+          "useDetected": "Use this channel",
+          "doneBody": "Posting to {{title}}",
+          "change": "Change channel",
+          "ok": "The channel is ready and the bot can post there"
+        },
+        "owner": {
+          "title": "Link your account to get alerts",
+          "body": "We message you on Telegram when a post waits for your approval or something stops.",
+          "getCode": "Get a link code",
+          "open": "Open the bot and tap Start",
+          "manual": "Or send the bot this message:",
+          "expires": "The code expires in 15 minutes and works once.",
+          "waiting": "Waiting for you to tap Start in the bot...",
+          "doneBody": "Linked to {{name}}",
+          "relink": "Link another account",
+          "linked": "Your account is linked"
+        },
+        "test": {
+          "title": "Test the connection",
+          "body": "We check the bot and the channel and send you a test message on Telegram.",
+          "button": "Send a test message",
+          "sent": "We sent you a message on Telegram. Take a look!",
+          "needOwner": "Link your account first (step 3)."
+        }
+      },
+      "errors": {
+        "tg_not_admin": "The bot is not an admin of the channel. Add it as an admin, then tap \"Check the channel\".",
+        "tg_cannot_post": "The bot is an admin without permission to post. Turn on Post Messages.",
+        "tg_chat_not_found": "We cannot find this channel. Check the username.",
+        "tg_not_channel": "This is not a channel. NEXA posts to channels only.",
+        "bot_removed": "The bot was removed from the channel or lost its rights, so posts will not go out. Make it an admin again, then tap \"Check the channel\".",
+        "invalid_token": "The token stopped working (it may have been changed in BotFather). Paste the new token."
+      },
+      "connectFailed": "We could not connect the bot. Try again.",
+      "disconnect": "Disconnect bot",
+      "disconnectTitle": "Disconnect the Telegram bot?",
+      "disconnectBody": "We delete the token. The bot stops answering customers, and scheduled posts will not go out until you connect it again.",
+      "disconnected": "Bot disconnected and token deleted"
+    }
   }
 }

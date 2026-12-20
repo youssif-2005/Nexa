@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.automation import jobs
 from app.automation.handlers import HANDLERS, Permanent, Retry
+from app.core.config import get_settings
 from app.models import Job, Post
 
 log = logging.getLogger("nexa.worker")
@@ -35,7 +36,7 @@ def run_job(db: Session, job: Job) -> None:
     try:
         handler(db, job)
     except Retry as e:
-        if jobs.retry_or_die(db, job, str(e)):
+        if jobs.retry_or_die(db, job, str(e), e.after_s):
             _on_dead(db, job)
         return
     except Permanent as e:
@@ -70,6 +71,14 @@ def loop(stop: threading.Event | None = None, interval_s: float = 2.0) -> None:
             run_once(db)
         except Exception:
             log.exception("worker loop error")
+        try:
+            if get_settings().telegram_mode == "polling":
+                from app.telegram.service import poll_once
+
+                poll_once(db)  # dev: long polling (production uses the webhook route)
+        except Exception:
+            db.rollback()
+            log.exception("telegram polling error")
         finally:
             gen.close()
         time.sleep(interval_s)

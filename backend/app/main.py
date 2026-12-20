@@ -20,6 +20,7 @@ from app.api.routes import (
     onboarding,
     posts,
     public,
+    telegram,
 )
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
@@ -87,6 +88,7 @@ def create_app() -> FastAPI:
         competitors.router,
         assistant.router,
         posts.router,
+        telegram.router,
     ):
         app.include_router(r, prefix="/api/v1")
     if not s.is_production:

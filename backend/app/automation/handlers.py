@@ -13,7 +13,11 @@ log = logging.getLogger("nexa.worker")
 
 
 class Retry(Exception):
-    """Try the job again later (backoff)."""
+    """Try the job again later (backoff, or later still if the platform asked us to wait)."""
+
+    def __init__(self, code: str, after_s: int | None = None):
+        super().__init__(code)
+        self.after_s = after_s
 
 
 class Permanent(Exception):
@@ -62,7 +66,7 @@ def publish_post(db: Session, job: Job) -> None:
         if e.retryable and job.attempts < job.max_attempts:
             state.move(db, post, "scheduled", "worker", reason=f"retry:{e.code}", version=job.payload["version"])
             db.commit()
-            raise Retry(e.code) from e
+            raise Retry(e.code, e.retry_after) from e
         state.move(db, post, "failed", "worker", reason=e.code)
         db.commit()
         raise Permanent(e.code) from e

@@ -39,6 +39,65 @@ MESSAGES: dict[str, dict[str, str]] = {
         "ar": "حالة البوست اتغيّرت، حدّث الصفحة وجرّب تاني.",
         "en": "The post changed in the meantime. Refresh and try again.",
     },
+    "consent_required": {
+        "ar": "لازم توافق الأول إن NEXA ينشر ويرد على العملاء من خلال البوت ده.",
+        "en": "Please agree first that NEXA may post and reply through this bot.",
+    },
+    "tg_invalid_token": {
+        "ar": "التوكن ده مش شغال. انسخه تاني كامل من @BotFather (السطر اللي تحت HTTP API) وجرّب.",
+        "en": "This token does not work. Copy it again in full from @BotFather (the line under HTTP API).",
+    },
+    "tg_network": {
+        "ar": "مقدرناش نوصل لتليجرام دلوقتي. جرّب تاني كمان شوية.",
+        "en": "We could not reach Telegram right now. Try again in a moment.",
+    },
+    "tg_rate_limited": {
+        "ar": "تليجرام طالب نستنى شوية. جرّب تاني بعد دقيقة.",
+        "en": "Telegram asked us to wait. Try again in a minute.",
+    },
+    "tg_bot_in_use": {
+        "ar": "البوت ده متربط بحساب تاني على NEXA. اعمل بوت جديد من @BotFather واستخدمه هنا.",
+        "en": "This bot is connected to another NEXA account. Create a new bot with @BotFather.",
+    },
+    "tg_not_connected": {"ar": "اربط بوت تليجرام الأول.", "en": "Connect a Telegram bot first."},
+    "tg_bad_channel": {
+        "ar": "اكتب يوزر القناة زي @mychannel أو لينكها زي t.me/mychannel.",
+        "en": "Enter the channel username like @mychannel or its link like t.me/mychannel.",
+    },
+    "tg_chat_not_found": {
+        "ar": "مش لاقيين القناة دي. اتأكد من اليوزر. ولو القناة خاصة: ضيف البوت أدمن فيها، وهتظهرلك هنا لوحدها.",
+        "en": "We cannot find this channel. Check the username. For a private channel, add the bot as an "
+        "admin and it will show up here by itself.",
+    },
+    "tg_not_channel": {
+        "ar": "ده مش قناة. NEXA بينشر في قنوات تليجرام (Channel) بس، مش جروبات.",
+        "en": "This is not a channel. NEXA posts to Telegram channels only, not groups.",
+    },
+    "tg_not_admin": {
+        "ar": "البوت مش أدمن في القناة. من إعدادات القناة: Administrators ثم Add Admin، واختار البوت.",
+        "en": "The bot is not an admin of the channel. In the channel settings: Administrators, Add Admin, "
+        "then pick the bot.",
+    },
+    "tg_cannot_post": {
+        "ar": "البوت أدمن بس من غير صلاحية النشر. فعّل له Post Messages من صلاحيات الأدمن.",
+        "en": "The bot is an admin without permission to post. Turn on Post Messages in its admin rights.",
+    },
+    "tg_owner_not_linked": {
+        "ar": "اربط حسابك على تليجرام الأول (الخطوة 3) علشان نقدر نبعتلك رسالة التجربة.",
+        "en": "Link your own Telegram account first (step 3) so we can send you the test message.",
+    },
+    "tg_owner_blocked": {
+        "ar": "مقدرناش نبعتلك: شكلك قفلت البوت أو مسحت الشات. افتح البوت تاني واربط حسابك من جديد.",
+        "en": "We could not message you: the bot seems blocked or the chat was deleted. Link your account again.",
+    },
+    "tg_key_missing": {
+        "ar": "إعدادات تشفير التوكنات ناقصة على السيرفر. كلّم الدعم.",
+        "en": "Token encryption is not configured on the server. Contact support.",
+    },
+    "caption_too_long": {
+        "ar": "الكلام طويل على تليجرام. البوست اللي فيه صورة بياخد 1024 حرف بس، والبوست الكلام بس 4096. قصّره شوية.",
+        "en": "Too long for Telegram: a post with an image takes 1024 characters, a text post 4096. Shorten it.",
+    },
     "paused": {
         "ar": "النشر التلقائي متوقف. شغّله الأول.",
         "en": "Automation is paused. Turn it on first.",

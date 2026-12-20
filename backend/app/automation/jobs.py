@@ -95,8 +95,8 @@ def succeed(db: Session, job: Job) -> None:
     db.commit()
 
 
-def retry_or_die(db: Session, job: Job, error: str) -> bool:
-    """Returns True when the job is dead (no attempts left)."""
+def retry_or_die(db: Session, job: Job, error: str, min_delay_s: int | None = None) -> bool:
+    """Returns True when the job is dead (no attempts left). min_delay_s: wait at least this long (429)."""
     job.last_error = error[:300]
     job.locked_by, job.locked_until = None, None
     if job.attempts >= job.max_attempts:
@@ -104,7 +104,7 @@ def retry_or_die(db: Session, job: Job, error: str) -> bool:
         db.commit()
         return True
     job.status = "queued"
-    job.run_at = clock.now() + backoff(job.attempts)
+    job.run_at = clock.now() + max(backoff(job.attempts), timedelta(seconds=min_delay_s or 0))
     db.commit()
     return False
 

@@ -11,6 +11,7 @@ from app.core.errors import AppError
 from app.core.ids import new_id
 from app.db.scoped import get_scoped, scoped
 from app.models import AutomationSettings, Post, PostEvent, Workspace
+from app.telegram.service import check_caption
 
 # Server status -> what the current UI shows (AUTOMATION.md section 3, "Mapping to the current UI").
 UI_STATUS = {"pending_approval": "pending", "approved": "scheduled", "publishing": "scheduled"}
@@ -89,7 +90,10 @@ def create(db: Session, wid: str, uid: str, body: dict) -> dict:
     at = _parse_time(body["scheduledAt"])
     if status == "scheduled":
         _future(at)
-    p = Post(id=new_id("pst"), workspace_id=wid, caption=caption, image_ref=_check_image(body.get("imageUrl")),
+    image = _check_image(body.get("imageUrl"))
+    if (body.get("platform") or "telegram") == "telegram":
+        check_caption(caption, bool(image))
+    p = Post(id=new_id("pst"), workspace_id=wid, caption=caption, image_ref=image,
              platform=body.get("platform") or "telegram", scheduled_at=at, source=body.get("source") or "manual",
              sensitive=bool(body.get("sensitive")), occasion_id=body.get("occasionId"), created_by=uid,
              created_at=clock.now())  # fmt: skip
@@ -117,6 +121,8 @@ def update(db: Session, wid: str, uid: str, pid: str, body: dict) -> dict:
     if body.get("platform"):
         changed |= body["platform"] != p.platform
         p.platform = body["platform"]
+    if changed and p.platform == "telegram":
+        check_caption(p.caption, bool(p.image_ref))
     if body.get("scheduledAt"):
         at = _parse_time(body["scheduledAt"])
         if at != p.scheduled_at:

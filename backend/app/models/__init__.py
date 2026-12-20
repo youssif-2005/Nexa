@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import JSON, Boolean, ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import JSON, BigInteger, Boolean, ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, TimestampMixin, UTCDateTime, WorkspaceScoped, _now
@@ -407,3 +407,48 @@ class AutomationSettings(Base):
     times: Mapped[list] = mapped_column(JSON, default=list)
     platforms: Mapped[list] = mapped_column(JSON, default=list)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now, onupdate=_now)
+
+
+# ---------- Phase 4b: channel connections (Telegram) ----------
+
+
+class ChannelConnection(WorkspaceScoped, TimestampMixin, Base):
+    """One connected bot per workspace and platform. The token is only stored encrypted (credentials_enc)."""
+
+    __tablename__ = "channel_connections"
+    __table_args__ = (UniqueConstraint("workspace_id", "platform"),)
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    platform: Mapped[str] = mapped_column(String(16), default="telegram")
+    status: Mapped[str] = mapped_column(String(16), default="connected")  # connected | disconnected
+    credentials_enc: Mapped[str | None] = mapped_column(Text)  # Fernet(JSON {token}); never returned by the API
+    token_mask: Mapped[str | None] = mapped_column(String(40))
+    bot_id: Mapped[int | None] = mapped_column(BigInteger)
+    bot_username: Mapped[str | None] = mapped_column(String(64))
+    bot_name: Mapped[str | None] = mapped_column(String(128))
+    channel_ref: Mapped[str | None] = mapped_column(String(128))  # what the owner typed (@name or -100 id)
+    channel_id: Mapped[str | None] = mapped_column(String(32))
+    channel_title: Mapped[str | None] = mapped_column(String(255))
+    channel_ok: Mapped[bool] = mapped_column(Boolean, default=False)
+    detected_channel: Mapped[dict | None] = mapped_column(JSON)  # {id, title, username}: bot made admin there
+    owner_chat_id: Mapped[str | None] = mapped_column(String(32))
+    owner_name: Mapped[str | None] = mapped_column(String(128))
+    link_code_hash: Mapped[str | None] = mapped_column(String(64))
+    link_code_expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    webhook_secret: Mapped[str | None] = mapped_column(String(64))
+    update_offset: Mapped[int] = mapped_column(BigInteger, default=0)
+    consent_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    consent_by: Mapped[str | None] = mapped_column(String(32))
+    connected_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    last_error: Mapped[str | None] = mapped_column(String(40))
+
+
+class TelegramUpdate(Base):
+    """update_ids already handled, per connection (a duplicate delivery is ignored)."""
+
+    __tablename__ = "telegram_updates"
+    __table_args__ = (UniqueConstraint("connection_id", "update_id"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    connection_id: Mapped[str] = mapped_column(String(32), ForeignKey("channel_connections.id", ondelete="CASCADE"))
+    update_id: Mapped[int] = mapped_column(BigInteger)
+    kind: Mapped[str] = mapped_column(String(24))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)

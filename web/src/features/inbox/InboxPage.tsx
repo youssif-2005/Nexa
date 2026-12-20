@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Bell, Bot, Camera, CheckCircle2, Download, Eye, Hand, Inbox, Phone, Plus, Send, Trash2, Users } from 'lucide-react';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { formatDate, formatNumber, formatTime } from '@/lib/format';
-import { api, ApiError } from '@/api/client';
+import { api } from '@/api/client';
 import { queryKeys, useChatbot, useInbox, useNotifyList, useTelegram } from '@/api/hooks';
 import type { ChatbotSettings, ChatMessage, InboxChannel, InboxConversation } from '@/api/types';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -13,18 +13,17 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { ChatPanel } from '@/components/ui/ChatPanel';
-import { Checkbox, Switch } from '@/components/ui/Checkbox';
+import { Switch } from '@/components/ui/Checkbox';
 import { ChoiceGroup } from '@/components/ui/ChoiceGroup';
-import { ConfirmDialog } from '@/components/ui/Dialog';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Field } from '@/components/ui/Field';
 import { Input, Textarea } from '@/components/ui/Input';
-import { PasswordInput } from '@/components/ui/PasswordInput';
 import { SkeletonCard } from '@/components/ui/Skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { toast } from '@/stores/toast';
 import { useLang } from '@/features/analyst/AnalysisView';
 import { useWhen } from '@/features/dashboard/widgets';
+import { TelegramSetup as TelegramCard } from '@/features/integrations/TelegramSetup';
 
 export function InboxPage() {
   const { t } = useTranslation();
@@ -205,142 +204,6 @@ function FaqEditor({ faqs, onChange }: { faqs: ChatbotSettings['faqs']; onChange
         {t('inboxPage.bot.faqAdd')}
       </Button>
     </fieldset>
-  );
-}
-
-export function TelegramCard() {
-  const { t } = useTranslation();
-  const lang = useLang();
-  const queryClient = useQueryClient();
-  const telegram = useTelegram();
-  const [replacing, setReplacing] = useState(false);
-  const [token, setToken] = useState('');
-  const [consent, setConsent] = useState(false);
-  const [errors, setErrors] = useState<{ token?: string; consent?: string }>({});
-  const [loading, setLoading] = useState(false);
-  const conn = telegram.data;
-
-  const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: queryKeys.telegram });
-    void queryClient.invalidateQueries({ queryKey: ['telegram-connected'] });
-    void queryClient.invalidateQueries({ queryKey: ['can-schedule'] });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
-  };
-
-  const connect = async () => {
-    const next = { token: token.trim() ? undefined : t('onboarding.connect.dialog.tokenRequired'), consent: consent ? undefined : t('onboarding.connect.dialog.consentRequired') };
-    setErrors(next);
-    if (next.token || next.consent) return;
-    setLoading(true);
-    try {
-      await api.telegram.connect(token);
-      setToken('');
-      setConsent(false);
-      setReplacing(false);
-      refresh();
-      toast({ tone: 'success', title: t('onboarding.connect.dialog.success') });
-    } catch (e) {
-      setErrors({ token: e instanceof ApiError && e.code === 'invalid_token' ? t('onboarding.connect.dialog.invalid') : t('auth.errors.network') });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const disconnect = async () => {
-    await api.telegram.disconnect();
-    refresh();
-    toast({ tone: 'info', title: t('inboxPage.telegram.disconnected') });
-  };
-
-  if (conn?.connected && !replacing)
-    return (
-      <Card className="flex flex-col gap-4 border-success">
-        <div className="flex flex-wrap items-center gap-4">
-          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-info-soft text-on-info-soft" aria-hidden>
-            <Send className="rtl-flip size-5" />
-          </span>
-          <div className="min-w-48 flex-1">
-            <p className="flex items-center gap-1.5 font-semibold text-foreground">
-              <CheckCircle2 className="size-4 text-success" aria-hidden />
-              {t('inboxPage.telegram.connectedTitle')}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              <Trans i18nKey="inboxPage.telegram.connectedBody" values={{ bot: `@${conn.botName}` }} components={{ bot: <span className="ltr-run font-medium text-foreground" /> }} />
-            </p>
-          </div>
-        </div>
-        <dl className="grid gap-3 rounded-md bg-surface-2 p-3 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-muted-foreground">{t('inboxPage.telegram.token')}</dt>
-            <dd className="ltr-run font-mono text-foreground">{conn.tokenMasked}</dd>
-          </div>
-          {conn.connectedAt && (
-            <div>
-              <dt className="text-muted-foreground">{t('inboxPage.telegram.since')}</dt>
-              <dd className="text-foreground">{formatDate(conn.connectedAt, lang)}</dd>
-            </div>
-          )}
-        </dl>
-        <p className="text-sm text-muted-foreground">{t('inboxPage.telegram.sameBot')}</p>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" size="sm" onClick={() => setReplacing(true)}>
-            {t('inboxPage.telegram.replace')}
-          </Button>
-          <ConfirmDialog
-            trigger={
-              <Button variant="ghost" size="sm">
-                {t('inboxPage.telegram.disconnect')}
-              </Button>
-            }
-            title={t('inboxPage.telegram.disconnectTitle')}
-            description={t('inboxPage.telegram.disconnectBody')}
-            confirmLabel={t('inboxPage.telegram.disconnect')}
-            onConfirm={() => void disconnect()}
-          />
-        </div>
-      </Card>
-    );
-
-  return (
-    <Card className="flex flex-col gap-4">
-      <div className="flex items-center gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-info-soft text-on-info-soft" aria-hidden>
-          <Send className="rtl-flip size-5" />
-        </span>
-        <div>
-          <h2 className="text-lg font-semibold text-foreground">{t('inboxPage.telegram.connectTitle')}</h2>
-          <p className="text-sm text-muted-foreground">{t('inboxPage.telegram.connectBody')}</p>
-        </div>
-      </div>
-      <ol className="flex list-inside list-decimal flex-col gap-2 text-foreground marker:font-semibold">
-        <li>
-          <Trans i18nKey="onboarding.connect.dialog.step1" components={{ code: <code className="ltr-run rounded-sm bg-surface-2 px-1 font-mono text-sm" /> }} />
-        </li>
-        <li>{t('onboarding.connect.dialog.step2')}</li>
-        <li>{t('onboarding.connect.dialog.step3')}</li>
-      </ol>
-      <Field label={t('onboarding.connect.dialog.token')} help={t('inboxPage.telegram.tokenHelp')} error={errors.token} required>
-        {(a) => <PasswordInput {...a} value={token} autoComplete="off" spellCheck={false} onChange={(e) => setToken(e.target.value)} />}
-      </Field>
-      <div>
-        <Checkbox label={t('onboarding.connect.dialog.consent')} checked={consent} onCheckedChange={setConsent} aria-invalid={errors.consent ? true : undefined} aria-describedby={errors.consent ? 'tg-consent' : undefined} />
-        {errors.consent && (
-          <p id="tg-consent" className="text-sm text-danger">
-            {errors.consent}
-          </p>
-        )}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Button loading={loading} onClick={() => void connect()}>
-          {t(loading ? 'onboarding.connect.dialog.submitting' : 'onboarding.connect.dialog.submit')}
-        </Button>
-        {replacing && (
-          <Button variant="ghost" onClick={() => setReplacing(false)}>
-            {t('common.cancel')}
-          </Button>
-        )}
-      </div>
-    </Card>
   );
 }
 

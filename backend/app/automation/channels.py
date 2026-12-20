@@ -1,5 +1,5 @@
-"""Channel adapters (AUTOMATION.md section 4). Telegram arrives in Phase 4b; until then publishing to it fails
-with `not_connected` (no retries). Tests register a fake adapter with `set_adapter`."""
+"""Channel adapters (AUTOMATION.md section 4). Telegram is real since Phase 4b (app.telegram.service); other
+platforms fail with `not_connected` (no retries). Tests can register a fake adapter with `set_adapter`."""
 
 from dataclasses import dataclass
 from typing import Protocol
@@ -12,10 +12,11 @@ from app.models import Post
 class ChannelError(Exception):
     """A send that did not happen. retryable=False means trying again will not help."""
 
-    def __init__(self, code: str, retryable: bool = True):
+    def __init__(self, code: str, retryable: bool = True, retry_after: int | None = None):
         super().__init__(code)
         self.code = code
         self.retryable = retryable
+        self.retry_after = retry_after  # seconds the platform asked us to wait (Telegram 429)
 
 
 @dataclass
@@ -48,4 +49,10 @@ def set_adapter(platform: str, adapter: ChannelAdapter | None) -> None:
 
 
 def adapter_for(platform: str) -> ChannelAdapter:
-    return _overrides.get(platform) or NotConnected(platform)
+    if platform in _overrides:
+        return _overrides[platform]
+    if platform == "telegram":
+        from app.telegram.service import TelegramAdapter
+
+        return TelegramAdapter()
+    return NotConnected(platform)

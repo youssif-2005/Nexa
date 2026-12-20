@@ -5,7 +5,7 @@ import { campaignTexts } from './mock/occasions';
 import * as chatbotMock from './mock/chatbot';
 import i18n from '@/i18n';
 import { ApiError, atLeast, dataUrlToFile, http } from './http';
-import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, Occasion, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, DataInsight, Conversation, ConversationSummary, TelegramConnection, ChatbotSettings, InboxConversation, InboxChannel, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
+import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, Occasion, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, DataInsight, Conversation, ConversationSummary, TelegramConnection, TelegramLinkCode, TelegramTestResult, ChatbotSettings, InboxConversation, InboxChannel, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
 import { campaignCost } from './types';
 
 /**
@@ -169,13 +169,11 @@ const posts = () => postsSeen;
 
 
 /** One Telegram bot for the account: it publishes posts and answers customers. */
-const telegramConnection = (): TelegramConnection => {
-  const db = readDb();
-  if (db.telegram) return db.telegram;
-  if (db.isNewAccount) return db.setup?.telegram ? { connected: true, botName: 'nexa_demo_bot', tokenMasked: '••••••••', connectedAt: new Date().toISOString() } : { connected: false };
-  return { connected: true, botName: 'benwhekaya_bot', tokenMasked: '7381294056:••••••••kQ9x', connectedAt: new Date(Date.now() - 30 * 86400000).toISOString() };
-};
-const telegramConnected = () => telegramConnection().connected;
+/** Real since Phase 4b: posts can go out (a working bot and a channel where it may post). */
+const telegramReady = () =>
+  http<TelegramConnection>('GET', '/integrations/telegram')
+    .then((c) => !!c.ready)
+    .catch(() => false);
 
 
 const planCredits: Record<User['plan'], number> = { free: 30, pro: 400, business: 1500 };
@@ -481,7 +479,7 @@ export const api = {
       const db = readDb();
       // MOCK until Phase 4e: customer messages.
       const stats = { ...real.posts, newMessages: db.isNewAccount ? 0 : mock.demoDashboard.newMessages };
-      const telegram = telegramConnected();
+      const telegram = await telegramReady();
       const top: Suggestion[] = real.topProduct ? [{ id: 's0', kind: 'post_top_product', params: { product: real.topProduct }, href: '/app/content' }] : [];
       if (!db.isNewAccount) {
         return {
@@ -586,10 +584,8 @@ export const api = {
     /** Path B: brand proposal from the server (the text model joins in Phase 2). */
     buildBrand: (input: { type: BusinessType; tone?: Tone }) => atLeast(3000, http<BrandProposal>('POST', '/onboarding/build-brand', { body: input })),
     /** MOCK until Phase 4 (Telegram): checks the token format only. */
-    connectTelegram: (token: string) =>
-      /^\d{6,12}:[\w-]{30,}$/.test(token.trim())
-        ? respond<{ botName: string }>({ botName: 'nexa_demo_bot' }, 1200)
-        : fail(new ApiError('invalid_token'), 1200),
+    /** Real since Phase 4b: the dialog asks for consent before this is called. */
+    connectTelegram: (token: string) => http<TelegramConnection>('POST', '/integrations/telegram', { body: { token: token.trim(), consent: true } }).then((c) => ({ botName: c.botName ?? '' })),
     /** Stored on the server (analysis comes in Phase 3). */
     uploadFile: (file: File) => {
       const form = new FormData();
@@ -670,20 +666,15 @@ export const api = {
     remove: (id: string) => http<Conversation>('DELETE', `/assistant/conversations/${id}`).then((removed) => ({ removed })),
     restore: (conv: Conversation) => http<ConversationSummary>('POST', `/assistant/conversations/${conv.id}/restore`).then(() => ({ ok: true as const })),
   },
+  /** Real since Phase 4b. The token goes in once; only its mask ever comes back. */
   telegram: {
-    get: () => respond<TelegramConnection>(telegramConnection(), 200),
-    /** Mock check of a bot token (format only). Only a masked copy is kept. */
-    connect: (token: string) => {
-      const t = token.trim();
-      if (!/^\d{6,12}:[\w-]{30,}$/.test(t)) return fail(new ApiError('invalid_token'), 1200);
-      const conn: TelegramConnection = { connected: true, botName: `${generateContext().brand === mock.demoBrandKit.brand_name ? 'benwhekaya' : 'nexa_shop'}_bot`, tokenMasked: `${t.split(':')[0]}:••••••••${t.slice(-4)}`, connectedAt: new Date().toISOString() };
-      writeDbField({ telegram: conn });
-      return respond(conn, 1200);
-    },
-    disconnect: () => {
-      writeDbField({ telegram: { connected: false } });
-      return respond({ ok: true as const }, 400);
-    },
+    get: () => http<TelegramConnection>('GET', '/integrations/telegram'),
+    connect: (token: string, consent: boolean) => http<TelegramConnection>('POST', '/integrations/telegram', { body: { token: token.trim(), consent } }),
+    disconnect: () => http<{ ok: true }>('DELETE', '/integrations/telegram'),
+    setChannel: (channel: string) => http<TelegramConnection>('POST', '/integrations/telegram/channel', { body: { channel } }),
+    linkCode: () => http<TelegramLinkCode>('POST', '/integrations/telegram/link-code'),
+    /** Checks the bot and the channel, then sends a test message to the owner's Telegram. */
+    test: () => http<TelegramTestResult>('POST', '/integrations/telegram/test'),
   },
   chatbot: {
     get: () => {
@@ -720,7 +711,8 @@ export const api = {
     update: (settings: AutopilotSettings) => http<AutopilotSettings>('PUT', '/automation', { body: settings }),
     /** MOCK until Phase 4d: the best time comes from demo data. */
     bestTime: () => respond<BestTime>(mock.bestTime, 150),
-    telegram: () => respond(telegramConnected(), 100),
+    /** Real: whether posts can go out on Telegram. */
+    telegram: telegramReady,
     /**
      * Next week's plan from the settings. Status follows the mode: drafts (manual),
      * waiting for approval (with approval) or scheduled (fully automatic).
@@ -752,8 +744,8 @@ export const api = {
       return { ok: true as const };
     },
     ideas: () => http<string[]>('GET', '/content/ideas'),
-    /** MOCK until Phase 4: whether scheduling can publish (Telegram connected). */
-    canSchedule: () => respond(telegramConnected(), 100),
+    /** Real: whether scheduling can publish (Telegram bot and channel ready). */
+    canSchedule: telegramReady,
   },
   images: {
     list: () => http<GeneratedImage[]>('GET', '/images'),
