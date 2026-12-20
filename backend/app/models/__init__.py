@@ -203,6 +203,26 @@ class ContentItem(WorkspaceScoped, TimestampMixin, Base):
     deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
 
+class GeneratedImageRow(WorkspaceScoped, Base):
+    """An Image Studio image: the provider's base picture (no text) and the final one with the overlay."""
+
+    __tablename__ = "images"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    source: Mapped[str] = mapped_column(String(12), default="generated")  # generated | upload | occasion
+    request: Mapped[dict | None] = mapped_column(JSON)  # prompt, ratio, style, useBrand
+    colors: Mapped[dict] = mapped_column(JSON)
+    seed: Mapped[int] = mapped_column(Integer)
+    provider: Mapped[str] = mapped_column(String(20))
+    base_file_id: Mapped[str] = mapped_column(String(32), ForeignKey("files.id"))
+    final_file_id: Mapped[str] = mapped_column(String(32), ForeignKey("files.id"))
+    overlay: Mapped[dict] = mapped_column(JSON)  # text, position, font
+    generation_id: Mapped[str | None] = mapped_column(String(32), index=True)
+    regenerations: Mapped[int] = mapped_column(Integer, default=0)
+    created_by: Mapped[str | None] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now, index=True)
+    deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
 __all__ = [
     "Base",
     "User",
@@ -220,4 +240,5 @@ __all__ = [
     "AiCache",
     "ContentGeneration",
     "ContentItem",
+    "GeneratedImageRow",
 ]

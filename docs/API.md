@@ -141,12 +141,12 @@ Validation: allowed types by **magic bytes** (`png`, `jpg`, `webp`, sanitized `s
 
 | Method | Path | Body | Returns |
 | --- | --- | --- | --- |
-| POST | `/images/generate` | `ImageRequest` + `{overlayText?}` | `GeneratedImage[4]` with `url` (charges `imageCost`) |
-| POST | `/images/{id}/regenerate` | | `GeneratedImage` |
-| PATCH | `/images/{id}/overlay` | `{text, position, font?}` | `GeneratedImage` (re-renders overlay only, free) |
+| POST | `/images/generate` | `ImageRequest` + `{overlayText?}` | `GeneratedImage[4]` with `url` (final, JPEG) and `baseUrl` (no text, PNG); charges 2 credits, refunded if the run fails |
+| POST | `/images/{id}/regenerate` | | `GeneratedImage` (new picture, same text; free, max 3 per image, then `429 limit`) |
+| PATCH | `/images/{id}/overlay` | `{text (≤80, may be empty), position: top\|center\|bottom}` | `GeneratedImage` (redraws the text on the saved base picture; no model call, free) |
 | GET | `/images` | | `GeneratedImage[]` |
-| GET | `/images/ideas` | | `string[]` |
-| DELETE | `/images/{id}` · POST `/images/{id}/restore` | | `ok` |
+| GET | `/images/ideas` | | `string[]` (by business type, no AI) |
+| DELETE | `/images/{id}` · POST `/images/{id}/restore` | | `ok` / `GeneratedImage` (soft delete) |
 
 ## Posts and Scheduler (Phase 4, list/create in Phase 3 as drafts)
 

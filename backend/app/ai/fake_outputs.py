@@ -99,6 +99,11 @@ def _ideas(inputs):
     return {"ideas": ["منتج الأسبوع", "ورا الكواليس", "رأي العملاء"]}
 
 
+def _headline(inputs):
+    words = str(inputs.get("prompt", "")).split()[:5]
+    return {"headline": " ".join(words) or "جديد عندنا"}
+
+
 FAKE_CONTENT = {
     "content_post": _posts,
     "content_ad": _ads,
@@ -106,4 +111,5 @@ FAKE_CONTENT = {
     "content_hashtags": _hashtag_sets,
     "hashtag_suggest": _suggest,
     "content_ideas": _ideas,
+    "image_headline": _headline,
 }

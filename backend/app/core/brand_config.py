@@ -65,3 +65,21 @@ TOPIC_IDEAS: dict[str, list[str]] = {
     "services": ["خدمة جديدة", "استشارة مجانية", "خصم الحجز المبكر"],
     "other": ["منتج جديد", "عرض الأسبوع", "قصة البراند"],
 }
+
+# Image Studio (moved from the frontend mock): quick prompt ideas and the palettes used when
+# "use my Brand Kit" is off.
+IMAGE_PROMPT_IDEAS: dict[str, list[str]] = {
+    "cafe": ["كوباية سبانش لاتيه على ترابيزة خشب", "عرض المذاكرة: قهوة وكتب", "آيس كوفي بالكراميل في يوم صيف"],
+    "restaurant": ["طبق مشويات على ترابيزة العيلة", "عرض الغدا: وجبة وكانز", "طبق الشيف الجديد"],
+    "pharmacy": ["منتجات عناية بالبشرة على رف أبيض", "نصيحة صحية للشتا", "عرض الفيتامينات"],
+    "online_store": ["تشكيلة جديدة على خلفية سادة", "شحن مجاني لكل الطلبات", "عرض نهاية الأسبوع"],
+    "services": ["فريقنا في الشغل", "خصم الحجز المبكر", "خدمة جديدة"],
+    "other": ["منتج جديد", "عرض الأسبوع", "قصة البراند"],
+}
+STYLE_PALETTES: dict[str, dict[str, str]] = {
+    "minimal": {"primary": "#1F2937", "secondary": "#F5F5F4", "accent": "#A8A29E"},
+    "bold": {"primary": "#B91C1C", "secondary": "#FEF3C7", "accent": "#F59E0B"},
+    "photo": {"primary": "#3F2A1E", "secondary": "#E7D7C9", "accent": "#B07A4A"},
+    "illustration": {"primary": "#1D4ED8", "secondary": "#E0F2FE", "accent": "#F97316"},
+    "festive": {"primary": "#6D28D9", "secondary": "#FDF4FF", "accent": "#FACC15"},
+}

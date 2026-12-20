@@ -97,6 +97,10 @@ class IdeasOut(Strict):
     ideas: list[str] = Field(min_length=3, max_length=5, description="short post topics, 2 to 5 words each")
 
 
+class ImageHeadlineOut(Strict):
+    headline: str = Field(description="2 to 6 words to print on the image")
+
+
 SCHEMAS: dict[str, type[BaseModel]] = {
     "smoke": SmokeOut,
     "brand_kit_build": BrandBuildOut,
@@ -107,4 +111,5 @@ SCHEMAS: dict[str, type[BaseModel]] = {
     "content_hashtags": HashtagSetsOut,
     "hashtag_suggest": HashtagSuggestOut,
     "content_ideas": IdeasOut,
+    "image_headline": ImageHeadlineOut,
 }

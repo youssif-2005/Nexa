@@ -7,6 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.1",
     "anthropic>=2.23.0",
+    "arabic-reshaper>=3.1.0",
     "email-validator>=2.4.0",
     "fastapi>=0.168.3",
     "google-genai>=3.12.0",
@@ -15,6 +16,7 @@ dependencies = [
     "pwdlib[argon2]>=0.4.2",
     "pydantic-settings>=2.16.4",
     "pyjwt>=2.15.1",
+    "python-bidi>=0.6.12",
     "python-multipart>=0.0.37",
     "pyyaml>=6.0.5",
     "sqlalchemy>=2",
@@ -34,6 +36,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "fonttools[woff]>=4.69.1",
     "httpx>=0.29.0",
     "pytest>=9.2.0",
     "ruff>=0.17.8",

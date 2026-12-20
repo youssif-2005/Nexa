@@ -20,6 +20,7 @@ tasks:
   content_hashtags:      {prompt: content_hashtags, version: v1, models: [haiku, sonnet], credits: 1, effort: low}
   hashtag_suggest:       {prompt: hashtag_suggest, version: v1, models: [haiku, sonnet], credits: 0, effort: low}
   content_ideas:         {prompt: content_ideas, version: v1, models: [haiku, sonnet, gemini_dev], credits: 0, effort: low}
+  image_headline:        {prompt: image_headline, version: v1, models: [haiku, sonnet, gemini_dev], credits: 0, effort: low}
   short_caption:         {prompt: short_caption, version: v1, models: [haiku, sonnet], credits: 0, effort: low}
   autopilot_post:        {prompt: autopilot_post, version: v1, models: [sonnet, haiku], credits: 1}
   occasion_campaign:     {prompt: occasion_campaign, version: v1, models: [sonnet, haiku, gemini_dev], credits: 3}

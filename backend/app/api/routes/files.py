@@ -39,6 +39,8 @@ def list_files(purpose: str | None = None, ctx: Ctx = Depends(current_ctx), db: 
     q = scoped(File, ctx.wid).where(File.deleted_at.is_(None)).order_by(File.created_at.desc())
     if purpose:
         q = q.where(File.purpose == purpose)
+    else:
+        q = q.where(File.purpose != "generated_image")  # Image Studio files are listed by /images
     return [out(f) for f in db.scalars(q)]
 
 

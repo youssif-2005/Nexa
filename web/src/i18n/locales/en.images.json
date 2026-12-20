@@ -2,7 +2,10 @@
   "images": {
     "title": "Image Studio",
     "description": "Describe the image you need, and NEXA makes it with your brand colors and logo.",
-    "tabs": { "create": "Create", "library": "Image library ({{n}})" },
+    "tabs": {
+      "create": "Create",
+      "library": "Image library ({{n}})"
+    },
     "fromContent": "We brought the text from Content Studio. Edit it if you like.",
     "prompt": "Describe the image",
     "promptPlaceholder": "For example: a Spanish latte on a wooden table, warm mood",
@@ -33,7 +36,12 @@
     "creditsLeft": "You have {{n}} credits left",
     "notEnough": "You don't have enough credits for this.",
     "upgrade": "Upgrade plan",
-    "stages": ["Reading your description...", "Applying your brand colors...", "Drawing the images...", "Polishing the details..."],
+    "stages": [
+      "Reading your description...",
+      "Applying your brand colors...",
+      "Drawing the images...",
+      "Polishing the details..."
+    ],
     "progressLabel": "Image {{n}} is being made",
     "idle": {
       "title": "Ready to draw",
@@ -41,7 +49,7 @@
     },
     "results": {
       "title": "Images",
-      "note": "These are demo images that show the layout. Real images come once an image model is connected.",
+      "note": "The picture itself is still a placeholder until we connect the image model, but the text, logo and colors on it are real and come from your Brand Kit.",
       "image": "Image {{n}}",
       "download": "Download",
       "downloaded": "Image downloaded",
@@ -51,7 +59,9 @@
       "addToPost": "Make a post with it",
       "schedule": "Schedule it",
       "actions": "Actions for {{name}}",
-      "regenerating": "Making a new image..."
+      "regenerating": "Making a new image...",
+      "regenerateFailed": "We couldn't make a new image right now. Try again.",
+      "regenerateLimit": "You've reached the most new versions for this image. Start a new run."
     },
     "schedule": {
       "captionPlaceholder": "Write the post text"
@@ -74,6 +84,22 @@
       "title": "Attached image",
       "body": "It will be published with the post when you schedule it.",
       "remove": "Remove image"
+    },
+    "overlay": {
+      "title": "Edit the text on the image",
+      "description": "We redraw the same picture with your new text. Free, no new generation.",
+      "text": "Text",
+      "help": "Up to {{n}} characters. Leave it empty for no text.",
+      "tooLong": "The text is too long. Keep it to {{n}} characters.",
+      "position": "Text position",
+      "positions": {
+        "top": "Top",
+        "center": "Middle",
+        "bottom": "Bottom"
+      },
+      "save": "Save",
+      "saved": "The text on the image was updated",
+      "failed": "We couldn't update the image. Try again."
     }
   }
 }

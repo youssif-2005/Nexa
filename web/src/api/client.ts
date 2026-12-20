@@ -8,8 +8,8 @@ import * as chatbotMock from './mock/chatbot';
 import { formatCurrency, formatDate, formatPercent, formatTime } from '@/lib/format';
 import i18n from '@/i18n';
 import { ApiError, atLeast, dataUrlToFile, http } from './http';
-import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, Occasion, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, AnswerIntent, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, AssistantCard, Conversation, ConversationSummary, TelegramConnection, ChatbotSettings, InboxConversation, InboxChannel, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
-import { analysisCost, campaignCost, imageCost, imagesPerRun, maxCompetitors } from './types';
+import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, Occasion, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, AnswerIntent, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, AssistantCard, Conversation, ConversationSummary, TelegramConnection, ChatbotSettings, InboxConversation, InboxChannel, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
+import { analysisCost, campaignCost, maxCompetitors } from './types';
 
 /**
  * API client. Every screen calls these functions (through the hooks in
@@ -17,6 +17,8 @@ import { analysisCost, campaignCost, imageCost, imagesPerRun, maxCompetitors } f
  *
  * REAL (backend /api/v1, Phase 1): auth, account profile, plans, brand kit, business profile,
  * onboarding (logo analysis, brand builder, data upload, complete), brand options and palettes.
+ * REAL (Phase 3b): Image Studio (runs of 4, regenerate one, edit the text on an image, library, ideas).
+ * The picture itself still comes from the placeholder image provider (IMAGE_PROVIDER=fake).
  * REAL (Phase 3a): Content Studio (generate, regenerate, saved library, hashtag suggestions, topic
  * ideas) and the credits balance and usage. Credits spent by tools that are still mocked are added on
  * top locally for this page load, so their counters keep moving until those tools are real.
@@ -786,6 +788,7 @@ export const api = {
       const made: ScheduledPost[] = [{ ...base, id: `p_occ_${Date.now()}_g`, caption: campaign.greeting.text, scheduledAt: campaign.greeting.scheduledAt, imageUrl: `image:${campaign.greeting.image.id}` }];
       if (campaign.includeOffer) made.push({ ...base, id: `p_occ_${Date.now()}_a`, caption: campaign.announcement.text, scheduledAt: campaign.announcement.scheduledAt });
       postsMem = [...posts(), ...made];
+      // MOCK until Phase 4: occasion images stay in this page-load list, not in the real image library.
       imagesMem = [campaign.greeting.image, ...images().filter((i) => i.id !== campaign.greeting.image.id)];
       const st = occasionState();
       const { [o.id]: _done, ...rest } = st.campaigns;
@@ -1086,45 +1089,21 @@ export const api = {
     canSchedule: () => respond(telegramConnected(), 100),
   },
   images: {
-    list: () => respond<GeneratedImage[]>(images(), 300),
-    ideas: () => respond<string[]>(imagesMock.promptIdeas[generateContext().type], 150),
-    /** Generates imagesPerRun images for the request (they also land in the library). */
-    generate: (req: ImageRequest): Promise<GeneratedImage[]> => {
-      const c = creditsNow();
-      if (c.total - c.used < imageCost) return fail(new ApiError('no_credits'), 600);
-      spend('images', imageCost);
-      const db = readDb();
-      const brand = db.brand ?? mock.demoBrandKit;
-      const base = Date.now();
-      const made = Array.from({ length: imagesPerRun }, (_, i): GeneratedImage => ({
-        ...req,
-        prompt: req.prompt.trim(),
-        id: `img_${base}_${i}`,
-        // seed % 3 picks the color roles, so the run's images differ from each other.
-        seed: i + 3 * Math.floor(Math.random() * 1000),
-        colors: req.useBrand ? { ...brand.colors } : imagesMock.stylePalettes[req.style],
-        brandName: brand.brand_name,
-        logoUrl: brand.logo_url,
-        createdAt: new Date(base + i).toISOString(),
-      }));
-      imagesMem = [...made, ...images()];
-      return respond(made, 3200);
+    list: () => http<GeneratedImage[]>('GET', '/images'),
+    ideas: () => http<string[]>('GET', '/images/ideas'),
+    /** Generates imagesPerRun images for the request (they also land in the library). Costs imageCost credits. */
+    generate: (req: ImageRequest) => http<GeneratedImage[]>('POST', '/images/generate', { body: req }),
+    /** Another take on one image, with the same settings and text. Included in the run's cost. */
+    regenerate: (id: string) => http<GeneratedImage>('POST', `/images/${encodeURIComponent(id)}/regenerate`),
+    /** Redraws the text on the same picture. Free, no new generation. */
+    editOverlay: (id: string, overlay: ImageOverlay) => http<GeneratedImage>('PATCH', `/images/${encodeURIComponent(id)}/overlay`, { body: overlay }),
+    remove: async (id: string) => {
+      await http('DELETE', `/images/${encodeURIComponent(id)}`);
+      return { ok: true as const };
     },
-    /** Another take on one image, with the same settings. Included in the run's cost. */
-    regenerate: (id: string): Promise<GeneratedImage> => {
-      const old = images().find((x) => x.id === id);
-      if (!old) return fail(new ApiError('unknown'));
-      const next = { ...old, seed: old.seed + 3 * (1 + Math.floor(Math.random() * 300)) + 1, createdAt: new Date().toISOString() };
-      imagesMem = images().map((x) => (x.id === id ? next : x));
-      return respond(next, 2000);
-    },
-    remove: (id: string) => {
-      imagesMem = images().filter((x) => x.id !== id);
-      return respond({ ok: true as const }, 300);
-    },
-    restore: (img: GeneratedImage) => {
-      imagesMem = [img, ...images()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-      return respond({ ok: true as const }, 200);
+    restore: async (img: GeneratedImage) => {
+      await http('POST', `/images/${encodeURIComponent(img.id)}/restore`);
+      return { ok: true as const };
     },
   },
   data: {

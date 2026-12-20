@@ -310,9 +310,17 @@ export interface ImageRequest {
   useBrand: boolean;
 }
 
+export type OverlayPosition = 'top' | 'center' | 'bottom';
+
+/** The words printed on an image; editing them redraws the image without a new generation. */
+export interface ImageOverlay {
+  text: string;
+  position: OverlayPosition;
+}
+
 /**
- * A generated image. The mock draws it in the browser from these fields (a
- * placeholder composition); the real backend returns `url` from the image model.
+ * A generated image. The backend returns `url` (the final picture with the text and logo burned in);
+ * images without `url` (still-mocked occasion campaigns) are drawn in the browser from these fields.
  */
 export interface GeneratedImage extends ImageRequest {
   id: string;
@@ -322,6 +330,9 @@ export interface GeneratedImage extends ImageRequest {
   brandName: string;
   logoUrl: string;
   url?: string;
+  /** The provider's picture before the overlay. */
+  baseUrl?: string;
+  overlay?: ImageOverlay;
   createdAt: string;
 }
 

@@ -1,10 +1,18 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarPlus, Download, FilePlus2, MoreHorizontal, PenLine, RefreshCw, Sparkles, Trash2 } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { CalendarPlus, Download, FilePlus2, MoreHorizontal, PenLine, RefreshCw, Sparkles, Trash2, Type } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { formatDate } from '@/lib/format';
-import type { GeneratedImage } from '@/api/types';
+import { formatNumber } from '@/lib/format';
+import { api } from '@/api/client';
+import { queryKeys } from '@/api/hooks';
+import type { GeneratedImage, OverlayPosition } from '@/api/types';
+import { ChoiceGroup } from '@/components/ui/ChoiceGroup';
+import { Dialog } from '@/components/ui/Dialog';
+import { Field } from '@/components/ui/Field';
+import { Textarea } from '@/components/ui/Input';
 import { BrandSurface } from '@/components/ui/BrandSurface';
 import { Button } from '@/components/ui/Button';
 import { DropdownContent, DropdownItem, DropdownMenu, DropdownSeparator, DropdownTrigger } from '@/components/ui/DropdownMenu';
@@ -18,8 +26,92 @@ import { ImageArt, downloadPng, ratioClass } from './ImageArt';
 export function ImageThumb({ image, className, svgRef }: { image: GeneratedImage; className?: string; svgRef?: React.Ref<SVGSVGElement> }) {
   return (
     <BrandSurface colors={image.colors} className={cn('overflow-hidden', ratioClass[image.ratio], className)}>
-      <ImageArt ref={svgRef} image={image} className="block size-full" />
+      {image.url ? (
+        <img src={image.url} alt={image.overlay?.text || image.prompt} loading="lazy" decoding="async" className="block size-full object-cover" />
+      ) : (
+        <ImageArt ref={svgRef} image={image} className="block size-full" />
+      )}
     </BrandSurface>
+  );
+}
+
+/** Saves the server image (already has the text and logo) under a readable name. */
+async function downloadUrl(url: string, fileName: string) {
+  const res = await fetch(url, { credentials: 'include' });
+  if (!res.ok) throw new Error('download');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(await res.blob());
+  a.download = fileName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+export const OVERLAY_MAX = 80;
+const POSITIONS: OverlayPosition[] = ['top', 'center', 'bottom'];
+
+/** Change the words on an image (and where they sit). Redraws the same picture: free, no new generation. */
+function OverlayDialog({ image, open, onOpenChange }: { image: GeneratedImage; open: boolean; onOpenChange: (o: boolean) => void }) {
+  const { t } = useTranslation();
+  const lang = useLang();
+  const queryClient = useQueryClient();
+  const [text, setText] = useState(image.overlay?.text ?? '');
+  const [position, setPosition] = useState<OverlayPosition>(image.overlay?.position ?? 'bottom');
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (open) {
+      setText(image.overlay?.text ?? '');
+      setPosition(image.overlay?.position ?? 'bottom');
+      setError(undefined);
+    }
+  }, [open, image.overlay]);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (text.trim().length > OVERLAY_MAX) return setError(t('images.overlay.tooLong', { n: formatNumber(OVERLAY_MAX, lang) }));
+    setBusy(true);
+    try {
+      const next = await api.images.editOverlay(image.id, { text: text.trim(), position });
+      queryClient.setQueryData<GeneratedImage[]>(queryKeys.images, (old) => (old ?? []).map((x) => (x.id === next.id ? next : x)));
+      window.dispatchEvent(new CustomEvent<GeneratedImage>('nexa:image-updated', { detail: next }));
+      onOpenChange(false);
+      toast({ tone: 'success', title: t('images.overlay.saved') });
+    } catch {
+      toast({ tone: 'error', title: t('images.overlay.failed') });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange} title={t('images.overlay.title')} description={t('images.overlay.description')}>
+      <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-4">
+        <Field label={t('images.overlay.text')} help={t('images.overlay.help', { n: formatNumber(OVERLAY_MAX, lang) })} error={error}>
+          {(c) => (
+            <Textarea
+              {...c}
+              dir="auto"
+              rows={2}
+              maxLength={OVERLAY_MAX + 20}
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                setError(undefined);
+              }}
+            />
+          )}
+        </Field>
+        <ChoiceGroup legend={t('images.overlay.position')} value={position} onChange={(v) => setPosition(v as OverlayPosition)} options={POSITIONS.map((p) => ({ value: p, label: t(`images.overlay.positions.${p}`) }))} />
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+            {t('common.cancel')}
+          </Button>
+          <Button type="submit" loading={busy}>
+            {t('images.overlay.save')}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 
@@ -40,12 +132,14 @@ export function ImageCard({ image, label, regenerating, onRegenerate, onEditProm
   const navigate = useNavigate();
   const svgRef = useRef<SVGSVGElement>(null);
   const [scheduling, setScheduling] = useState(false);
+  const [editingText, setEditingText] = useState(false);
   const titleId = `img-${image.id}`;
 
   const download = async () => {
-    if (!svgRef.current) return;
     try {
-      await downloadPng(svgRef.current, image, `nexa-${image.ratio}-${image.id}.png`);
+      if (image.url) await downloadUrl(image.url, `nexa-${image.ratio}-${image.id}.jpg`);
+      else if (svgRef.current) await downloadPng(svgRef.current, image, `nexa-${image.ratio}-${image.id}.png`);
+      else return;
       toast({ tone: 'success', title: t('images.results.downloaded') });
     } catch {
       toast({ tone: 'error', title: t('states.aiFailedTitle') });
@@ -81,6 +175,12 @@ export function ImageCard({ image, label, regenerating, onRegenerate, onEditProm
               </Button>
             </DropdownTrigger>
             <DropdownContent>
+              {image.url && (
+                <DropdownItem onSelect={() => setEditingText(true)}>
+                  <Type className="size-4" aria-hidden />
+                  {t('images.overlay.title')}
+                </DropdownItem>
+              )}
               <DropdownItem onSelect={onEditPrompt}>
                 <PenLine className="size-4" aria-hidden />
                 {t('images.results.editPrompt')}
@@ -118,6 +218,7 @@ export function ImageCard({ image, label, regenerating, onRegenerate, onEditProm
           </Button>
         </div>
       </div>
+      {image.url && <OverlayDialog image={image} open={editingText} onOpenChange={setEditingText} />}
       <ScheduleDialog open={scheduling} onOpenChange={setScheduling} caption="" image={`image:${image.id}`} imagePreview={<ImageThumb image={image} />} />
     </article>
   );

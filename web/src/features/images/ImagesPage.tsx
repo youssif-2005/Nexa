@@ -190,6 +190,16 @@ export function ImagesPage() {
     }
   };
 
+  // The text on an image can be edited from its card; keep this run's results in step.
+  useEffect(() => {
+    const onUpdated = (e: Event) => {
+      const next = (e as CustomEvent<GeneratedImage>).detail;
+      setResults((list) => list.map((x) => (x.id === next.id ? next : x)));
+    };
+    window.addEventListener('nexa:image-updated', onUpdated);
+    return () => window.removeEventListener('nexa:image-updated', onUpdated);
+  }, []);
+
   const regenerate = async (img: GeneratedImage) => {
     setRegenerating((r) => ({ ...r, [img.id]: true }));
     try {
@@ -197,6 +207,8 @@ export function ImagesPage() {
       setResults((list) => list.map((x) => (x.id === img.id ? next : x)));
       queryClient.setQueryData<GeneratedImage[]>(queryKeys.images, (old) => (old ?? []).map((x) => (x.id === img.id ? next : x)));
       toast({ tone: 'success', title: t('images.results.regenerated') });
+    } catch (err) {
+      toast({ tone: 'error', title: t(err instanceof ApiError && err.code === 'limit' ? 'images.results.regenerateLimit' : 'images.results.regenerateFailed') });
     } finally {
       setRegenerating((r) => ({ ...r, [img.id]: false }));
     }

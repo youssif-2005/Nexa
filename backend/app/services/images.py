@@ -1,0 +1,272 @@
+"""Image Studio: a run of 4 images (base picture from the provider + overlay in code), regenerate one,
+edit the overlay text for free, library with soft delete. Both files are kept: base (no text) and final."""
+
+import hashlib
+import io
+import random
+import time
+from datetime import UTC, datetime
+
+from PIL import Image
+from sqlalchemy.orm import Session
+
+from app.ai import config as aicfg
+from app.ai.service import run_text
+from app.core.brand_config import IMAGE_PROMPT_IDEAS, STYLE_PALETTES
+from app.core.errors import AppError
+from app.core.ids import new_id
+from app.core.security import utcnow
+from app.db.scoped import get_scoped, scoped
+from app.images import RATIO_SIZE
+from app.images.overlay import Overlay, compose, fit_to_ratio, to_jpeg
+from app.images.providers import NO_TEXT_SUFFIX, ImageJob, get_image_provider
+from app.models import AiCall, File, GeneratedImageRow
+from app.services import credits
+from app.services.brand import _logo_file_id, get_brand_kit, get_business
+from app.services.files import file_url, storage_path
+
+IMAGES_PER_RUN = 4
+FREE_REGENERATIONS = 3  # per image; included in the run's cost
+POSITIONS = ("bottom", "top", "center")
+TASK = "image_ad"
+
+
+def _price() -> int:
+    return int((aicfg._raw()[1].get("image_tasks") or {}).get(TASK, {}).get("credits", 2))
+
+
+def _store(db: Session, workspace_id: str, user_id: str | None, data: bytes, kind: str, name: str) -> File:
+    file_id = new_id("fil")
+    now = datetime.now(UTC)
+    key = f"{workspace_id}/{now:%Y/%m}/{file_id}.{kind}"
+    path = storage_path(key)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    row = File(
+        id=file_id, workspace_id=workspace_id, purpose="generated_image", original_name=name, storage_key=key,
+        mime="image/png" if kind == "png" else "image/jpeg", kind=kind, size_bytes=len(data),
+        sha256=hashlib.sha256(data).hexdigest(), status="ready", uploaded_by=user_id,
+    )  # fmt: skip
+    db.add(row)
+    return row
+
+
+def _load(db: Session, workspace_id: str, file_id: str) -> Image.Image:
+    f = get_scoped(db, File, workspace_id, file_id)
+    return Image.open(io.BytesIO(storage_path(f.storage_key).read_bytes()))
+
+
+def _logo(db: Session, workspace_id: str, brand: dict | None) -> Image.Image | None:
+    """The workspace's own logo as a raster image (SVG logos fall back to the brand name)."""
+    fid = _logo_file_id(db, workspace_id, (brand or {}).get("logo_url") or "")
+    if not fid:
+        return None
+    f = db.scalar(scoped(File, workspace_id).where(File.id == fid, File.deleted_at.is_(None)))
+    if f is None or f.kind not in ("png", "jpg", "webp"):
+        return None
+    return Image.open(storage_path(f.storage_key)).convert("RGBA")
+
+
+def _context(db: Session, workspace_id: str):
+    brand = get_brand_kit(db, workspace_id) or {}
+    return brand, _logo(db, workspace_id, brand)
+
+
+def out(row: GeneratedImageRow, brand: dict) -> dict:
+    req = row.request or {}
+    return {
+        "id": row.id,
+        "prompt": req.get("prompt", ""),
+        "ratio": req.get("ratio", "post"),
+        "style": req.get("style", "minimal"),
+        "useBrand": bool(req.get("useBrand", True)),
+        "seed": row.seed,
+        "colors": row.colors,
+        "brandName": brand.get("brand_name", ""),
+        "logoUrl": brand.get("logo_url", ""),
+        "url": file_url(row.final_file_id),
+        "baseUrl": file_url(row.base_file_id),
+        "overlay": {"text": row.overlay.get("text", ""), "position": row.overlay.get("position", "bottom")},
+        "createdAt": row.created_at,
+    }
+
+
+def _log_image_call(db, workspace_id, user_id, model: str, started: float, ok: bool, cost: float, error=None) -> AiCall:
+    row = AiCall(
+        id=new_id("aic"), workspace_id=workspace_id, user_id=user_id, task=TASK, provider=get_image_provider().name,
+        model=model, prompt_version="image_ad/v1", attempt=1, cost_usd=cost,
+        latency_ms=int((time.monotonic() - started) * 1000), ok=ok, error_code=error,
+    )  # fmt: skip
+    db.add(row)
+    db.commit()
+    if cost:
+        credits.add_usd(db, workspace_id, cost)
+    return row
+
+
+def _render(db, ctx, *, req: dict, colors: dict, seed: int, overlay: Overlay, brand: dict, logo) -> tuple[File, File]:
+    """One base picture from the provider, then the overlay. Returns (base file, final file)."""
+    w, h = RATIO_SIZE[req["ratio"]]
+    job = ImageJob(
+        prompt=f"{req['prompt']}. Style: {req['style']}. {NO_TEXT_SUFFIX}",
+        style=req["style"], width=w, height=h, seed=seed, colors=colors,
+    )  # fmt: skip
+    started = time.monotonic()
+    try:
+        result = get_image_provider().generate(job)
+    except AppError:
+        _log_image_call(db, ctx.wid, ctx.user.id, "unknown", started, False, 0, "provider_error")
+        raise
+    _log_image_call(db, ctx.wid, ctx.user.id, result.model, started, True, result.cost_usd)
+    base_img = fit_to_ratio(Image.open(io.BytesIO(result.png)), (w, h))
+    buf = io.BytesIO()
+    base_img.save(buf, "PNG", optimize=True)
+    base = _store(db, ctx.wid, ctx.user.id, buf.getvalue(), "png", f"nexa-{req['ratio']}-base.png")
+    final = _final(db, ctx, base_img, req=req, colors=colors, overlay=overlay, brand=brand, logo=logo)
+    return base, final
+
+
+def _final(db, ctx, base_img, *, req, colors, overlay: Overlay, brand: dict, logo) -> File:
+    composed = compose(
+        base_img, ratio=req["ratio"], overlay=overlay, colors=colors, brand_name=brand.get("brand_name", ""),
+        logo=logo, use_brand=bool(req.get("useBrand")),
+    )  # fmt: skip
+    return _store(db, ctx.wid, ctx.user.id, to_jpeg(composed.image), "jpg", f"nexa-{req['ratio']}.jpg")
+
+
+def headline_for(db, ctx, prompt: str, brand: dict) -> str:
+    """Short headline for the image (free text call); the prompt itself if the AI is unavailable."""
+    business = get_business(db, ctx.wid)
+    try:
+        data = run_text(
+            db, task="image_headline", workspace_id=ctx.wid, user_id=ctx.user.id,
+            inputs={"prompt": prompt, "brand": brand or None, "business": business,
+                    "language": brand.get("language", "egyptian")},
+        ).data  # fmt: skip
+        text = data.headline.strip()
+        if text:
+            return text[:80]
+    except AppError as e:
+        if e.code not in ("ai_unavailable", "ai_refused", "spend_cap"):
+            raise
+    return " ".join(prompt.split()[:8])
+
+
+def generate(db: Session, ctx, req: dict, overlay_text: str | None = None) -> list[dict]:
+    """A run of IMAGES_PER_RUN images. Costs the image_ad credits (refunded if the run fails)."""
+    credits.check_caps(db, ctx.wid)
+    reserve_id = credits.reserve(db, ctx.wid, _price(), TASK)
+    made_files: list[str] = []
+    try:
+        brand, logo = _context(db, ctx.wid)
+        colors = (
+            dict(brand.get("colors") or STYLE_PALETTES[req["style"]])
+            if req["useBrand"]
+            else STYLE_PALETTES[req["style"]]
+        )
+        colors = {k: colors.get(k) or STYLE_PALETTES[req["style"]][k] for k in ("primary", "secondary", "accent")}
+        text = overlay_text.strip() if overlay_text is not None else headline_for(db, ctx, req["prompt"], brand)
+        gen_id = new_id("ign")
+        base_seed = random.randrange(1, 10_000) * 3  # noqa: S311
+        rows: list[GeneratedImageRow] = []
+        for i in range(IMAGES_PER_RUN):
+            seed = base_seed + i  # seed % 3 rotates the color roles, so the 4 images differ
+            ov = Overlay(text=text, position=POSITIONS[i % 3], font=(brand.get("fonts") or {}).get("heading"))
+            base, final = _render(db, ctx, req=req, colors=colors, seed=seed, overlay=ov, brand=brand, logo=logo)
+            made_files += [base.id, final.id]
+            row = GeneratedImageRow(
+                id=new_id("img"), workspace_id=ctx.wid, source="generated", request=req, colors=colors, seed=seed,
+                provider=get_image_provider().name, base_file_id=base.id, final_file_id=final.id,
+                overlay={"text": ov.text, "position": ov.position, "font": ov.font}, generation_id=gen_id,
+                created_by=ctx.user.id, created_at=utcnow(),
+            )  # fmt: skip
+            rows.append(row)
+        db.add_all(rows)  # only when the whole run worked
+        db.commit()
+        first_call = db.scalar(
+            scoped(AiCall, ctx.wid).where(AiCall.task == TASK, AiCall.ok.is_(True)).order_by(AiCall.created_at.desc())
+        )
+        credits.commit(db, ctx.wid, reserve_id, first_call.id if first_call else None)
+        return [out(r, brand) for r in rows]
+    except BaseException:
+        db.rollback()
+        _retire(db, ctx.wid, *made_files)
+        db.commit()
+        credits.refund(db, ctx.wid, reserve_id)
+        raise
+
+
+def _active(db: Session, workspace_id: str, image_id: str) -> GeneratedImageRow:
+    row = get_scoped(db, GeneratedImageRow, workspace_id, image_id)
+    if row.deleted_at is not None:
+        raise AppError("not_found", 404)
+    return row
+
+
+def regenerate(db: Session, ctx, image_id: str) -> dict:
+    """A new picture with the same settings and the same overlay. Free, up to FREE_REGENERATIONS per image."""
+    row = _active(db, ctx.wid, image_id)
+    if row.regenerations >= FREE_REGENERATIONS:
+        raise AppError("limit", 429, {"freeRegenerations": FREE_REGENERATIONS})
+    credits.check_caps(db, ctx.wid)
+    brand, logo = _context(db, ctx.wid)
+    seed = row.seed + 3 * random.randrange(1, 300)  # noqa: S311  (same color roles, new composition)
+    ov = Overlay(**{k: row.overlay.get(k) for k in ("text", "position", "font")})
+    base, final = _render(db, ctx, req=row.request, colors=row.colors, seed=seed, overlay=ov, brand=brand, logo=logo)
+    _retire(db, ctx.wid, row.base_file_id, row.final_file_id)
+    row.seed, row.base_file_id, row.final_file_id = seed, base.id, final.id
+    row.regenerations += 1
+    row.created_at = utcnow()
+    db.commit()
+    return out(row, brand)
+
+
+def edit_overlay(db: Session, ctx, image_id: str, text: str, position: str) -> dict:
+    """Re-draw only the text on the saved base picture. No model call, no credits."""
+    row = _active(db, ctx.wid, image_id)
+    brand, logo = _context(db, ctx.wid)
+    ov = Overlay(text=text.strip(), position=position, font=(brand.get("fonts") or {}).get("heading"))
+    base_img = _load(db, ctx.wid, row.base_file_id)
+    final = _final(db, ctx, base_img, req=row.request, colors=row.colors, overlay=ov, brand=brand, logo=logo)
+    _retire(db, ctx.wid, row.final_file_id)
+    row.final_file_id = final.id
+    row.overlay = {"text": ov.text, "position": ov.position, "font": ov.font}
+    db.commit()
+    return out(row, brand)
+
+
+def _retire(db: Session, workspace_id: str, *file_ids: str) -> None:
+    """Old versions are soft-deleted; the blobs go with the Phase 4 cleanup job."""
+    for fid in file_ids:
+        f = db.scalar(scoped(File, workspace_id).where(File.id == fid))
+        if f is not None and f.deleted_at is None:
+            f.deleted_at = utcnow()
+
+
+def list_images(db: Session, workspace_id: str) -> list[dict]:
+    brand = get_brand_kit(db, workspace_id) or {}
+    rows = db.scalars(
+        scoped(GeneratedImageRow, workspace_id)
+        .where(GeneratedImageRow.deleted_at.is_(None))
+        .order_by(GeneratedImageRow.created_at.desc())
+    )
+    return [out(r, brand) for r in rows]
+
+
+def remove(db: Session, workspace_id: str, image_id: str) -> None:
+    row = _active(db, workspace_id, image_id)
+    row.deleted_at = utcnow()
+    db.commit()
+
+
+def restore(db: Session, workspace_id: str, image_id: str) -> dict:
+    row = get_scoped(db, GeneratedImageRow, workspace_id, image_id)
+    row.deleted_at = None
+    db.commit()
+    return out(row, get_brand_kit(db, workspace_id) or {})
+
+
+def ideas(db: Session, workspace_id: str) -> list[str]:
+    brand = get_brand_kit(db, workspace_id) or {}
+    btype = brand.get("business_type") or (get_business(db, workspace_id) or {}).get("type") or "other"
+    return IMAGE_PROMPT_IDEAS.get(btype, IMAGE_PROMPT_IDEAS["other"])
