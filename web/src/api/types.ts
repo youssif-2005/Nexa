@@ -427,19 +427,22 @@ export const campaignCost = 3;
 
 // ---------- Competitor Analysis ----------
 
+/** Read only from text the owner pasted (C7). null = the text did not say ("not enough info"). */
 export interface CompetitorProfile {
-  products: string[];
+  products: string[] | null;
   /** 1 = budget, 2 = mid-range, 3 = premium. */
-  priceLevel: 1 | 2 | 3;
-  postsPerWeek: number;
-  themes: string[];
-  strengths: string[];
+  priceLevel: 1 | 2 | 3 | null;
+  postsPerWeek: number | null;
+  themes: string[] | null;
+  strengths: string[] | null;
 }
 
 export interface Competitor {
   id: string;
   name: string;
-  link?: string;
+  link?: string | null;
+  /** What the owner pasted about this competitor (posts, menu, prices, reviews). */
+  pastedText?: string;
   profile: CompetitorProfile;
   addedAt: string;
 }
@@ -464,9 +467,14 @@ export interface CompetitorAnalysis {
   you: CompetitorProfile;
   swot: { strengths: string[]; weaknesses: string[]; opportunities: string[]; threats: string[] };
   recommendations: Recommendation[];
+  /** True when the pasted information was too thin for firm conclusions; `note` says what to add. */
+  limitedData?: boolean;
+  note?: string | null;
 }
 
 export const analysisCost = 2;
+/** Most characters of pasted text per competitor (same as the server's COMPETITOR_PASTE_MAX_CHARS). */
+export const competitorPasteMax = 6000;
 export const maxCompetitors = 5;
 
 // ---------- NEXA Assistant ----------

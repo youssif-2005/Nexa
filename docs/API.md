@@ -192,16 +192,18 @@ Fail reasons: `corrupted, empty, macros, too_big, too_many_rows, too_many_column
 | POST | `/occasions/{id}/campaign/regenerate` | `{piece: offer\|greeting\|image}` | partial campaign (free, max 3 per piece) |
 | POST | `/occasions/{id}/campaign/approve` | `OccasionCampaign` (edited) | `ScheduledPost[]` |
 
-## Competitors (Phase 3)
+## Competitors (Phase 3d-1, built)
 
 | Method | Path | Body | Returns |
 | --- | --- | --- | --- |
-| GET | `/competitors` | | `Competitor[]` |
-| POST | `/competitors` | `{input (name or link), pastedText?}` | `Competitor` (profile filled from pasted text by the model when given, else empty) |
-| PATCH | `/competitors/{id}` | `{pastedText}` | `Competitor` |
+| GET | `/competitors` | | `Competitor[]` (first visit seeds the names from onboarding, empty profiles) |
+| POST | `/competitors` | `{name, link?, pastedText?}` | `Competitor` (profile read from the pasted text only; null fields = not enough info; the link is never fetched) |
+| PATCH | `/competitors/{id}` | `{pastedText}` | `Competitor` (profile read again; empty text clears it) |
 | DELETE | `/competitors/{id}` · POST `/competitors/{id}/restore` | | `ok` |
 | GET | `/competitors/analysis` | | `CompetitorAnalysis \| null` |
-| POST | `/competitors/analysis` | | `CompetitorAnalysis` (charges `analysisCost`) |
+| POST | `/competitors/analysis` | | `CompetitorAnalysis` + `limitedData`, `note` (charges `analysisCost` = 2, refunded on failure) |
+
+Pasted text max 6,000 characters per competitor (`validation` with `fields.pastedText = too_long`), 5 competitors, reading pasted text is 0 credits and 10/min.
 
 ## Assistant (Phase 3)
 

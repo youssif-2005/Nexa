@@ -41,6 +41,9 @@ class Settings(BaseSettings):
     data_max_zip_entries: int = 5_000
     data_parse_timeout_s: float = 15.0
     doc_max_chars: int = 200_000
+    # Competitors (decision P3D-PASTE): pasted text only, never fetched.
+    competitor_paste_max_chars: int = 6_000
+    max_competitors: int = 5
 
     # Plans (decision C10): switch off to let every plan use every feature.
     plan_limits_enforced: bool = True

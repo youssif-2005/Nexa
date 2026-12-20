@@ -1,19 +1,20 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, CircleAlert, ExternalLink, Lightbulb, Plus, RefreshCw, ShieldAlert, Sparkles, Swords, ThumbsUp, TrendingUp, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CircleAlert, ClipboardPaste, ExternalLink, Info, Lightbulb, Plus, RefreshCw, ShieldAlert, Sparkles, Swords, ThumbsUp, TrendingUp, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { formatNumber } from '@/lib/format';
 import { api, ApiError } from '@/api/client';
 import { queryKeys, useBrandKit, useCompetitorAnalysis, useCompetitors, useCredits } from '@/api/hooks';
-import { analysisCost, maxCompetitors, type Competitor, type CompetitorAnalysis, type CompetitorProfile, type Recommendation } from '@/api/types';
+import { analysisCost, competitorPasteMax, maxCompetitors, type Competitor, type CompetitorAnalysis, type CompetitorProfile, type Recommendation } from '@/api/types';
 import { AiProgress } from '@/components/ui/AiProgress';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Field } from '@/components/ui/Field';
-import { Input } from '@/components/ui/Input';
+import { Dialog } from '@/components/ui/Dialog';
+import { Input, Textarea } from '@/components/ui/Input';
 import { Skeleton, SkeletonList } from '@/components/ui/Skeleton';
 import { toast } from '@/stores/toast';
 import { useLang } from '@/features/analyst/AnalysisView';
@@ -43,6 +44,7 @@ export function CompetitorsPage() {
       toast({ tone: 'success', title: t('competitors.refreshed') });
     } catch (e) {
       if (e instanceof ApiError && e.code === 'no_credits') toast({ tone: 'error', title: t('competitors.noCredits') });
+      else if (e instanceof ApiError && (e.code === 'ai_unavailable' || e.code === 'ai_refused' || e.code === 'spend_cap')) toast({ tone: 'error', title: t('competitors.aiFailed') });
       else {
         console.error(e);
         toast({ tone: 'error', title: t('competitors.failed') });
@@ -96,8 +98,17 @@ export function CompetitorsPage() {
             </Card>
           ) : result ? (
             <>
+              {result.limitedData && (
+                <div role="status" className="flex items-start gap-3 rounded-lg border border-border bg-info-soft p-4 text-on-info-soft">
+                  <Info className="mt-0.5 size-5 shrink-0" aria-hidden />
+                  <div>
+                    <p className="font-semibold">{t('competitors.thin.title')}</p>
+                    <p dir="auto">{result.note || t('competitors.thin.body')}</p>
+                  </div>
+                </div>
+              )}
               <Swot swot={result.swot} />
-              <Recommendations recs={result.recommendations} />
+              {result.recommendations.length > 0 && <Recommendations recs={result.recommendations} />}
               <p className="flex items-start gap-2 text-sm text-muted-foreground">
                 <Sparkles className="mt-0.5 size-4 shrink-0" aria-hidden />
                 {t('competitors.disclaimer')}
@@ -117,6 +128,9 @@ function CompetitorList({ list, loading }: { list: Competitor[]; loading: boolea
   const lang = useLang();
   const queryClient = useQueryClient();
   const [value, setValue] = useState('');
+  const [pasted, setPasted] = useState('');
+  const [pasteError, setPasteError] = useState<string>();
+  const [editing, setEditing] = useState<Competitor>();
   const [error, setError] = useState<string>();
   const [adding, setAdding] = useState(false);
   const full = list.length >= maxCompetitors;
@@ -125,15 +139,19 @@ function CompetitorList({ list, loading }: { list: Competitor[]; loading: boolea
   const add = async (e: FormEvent) => {
     e.preventDefault();
     if (!value.trim()) return setError(t('competitors.list.required'));
+    if (pasted.trim().length > competitorPasteMax) return setPasteError(t('competitors.paste.tooLong', { n: formatNumber(competitorPasteMax, lang) }));
     setAdding(true);
     try {
-      const c = await api.competitors.add(value);
+      const c = await api.competitors.add(value, pasted);
       setValue('');
+      setPasted('');
       refresh();
       toast({ tone: 'success', title: t('competitors.list.added', { name: c.name }) });
     } catch (err) {
       if (err instanceof ApiError && err.code === 'duplicate') setError(t('competitors.list.duplicate'));
       else if (err instanceof ApiError && err.code === 'limit') setError(t('competitors.list.limit', { n: formatNumber(maxCompetitors, lang) }));
+      else if (err instanceof ApiError && err.code === 'validation' && (err.details.fields as Record<string, string> | undefined)?.link) setError(t('competitors.list.badLink'));
+      else if (err instanceof ApiError && (err.code === 'ai_unavailable' || err.code === 'ai_refused' || err.code === 'spend_cap')) toast({ tone: 'error', title: t('competitors.aiFailed') });
       else {
         console.error(err);
         toast({ tone: 'error', title: t('competitors.failed') });
@@ -171,8 +189,29 @@ function CompetitorList({ list, loading }: { list: Competitor[]; loading: boolea
         </Field>
         <Button type="submit" className="mt-7" loading={adding} disabled={full}>
           <Plus className="size-5" aria-hidden />
-          {adding ? t('competitors.list.adding') : t('competitors.list.add')}
+          {adding ? t(pasted.trim() ? 'competitors.list.adding' : 'competitors.list.addingPlain') : t('competitors.list.add')}
         </Button>
+        <Field
+          label={t('competitors.paste.label')}
+          help={t('competitors.paste.help', { used: formatNumber(pasted.length, lang), n: formatNumber(competitorPasteMax, lang) })}
+          error={pasteError}
+          className="basis-full"
+        >
+          {(c) => (
+            <Textarea
+              {...c}
+              dir="auto"
+              rows={3}
+              value={pasted}
+              disabled={full || adding}
+              placeholder={t('competitors.paste.placeholder')}
+              onChange={(e) => {
+                setPasted(e.target.value);
+                setPasteError(undefined);
+              }}
+            />
+          )}
+        </Field>
       </form>
       {loading ? (
         <Skeleton className="mt-4 h-10 w-64" />
@@ -182,6 +221,9 @@ function CompetitorList({ list, loading }: { list: Competitor[]; loading: boolea
             {list.map((c) => (
               <li key={c.id} className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-2 ps-3 text-foreground">
                 <bdi className="py-1.5 font-medium">{c.name}</bdi>
+                <button type="button" onClick={() => setEditing(c)} className="transition-ui grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-surface hover:text-foreground" aria-label={t('competitors.paste.edit', { name: c.name })}>
+                  <ClipboardPaste className="size-4" aria-hidden />
+                </button>
                 {c.link && (
                   <a href={c.link} target="_blank" rel="noreferrer noopener" className="transition-ui grid size-8 place-items-center rounded-full text-muted-foreground hover:text-foreground" aria-label={t('competitors.list.openLink', { name: c.name })}>
                     <ExternalLink className="size-4" aria-hidden />
@@ -195,12 +237,75 @@ function CompetitorList({ list, loading }: { list: Competitor[]; loading: boolea
           </ul>
         )
       )}
+      {editing && <PasteDialog competitor={editing} onClose={() => setEditing(undefined)} onSaved={refresh} />}
     </Card>
   );
 }
 
-function PriceLevel({ level }: { level: 1 | 2 | 3 }) {
+/** C7: the owner pastes what they know about a competitor; the profile is read only from it. */
+function PasteDialog({ competitor, onClose, onSaved }: { competitor: Competitor; onClose: () => void; onSaved: () => void }) {
   const { t } = useTranslation();
+  const lang = useLang();
+  const [text, setText] = useState(competitor.pastedText ?? '');
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setText(competitor.pastedText ?? ''), [competitor]);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (text.trim().length > competitorPasteMax) return setError(t('competitors.paste.tooLong', { n: formatNumber(competitorPasteMax, lang) }));
+    setBusy(true);
+    try {
+      await api.competitors.updateText(competitor.id, text);
+      onSaved();
+      onClose();
+      toast({ tone: 'success', title: t('competitors.paste.saved', { name: competitor.name }) });
+    } catch (err) {
+      toast({ tone: 'error', title: err instanceof ApiError && err.code.startsWith('ai_') ? t('competitors.aiFailed') : t('competitors.failed') });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()} title={t('competitors.paste.dialogTitle', { name: competitor.name })} description={t('competitors.paste.dialogBody')}>
+      <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-4">
+        <Field label={t('competitors.paste.label')} help={t('competitors.paste.help', { used: formatNumber(text.length, lang), n: formatNumber(competitorPasteMax, lang) })} error={error}>
+          {(c) => (
+            <Textarea
+              {...c}
+              dir="auto"
+              rows={8}
+              value={text}
+              placeholder={t('competitors.paste.placeholder')}
+              onChange={(e) => {
+                setText(e.target.value);
+                setError(undefined);
+              }}
+            />
+          )}
+        </Field>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="ghost" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button type="submit" loading={busy}>
+            {busy ? t('competitors.list.adding') : t('competitors.paste.save')}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+function NotEnough() {
+  const { t } = useTranslation();
+  return <span className="text-sm text-muted-foreground">{t('competitors.notEnough')}</span>;
+}
+
+function PriceLevel({ level }: { level: 1 | 2 | 3 | null }) {
+  const { t } = useTranslation();
+  if (level == null) return <NotEnough />;
   const labels = t('competitors.table.priceLevels', { returnObjects: true }) as string[];
   return (
     <span className="inline-flex items-center gap-2">
@@ -214,9 +319,10 @@ function PriceLevel({ level }: { level: 1 | 2 | 3 }) {
   );
 }
 
-function Frequency({ n, max }: { n: number; max: number }) {
+function Frequency({ n, max }: { n: number | null; max: number }) {
   const { t } = useTranslation();
   const lang = useLang();
+  if (n == null) return <NotEnough />;
   return (
     <span className="flex flex-col gap-1">
       <span className="tabular">{t('competitors.table.perWeek', { n: formatNumber(n, lang) })}</span>
@@ -234,7 +340,7 @@ function ComparisonTable({ list, you }: { list: Competitor[]; you?: CompetitorPr
     ...(you ? [{ key: 'you', name: brand.data?.brand_name ?? t('competitors.table.you'), profile: you, mine: true }] : []),
     ...list.map((c) => ({ key: c.id, name: c.name, profile: c.profile })),
   ];
-  const max = Math.max(...cols.map((c) => c.profile.postsPerWeek), 1);
+  const max = Math.max(...cols.map((c) => c.profile.postsPerWeek ?? 0), 1);
   const rows: { key: string; label: string; cell: (p: CompetitorProfile) => React.ReactNode }[] = [
     { key: 'products', label: t('competitors.table.products'), cell: (p) => <List items={p.products} /> },
     { key: 'price', label: t('competitors.table.price'), cell: (p) => <PriceLevel level={p.priceLevel} /> },
@@ -284,7 +390,8 @@ function ComparisonTable({ list, you }: { list: Competitor[]; you?: CompetitorPr
   );
 }
 
-function List({ items }: { items: string[] }) {
+function List({ items }: { items: string[] | null }) {
+  if (!items?.length) return <NotEnough />;
   return (
     <ul className="flex flex-col gap-1" dir="auto">
       {items.map((i) => (
@@ -318,11 +425,15 @@ function Swot({ swot }: { swot: CompetitorAnalysis['swot'] }) {
               </span>
               {t(`competitors.swot.${key}`)}
             </h3>
-            <ul className="flex list-disc flex-col gap-1.5 ps-5 text-foreground marker:text-muted-foreground" dir="auto">
-              {swot[key].map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
+            {swot[key].length ? (
+              <ul className="flex list-disc flex-col gap-1.5 ps-5 text-foreground marker:text-muted-foreground" dir="auto">
+                {swot[key].map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            ) : (
+              <NotEnough />
+            )}
           </Card>
         ))}
       </div>

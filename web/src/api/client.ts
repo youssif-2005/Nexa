@@ -2,14 +2,13 @@ import * as mock from './mock/data';
 import * as contentMock from './mock/content';
 import * as imagesMock from './mock/images';
 import { campaignTexts } from './mock/occasions';
-import * as competitorsMock from './mock/competitors';
 import * as assistantMock from './mock/assistant';
 import * as chatbotMock from './mock/chatbot';
 import { formatCurrency, formatDate, formatPercent, formatTime } from '@/lib/format';
 import i18n from '@/i18n';
 import { ApiError, atLeast, dataUrlToFile, http } from './http';
 import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, Occasion, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, AssistantCard, Conversation, ConversationSummary, TelegramConnection, ChatbotSettings, InboxConversation, InboxChannel, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
-import { analysisCost, campaignCost, maxCompetitors } from './types';
+import { campaignCost } from './types';
 
 /**
  * API client. Every screen calls these functions (through the hooks in
@@ -314,29 +313,11 @@ const occasionViews = (): OccasionView[] => {
 /* ---------- Competitors ---------- */
 
 const writeDbField = (patch: Partial<MockDb>) => localStorage.setItem(DB_KEY, JSON.stringify({ ...readDb(), ...patch }));
-const brandLang = (): 'ar' | 'en' => ((readDb().brand ?? mock.demoBrandKit).language === 'english' ? 'en' : 'ar');
 
-const competitorList = (): Competitor[] => {
-  const db = readDb();
-  if (db.competitors) return db.competitors;
-  // First visit: start from the competitors named in onboarding.
-  const names = (db.business ?? (db.isNewAccount ? undefined : mock.demoBusiness))?.competitors ?? [];
-  const type = generateContext().type;
-  return names.map((name, i) => ({ id: `c_${i + 1}`, name, profile: competitorsMock.profileFor(name, type, brandLang()), addedAt: new Date(Date.now() - (20 - i) * DAY).toISOString() }));
-};
-
-const makeAnalysis = (list: Competitor[]): CompetitorAnalysis => {
-  const you = competitorsMock.youProfile(generateContext().type, brandLang(), autopilot().postsPerWeek);
-  return { ...competitorsMock.buildAnalysis(you, list, brandLang()), updatedAt: new Date().toISOString() };
-};
-
-const competitorAnalysis = (): CompetitorAnalysis | null => {
-  const db = readDb();
-  if (db.competitorAnalysis !== undefined) return db.competitorAnalysis;
-  if (db.isNewAccount) return null;
-  // The demo account was analysed two days ago.
-  return { ...makeAnalysis(competitorList()), updatedAt: new Date(Date.now() - 2 * DAY - 3 * 3600000).toISOString() };
-};
+/** Last competitors data seen from the server, for tools that are still mocked (assistant, dashboard setup) until 3d-2. */
+let competitorsSeen: { list: Competitor[]; analysis: CompetitorAnalysis | null } = { list: [], analysis: null };
+const competitorList = () => competitorsSeen.list;
+const competitorAnalysis = () => competitorsSeen.analysis;
 
 /** "https://facebook.com/cafe.elrokn" or "elrokn.com" become a readable name; plain names stay as typed. */
 const nameFromInput = (input: string) => {
@@ -844,39 +825,21 @@ export const api = {
     /** The answer is computed on the server; `text` is the model's sentence (missing when the model is down). */
     ask: (fileId: string, question: string) => http<AnalystAnswer>('POST', `/analyst/files/${fileId}/ask`, { body: { question } }),
   },
+  /** Real since Phase 3d-1: profiles are read only from pasted text (C7); links are stored, never fetched. */
   competitors: {
-    list: () => respond<Competitor[]>(competitorList(), 300),
-    analysis: () => respond<CompetitorAnalysis | null>(competitorAnalysis(), 300),
-    /** Add by name or page link. Reading the public page takes a moment. */
-    add: (input: string) => {
-      const list = competitorList();
+    list: () => http<Competitor[]>('GET', '/competitors').then((list) => ((competitorsSeen = { ...competitorsSeen, list }), list)),
+    analysis: () => http<CompetitorAnalysis | null>('GET', '/competitors/analysis').then((analysis) => ((competitorsSeen = { ...competitorsSeen, analysis }), analysis)),
+    /** Add by name or page link, with optional pasted text (posts, menu, prices, reviews). */
+    add: (input: string, pastedText?: string) => {
       const { name, link } = nameFromInput(input);
-      if (list.length >= maxCompetitors) return fail(new ApiError('limit'), 300);
-      if (list.some((c) => c.name.trim().toLowerCase() === name.toLowerCase())) return fail(new ApiError('duplicate'), 300);
-      const c: Competitor = { id: `c_${Date.now()}`, name, link, profile: competitorsMock.profileFor(name, generateContext().type, brandLang()), addedAt: new Date().toISOString() };
-      writeDbField({ competitors: [...list, c], competitorAnalysis: competitorAnalysis() });
-      return respond(c, 1500);
+      return http<Competitor>('POST', '/competitors', { body: { name, link, pastedText: pastedText?.trim() || undefined } });
     },
-    remove: (id: string) => {
-      writeDbField({ competitors: competitorList().filter((c) => c.id !== id), competitorAnalysis: competitorAnalysis() });
-      return respond({ ok: true as const }, 300);
-    },
-    restore: (c: Competitor) => {
-      const list = competitorList().filter((x) => x.id !== c.id);
-      writeDbField({ competitors: [...list, c].sort((a, b) => a.addedAt.localeCompare(b.addedAt)), competitorAnalysis: competitorAnalysis() });
-      return respond({ ok: true as const }, 300);
-    },
-    /** Re-read every competitor and rebuild the SWOT and recommendations. */
-    refresh: () => {
-      const list = competitorList();
-      if (!list.length) return fail(new ApiError('unknown'), 300);
-      const c = creditsNow();
-      if (c.total - c.used < analysisCost) return fail(new ApiError('no_credits'), 600);
-      spend('competitors', analysisCost);
-      const made = makeAnalysis(list);
-      writeDbField({ competitors: list, competitorAnalysis: made });
-      return respond(made, 3000);
-    },
+    /** Replace the pasted text; the profile is read again from it. */
+    updateText: (id: string, pastedText: string) => http<Competitor>('PATCH', `/competitors/${id}`, { body: { pastedText } }),
+    remove: (id: string) => http<{ ok: true }>('DELETE', `/competitors/${id}`),
+    restore: (c: Competitor) => http<Competitor>('POST', `/competitors/${c.id}/restore`),
+    /** Rebuild the SWOT and recommendations from what was pasted (charges analysisCost). */
+    refresh: () => http<CompetitorAnalysis>('POST', '/competitors/analysis'),
   },
   assistant: {
     conversations: () => respond<ConversationSummary[]>([...conversations()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map(summary), 250),

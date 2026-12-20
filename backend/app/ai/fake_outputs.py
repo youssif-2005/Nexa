@@ -136,7 +136,33 @@ def _data_answer(inputs):
     return {"text": "إجابة تجريبية محسوبة من بيانات الملف."}
 
 
+# ---------- Competitors: only what the pasted text clearly says (sample wording) ----------
+
+
+def _competitor_profile(inputs):
+    import re
+
+    text = str(inputs.get("text", ""))
+    words = [w for w in re.findall(r"[\w\u0600-\u06FF]{4,}", text)][:3]
+    return {"products": words or None, "price_level": None, "posts_per_week": None, "themes": None, "strengths": None}
+
+
+def _competitor_analysis(inputs):
+    comps = inputs.get("competitors") or []
+    filled = sum(1 for c in comps for v in (c.get("profile") or {}).values() if v)
+    thin = filled < 3
+    return {
+        "swot": {"strengths": ["نقطة قوة تجريبية"], "weaknesses": [], "opportunities": [], "threats": []},
+        "recommendations": [{"title": "اقتراح تجريبي", "why": "مبني على المعلومات اللي اتكتبت بس", "tool": "content",
+                             "content_kind": "post", "topic": "عرض الأسبوع"}],
+        "limited_data": thin,
+        "note": "المعلومات عن المنافسين قليلة، الصق بوستات أو أسعار أكتر." if thin else "",
+    }  # fmt: skip
+
+
 FAKE_CONTENT = {
+    "competitor_profile": _competitor_profile,
+    "competitor_analysis": _competitor_analysis,
     "data_column_map": _column_map,
     "data_summary": _data_summary,
     "doc_findings": _doc_findings,

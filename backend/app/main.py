@@ -4,7 +4,20 @@ import uuid
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import account, analyst, auth, brand, content, credits, dev, files, images, onboarding, public
+from app.api.routes import (
+    account,
+    analyst,
+    auth,
+    brand,
+    competitors,
+    content,
+    credits,
+    dev,
+    files,
+    images,
+    onboarding,
+    public,
+)
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 
@@ -55,6 +68,7 @@ def create_app() -> FastAPI:
         content.router,
         images.router,
         analyst.router,
+        competitors.router,
     ):
         app.include_router(r, prefix="/api/v1")
     if not s.is_production:

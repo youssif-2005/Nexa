@@ -132,6 +132,45 @@ class DataAnswerOut(Strict):
     text: str = Field(max_length=500, description="the answer in 1 to 2 short sentences")
 
 
+# ---------- Competitors (Phase 3d-1) ----------
+
+ShortText = Field(max_length=80)
+
+
+class CompetitorProfileOut(Strict):
+    """null (or an empty list) means the pasted text did not say."""
+
+    products: list[str] | None = Field(default=None, max_length=8, description="products or services named in the text")
+    price_level: Literal[1, 2, 3] | None = Field(
+        default=None, description="1 budget, 2 mid, 3 premium; only if prices are given"
+    )
+    posts_per_week: float | None = Field(default=None, ge=0, le=100, description="only if post dates show it")
+    themes: list[str] | None = Field(default=None, max_length=6, description="recurring topics of their posts")
+    strengths: list[str] | None = Field(default=None, max_length=5, description="what customers or the text praise")
+
+
+class SwotOut(Strict):
+    strengths: list[str] = Field(default_factory=list, max_length=4)
+    weaknesses: list[str] = Field(default_factory=list, max_length=4)
+    opportunities: list[str] = Field(default_factory=list, max_length=4)
+    threats: list[str] = Field(default_factory=list, max_length=4)
+
+
+class RecommendationOut(Strict):
+    title: str = Field(max_length=120)
+    why: str = Field(max_length=300, description="which provided fact this comes from")
+    tool: Literal["content", "images", "scheduler", "occasions"]
+    content_kind: Literal["post", "ad", "reel"] | None = None
+    topic: str | None = Field(default=None, max_length=120, description="topic for a content or image action")
+
+
+class CompetitorAnalysisOut(Strict):
+    swot: SwotOut
+    recommendations: list[RecommendationOut] = Field(default_factory=list, max_length=3)
+    limited_data: bool = Field(description="true when the provided information is too thin for firm conclusions")
+    note: str = Field(default="", max_length=300, description="one sentence on what information is missing, if any")
+
+
 SCHEMAS: dict[str, type[BaseModel]] = {
     "smoke": SmokeOut,
     "brand_kit_build": BrandBuildOut,
@@ -147,4 +186,6 @@ SCHEMAS: dict[str, type[BaseModel]] = {
     "data_summary": DataSummaryOut,
     "data_question": DataAnswerOut,
     "doc_findings": DocFindingsOut,
+    "competitor_profile": CompetitorProfileOut,
+    "competitor_analysis": CompetitorAnalysisOut,
 }

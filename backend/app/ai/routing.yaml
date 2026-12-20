@@ -25,8 +25,8 @@ tasks:
   short_caption:         {prompt: short_caption, version: v1, models: [haiku, sonnet], credits: 0, effort: low}
   autopilot_post:        {prompt: autopilot_post, version: v1, models: [sonnet, haiku], credits: 1}
   occasion_campaign:     {prompt: occasion_campaign, version: v1, models: [sonnet, haiku, gemini_dev], credits: 3}
-  competitor_profile:    {prompt: competitor_profile, version: v1, models: [haiku, sonnet], credits: 0, effort: low}
-  competitor_analysis:   {prompt: competitor_analysis, version: v1, models: [sonnet, haiku, gemini_dev], credits: 2}
+  competitor_profile:    {prompt: competitor_profile, version: v1, models: [haiku, sonnet, gemini_dev], credits: 0, effort: low}
+  competitor_analysis:   {prompt: competitor_analysis, version: v1, models: [sonnet, haiku, gemini_dev], credits: 2, effort: medium}
   chatbot_reply:         {prompt: chatbot_reply, version: v1, models: [haiku, sonnet], credits: 0, effort: low}
   chatbot_test:          {prompt: chatbot_reply, version: v1, models: [haiku], credits: 0, effort: low}
   classify_message:      {prompt: classify_message, version: v1, models: [haiku], credits: 0, effort: low}

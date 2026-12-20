@@ -258,3 +258,32 @@ class DataAnalysis(WorkspaceScoped, Base):
     summary_text: Mapped[str | None] = mapped_column(Text)
     model: Mapped[str | None] = mapped_column(String(80))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
+
+
+class CompetitorRow(WorkspaceScoped, Base):
+    """A tracked competitor (Phase 3d-1). Built only from text the owner pasted: we never fetch `link`.
+    `profile` fields are null when the pasted text did not say ("not enough info")."""
+
+    __tablename__ = "competitors"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    link: Mapped[str | None] = mapped_column(String(300))
+    pasted_text: Mapped[str | None] = mapped_column(Text)
+    profile: Mapped[dict] = mapped_column(JSON)
+    added_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
+    deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+class CompetitorAnalysisRow(WorkspaceScoped, Base):
+    """The latest row is "the" analysis."""
+
+    __tablename__ = "competitor_analyses"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    covered: Mapped[list] = mapped_column(JSON)
+    you: Mapped[dict] = mapped_column(JSON)
+    swot: Mapped[dict] = mapped_column(JSON)
+    recommendations: Mapped[list] = mapped_column(JSON)
+    limited_data: Mapped[bool] = mapped_column(Boolean, default=False)
+    note: Mapped[str | None] = mapped_column(Text)
+    model: Mapped[str | None] = mapped_column(String(80))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now, index=True)

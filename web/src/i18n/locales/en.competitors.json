@@ -10,11 +10,13 @@
     "stale": "Your competitor list changed since the last analysis. Refresh it so the results include the change.",
     "list": {
       "title": "Your competitors",
-      "help": "Type a competitor's name or page link. You can add up to {{n}} competitors.",
+      "help": "Type a competitor's name or page link (we only save the link, we never open it). You can add up to {{n}} competitors.",
       "label": "Competitor name or page link",
       "placeholder": "For example: Elrokn Cafe or facebook.com/elrokn",
       "add": "Add",
-      "adding": "Reading their page...",
+      "adding": "Reading what you pasted...",
+      "addingPlain": "Adding...",
+      "badLink": "The link must start with http or https",
       "added": "{{name}} added",
       "required": "Type a name or a link",
       "duplicate": "This competitor is already on the list",
@@ -24,6 +26,23 @@
       "undo": "Undo",
       "openLink": "Open {{name}}'s page"
     },
+    "paste": {
+      "label": "Paste text about the competitor (optional)",
+      "placeholder": "For example: posts from their page, their menu with prices, or customer reviews",
+      "help": "{{used}} of {{n}} characters. NEXA reads only this text and won't guess anything that isn't written.",
+      "tooLong": "The text is longer than {{n}} characters. Keep the most important part.",
+      "edit": "Paste text about {{name}}",
+      "dialogTitle": "About {{name}}",
+      "dialogBody": "Paste posts, prices or customer reviews. The more you paste, the more accurate the comparison.",
+      "save": "Save and read the text",
+      "saved": "{{name}}'s info was read"
+    },
+    "notEnough": "Not enough info",
+    "thin": {
+      "title": "Not much information yet",
+      "body": "This analysis is based on little information. Paste competitors' posts or prices for a more accurate result."
+    },
+    "aiFailed": "We couldn't reach the AI right now and no credits were used. Try again in a moment.",
     "empty": {
       "title": "No competitors yet",
       "body": "Add at least one competitor and NEXA will compare you with them, with a SWOT analysis and practical steps."
@@ -65,12 +84,12 @@
       "occasions": "Prepare the campaign"
     },
     "stages": [
-      "Reading competitors' pages",
-      "Comparing prices and products",
-      "Analysing content and posting frequency",
-      "Writing the SWOT and the steps"
+      "Reviewing what you pasted",
+      "Comparing the products and prices you gave",
+      "Checking what information is missing",
+      "Writing the SWOT and next steps"
     ],
-    "disclaimer": "Data is estimated from competitors' public pages and the analysis is AI-generated. Review it before making decisions.",
+    "disclaimer": "The analysis uses only what you pasted about competitors and your own business data, and it is AI-generated. Review it before making decisions.",
     "failed": "Something went wrong. Try again in a moment."
   }
 }
