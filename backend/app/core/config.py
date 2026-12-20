@@ -45,13 +45,15 @@ class Settings(BaseSettings):
     anthropic_main_model: str = "claude-sonnet-5-5"
     anthropic_light_model: str = "claude-haiku-5-5"
     gemini_text_model: str = ""  # a free-tier model id from Google AI Studio (decision C19)
+    gemini_fallback_model: str = ""  # a second free-tier model, tried when the first is overloaded
     # dev = every text task goes to gemini_dev first, haiku as fallback; demo = the routing table.
     ai_profile: str = "dev"
     # "fake" forces every task to the fake provider (tests, working with no keys).
     ai_provider_override: str = ""
     ai_enabled: bool = True  # kill switch: false = every AI call fails fast, nothing is spent
     ai_global_usd_cap_month: float = 10.0  # whole app, all workspaces
-    ai_retry_backoff_s: float = 1.0
+    ai_retry_backoff_s: float = 1.0  # unit for the retry delays below (0 = no waiting, used by tests)
+    ai_retry_delays: str = "1,3"  # seconds before each retry of the same model on a transient error
 
     # Demo account (seed). The password is read from .env, never hardcoded.
     demo_user_email: str = "kareem@benwhekaya.example"

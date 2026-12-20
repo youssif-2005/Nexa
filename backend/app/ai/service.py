@@ -1,7 +1,7 @@
 """The one entry point every tool uses: `run_text(db, task=..., workspace_id=..., inputs=...)`.
 
 checks (kill switch, USD caps) -> reserve credits -> render prompt -> try each model in the chain
-(one retry on transient errors, one repair on invalid JSON) -> log every attempt in ai_calls ->
+(retries after 1s and 3s on transient errors, one repair on invalid JSON) -> log every attempt in ai_calls ->
 commit credits and USD on success, or refund and raise `ai_unavailable`.
 """
 
@@ -69,7 +69,7 @@ def _log_call(db: Session, *, workspace_id, user_id, task, spec, attempt, starte
         user_id=user_id,
         task=task.name,
         provider=spec.provider,
-        model=spec.model_id,
+        model=(result.model if result and isinstance(result.model, str) and result.model else spec.model_id)[:80],
         prompt_version=task.prompt_version,
         attempt=attempt,
         input_tokens=result.input_tokens if result else 0,
@@ -87,11 +87,18 @@ def _log_call(db: Session, *, workspace_id, user_id, task, spec, attempt, starte
     return row
 
 
-def _sleep_before_retry(err: ProviderError) -> None:
-    base = get_settings().ai_retry_backoff_s
-    if base <= 0:
+def retry_delays() -> list[float]:
+    """Delays before each retry of the same model, e.g. [1, 3]: two retries, then the next model."""
+    s = get_settings()
+    return [float(x) * s.ai_retry_backoff_s for x in s.ai_retry_delays.split(",") if x.strip()]
+
+
+def _sleep_before_retry(err: ProviderError, delay: float) -> None:
+    if delay <= 0:
         return
-    wait = err.retry_after if err.retry_after is not None else base * (1 + random.random())  # noqa: S311
+    wait = delay * (1 + random.random() * 0.2)  # noqa: S311  (small jitter)
+    if err.retry_after is not None:
+        wait = max(wait, err.retry_after)
     time.sleep(min(wait, 5.0))
 
 
@@ -128,7 +135,8 @@ def run_text(
         last_error = "none"
         for spec in chain:
             provider = get_provider(spec.provider)
-            prompt_user, retried, repaired = user, False, False
+            prompt_user, retries, repaired = user, 0, False
+            delays = retry_delays()
             while True:
                 attempt += 1
                 started = time.monotonic()
@@ -144,9 +152,9 @@ def run_text(
                     log.warning("ai task=%s model=%s attempt=%d failed: %s", task, spec.key, attempt, err.kind)
                     if err.kind == "refusal":
                         raise AppError("ai_refused", 422) from None
-                    if err.retryable and not retried:
-                        retried = True
-                        _sleep_before_retry(err)
+                    if err.retryable and retries < len(delays):
+                        _sleep_before_retry(err, delays[retries])
+                        retries += 1
                         continue
                     break  # next model
                 try:
@@ -161,9 +169,10 @@ def run_text(
                         continue
                     break  # next model
                 row = record(spec, attempt, started, True, result=result)
+                log.info("ai task=%s answered by model=%s (%s) attempt=%d", task, row.model, spec.key, attempt)
                 credits.commit(db, workspace_id, reserve_id, row.id)
                 return AiResult(
-                    data=data, model=spec.model_id, provider=spec.provider,
+                    data=data, model=row.model, provider=spec.provider,
                     cost_usd=row.cost_usd, credits=price,
                 )  # fmt: skip
         raise AppError("ai_unavailable", 503, {"lastError": last_error})

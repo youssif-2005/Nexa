@@ -9,7 +9,7 @@ import yaml
 from app.core.config import Settings, get_settings
 
 AI_DIR = Path(__file__).resolve().parent
-DEV_PROFILE_CHAIN = ["gemini_dev", "haiku"]
+DEV_PROFILE_CHAIN = ["gemini_dev", "gemini_dev_fallback", "haiku"]
 
 
 @dataclass(frozen=True)

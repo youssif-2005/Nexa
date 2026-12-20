@@ -30,6 +30,15 @@ models:
     max_tokens: 4000
     timeout_s: 45
     dev_only: true           # never used when ENV=production
+  gemini_dev_fallback:
+    provider: gemini
+    model_id_setting: gemini_fallback_model
+    purpose: second free-tier model, tried when gemini_dev is overloaded (same data rule as gemini_dev)
+    price_input_per_mtok: 0
+    price_output_per_mtok: 0
+    max_tokens: 4000
+    timeout_s: 45
+    dev_only: true
   fake:
     provider: fake           # fixed outputs for tests and working without keys
     model_id: fake

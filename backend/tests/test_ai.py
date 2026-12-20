@@ -90,7 +90,12 @@ def account(ws):
 
 def settings(**kw) -> Settings:
     base = dict(
-        jwt_secret="x" * 40, anthropic_api_key="", gemini_api_key="", gemini_text_model="", ai_provider_override=""
+        jwt_secret="x" * 40,
+        anthropic_api_key="",
+        gemini_api_key="",
+        gemini_text_model="",
+        gemini_fallback_model="",
+        ai_provider_override="",
     )
     return Settings(_env_file=None, **{**base, **kw})
 
@@ -119,6 +124,12 @@ def test_routing_dev_profile_gemini_first_haiku_fallback():
     # Gemini key without a model id is not usable.
     s = settings(ai_profile="dev", gemini_api_key="g")
     assert keys(aicfg.resolve_chain("content_post", s)) == ["fake"]
+    # A second free model, when set, comes right after the first.
+    s = settings(
+        ai_profile="dev", gemini_api_key="g", gemini_text_model="x", gemini_fallback_model="y", anthropic_api_key="a"
+    )
+    assert keys(aicfg.resolve_chain("content_post", s)) == ["gemini_dev", "gemini_dev_fallback", "haiku"]
+    assert aicfg.resolve_chain("content_post", s)[1].model_id == "y"
 
 
 def test_routing_demo_profile_uses_table():
@@ -155,16 +166,65 @@ def test_success_logs_one_call(ws):
     assert c.ok and c.task == "smoke" and c.prompt_version == "smoke/v1" and c.input_tokens > 0
 
 
-def test_transient_error_retries_once_then_falls_back(ws, chain):
+def test_transient_error_retries_twice_then_falls_back(ws, chain):
     chain(fake_spec("fake-a"), fake_spec("fake-b"))
-    FakeProvider.script = {"fake-a": ["timeout", "rate_limited"]}
+    FakeProvider.script = {"fake-a": ["timeout", "provider_error", "rate_limited"]}
     r = run(ws)
     assert r.model == "fake-b"
     assert [(c.model, c.ok, c.error_code) for c in calls(ws)] == [
         ("fake-a", False, "timeout"),
+        ("fake-a", False, "provider_error"),
         ("fake-a", False, "rate_limited"),
         ("fake-b", True, None),
     ]
+
+
+def test_two_503s_then_success_waits_1s_then_3s(ws, chain, monkeypatch):
+    monkeypatch.setenv("AI_RETRY_BACKOFF_S", "1")
+    from app.core.config import get_settings
+
+    get_settings.cache_clear()
+    waits = []
+    monkeypatch.setattr("app.ai.service.time.sleep", waits.append)
+    monkeypatch.setattr("app.ai.service.random.random", lambda: 0.0)
+    chain(fake_spec("fake-a"))
+    FakeProvider.script = {"fake-a": ["provider_error", "provider_error"]}
+    assert run(ws).model == "fake-a"
+    assert waits == [1.0, 3.0]
+
+
+def test_reported_model_is_logged(ws, chain, monkeypatch):
+    from app.ai.providers import ProviderResult
+
+    real = FakeProvider.generate
+
+    def answered_by_other(self, spec, req):
+        res = real(self, spec, req)
+        return ProviderResult(text=res.text, input_tokens=1, output_tokens=1, model="claude-sonnet-5")
+
+    monkeypatch.setattr(FakeProvider, "generate", answered_by_other)
+    chain(fake_spec("fake-a"))
+    assert run(ws).model == "claude-sonnet-5"
+    assert calls(ws)[0].model == "claude-sonnet-5"
+    rows = ws.client.get("/api/v1/dev/ai-calls").json()
+    assert rows[0]["model"] == "claude-sonnet-5" and rows[0]["ok"] is True and "costUsd" in rows[0]
+
+
+def test_dev_ai_calls_is_per_workspace_and_hidden_in_production(ws, make_client, monkeypatch):
+    run(ws)
+    other = make_client()
+    signup(other, email="b@example.com")
+    assert other.get("/api/v1/dev/ai-calls").json() == []
+    from app.core.config import get_settings
+    from app.main import create_app
+
+    monkeypatch.setenv("ENV", "production")
+    get_settings.cache_clear()
+    try:
+        paths = {getattr(r, "path", "") for r in create_app().routes}
+    except Exception:  # production settings may demand real secrets; the route check is what matters
+        pytest.skip("production settings need real secrets")
+    assert "/api/v1/dev/ai-calls" not in paths
 
 
 def test_transient_error_then_success_on_same_model(ws, chain):
@@ -207,12 +267,12 @@ def test_refusal_is_not_retried_on_another_model(ws, chain, priced):
 
 def test_all_models_fail(ws, chain):
     chain(fake_spec("fake-a"), fake_spec("fake-b"))
-    FakeProvider.script = {"fake-a": ["auth"], "fake-b": ["timeout", "timeout"]}
+    FakeProvider.script = {"fake-a": ["auth"], "fake-b": ["timeout", "timeout", "timeout"]}
     with pytest.raises(AppError) as e:
         run(ws)
     assert e.value.code == "ai_unavailable" and e.value.status == 503
     assert e.value.details["lastError"] == "timeout"
-    assert len(calls(ws)) == 3
+    assert len(calls(ws)) == 4
 
 
 def test_kill_switch(ws, monkeypatch):

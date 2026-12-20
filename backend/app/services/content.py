@@ -239,7 +239,7 @@ def ideas(db: Session, ctx) -> list[str]:
             raise
         return TOPIC_IDEAS.get(btype, TOPIC_IDEAS["other"])
     if cached is None:
-        cached = AiCache(id=new_id("aic"), workspace_id=ctx.wid, key="content_ideas", data=result, expires_at=now)
+        cached = AiCache(id=new_id("acc"), workspace_id=ctx.wid, key="content_ideas", data=result, expires_at=now)
         db.add(cached)
     cached.data, cached.expires_at = result, now + IDEAS_TTL
     db.commit()

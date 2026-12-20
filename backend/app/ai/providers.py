@@ -56,6 +56,7 @@ class ProviderResult:
     input_tokens: int = 0
     output_tokens: int = 0
     request_id: str | None = None
+    model: str | None = None  # the model the provider says answered (may differ after a server-side fallback)
 
 
 # ---------------------------------------------------------------- fake
@@ -150,7 +151,10 @@ class AnthropicProvider:
         if msg.stop_reason == "refusal":
             raise ProviderError("refusal", request_id=rid)
         text = "".join(b.text for b in msg.content if b.type == "text")
-        return ProviderResult(text=text, input_tokens=tokens_in, output_tokens=tokens_out, request_id=rid)
+        return ProviderResult(
+            text=text, input_tokens=tokens_in, output_tokens=tokens_out, request_id=rid,
+            model=getattr(msg, "model", None),
+        )  # fmt: skip
 
 
 def _rid(e) -> str | None:
@@ -209,7 +213,9 @@ class GeminiProvider:
         if not text:
             reason = str(resp.candidates[0].finish_reason) if resp.candidates else ""
             raise ProviderError("refusal" if "SAFETY" in reason else "provider_error")
-        return ProviderResult(text=text, input_tokens=tokens_in, output_tokens=tokens_out)
+        return ProviderResult(
+            text=text, input_tokens=tokens_in, output_tokens=tokens_out, model=getattr(resp, "model_version", None)
+        )
 
 
 # ---------------------------------------------------------------- registry

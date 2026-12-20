@@ -21,6 +21,7 @@ def app_env(tmp_path, monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "")
     monkeypatch.setenv("AI_PROFILE", "dev")
     monkeypatch.setenv("AI_RETRY_BACKOFF_S", "0")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "")
     monkeypatch.setenv("AI_ENABLED", "true")
     from app.ai import config as aicfg
     from app.ai.providers import FakeProvider, reset_providers
