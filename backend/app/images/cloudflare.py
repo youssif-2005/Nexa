@@ -4,8 +4,9 @@ POST {CLOUDFLARE_API_BASE}/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/run/{CLOUDFLARE_I
 with `Authorization: Bearer {CLOUDFLARE_API_TOKEN}`. The token is never logged, never put in an error, and
 httpx request logging is kept at WARNING (it would not contain the token anyway: it is a header).
 
-- Free tier (a daily neuron allocation): cost logged as 0, the price is marked unverified in registry.yaml;
-  neuron usage is logged when the response reports it. Free-tier terms may change: demo prompts only.
+- Cost: estimated from the neurons the response reports, at the paid rate in registry.yaml (marked
+  unverified; the first 10,000 neurons a day are free, so the bill can be lower).
+  Free-tier terms may change: demo prompts only.
 - The picture must have no text (the prompt ends with NO_TEXT_SUFFIX); the overlay adds the words in code.
 - Sizes: we ask for the closest size the model can make (longest side 1024, multiples of 64); the caller
   resizes and crops to the exact target (post 1080x1080, story 1080x1920, cover 1920x1080). Models that do not
@@ -53,11 +54,23 @@ def closest_size(width: int, height: int) -> tuple[int, int]:
     return (max(STEP, round(width * scale / STEP) * STEP), max(STEP, round(height * scale / STEP) * STEP))
 
 
-def price_per_image() -> float:
+def _price_entry() -> dict:
     from app.ai import config as aicfg
 
-    entry = (aicfg._raw()[0].get("image_models") or {}).get("cloudflare") or {}
-    return float(entry.get("price_per_image_usd") or 0)
+    return (aicfg._raw()[0].get("image_models") or {}).get("cloudflare") or {}
+
+
+def price_per_image() -> float:
+    return float(_price_entry().get("price_per_image_usd") or 0)
+
+
+def estimated_cost(neurons: float | None) -> float:
+    """Estimated USD at the paid rate (registry.yaml, unverified), so ai_calls can be compared with the bill.
+    The daily free allocation is not subtracted here: the bill shows what was really charged.
+    """
+    if neurons is None:
+        return price_per_image()
+    return round(neurons / 1000 * float(_price_entry().get("price_per_1000_neurons_usd") or 0), 9)
 
 
 def _fail(code: str, status: int, detail: str) -> AppError:
@@ -132,7 +145,8 @@ class CloudflareImageProvider:
             r = self._post({"prompt": job.prompt, "seed": job.seed})  # model without size options: crop in code
         self._raise_for(r)
         png, body = self._image(r)
-        return ImageOut(png=png, model=self.model, cost_usd=price_per_image(), neurons=_neurons(r, body))
+        neurons = _neurons(r, body)
+        return ImageOut(png=png, model=self.model, cost_usd=estimated_cost(neurons), neurons=neurons)
 
     @staticmethod
     def _raise_for(r: httpx.Response) -> None:

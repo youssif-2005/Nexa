@@ -59,5 +59,6 @@ image_models:
     provider: cloudflare
     model_id_setting: cloudflare_image_model  # CLOUDFLARE_IMAGE_MODEL in backend/.env
     purpose: experimental base pictures (no text) from Workers AI; demo prompts only, free-tier terms may change
-    price_per_image_usd: 0                    # free daily neuron allocation; neurons are logged when reported
-    price_verified: false                     # UNVERIFIED: set the paid price here before any paid use
+    price_per_image_usd: 0                    # used only when the response reports no neurons
+    price_per_1000_neurons_usd: 0.011         # Workers AI paid rate; first 10,000 neurons a day are free
+    price_verified: false                     # UNVERIFIED: from developers.cloudflare.com/workers-ai/platform/pricing

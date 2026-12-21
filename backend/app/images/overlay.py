@@ -149,11 +149,12 @@ class ComposeResult:
     layout: TextLayout
 
 
-RATIO_LIMITS = {  # (max lines, share of the height the text may use)
-    "post": (3, 0.30),
-    "story": (4, 0.26),
-    "cover": (2, 0.34),
+RATIO_LIMITS = {  # (max lines, share of the height the text may use): a small band, never the whole picture
+    "post": (2, 0.16),
+    "story": (3, 0.14),
+    "cover": (2, 0.2),
 }
+MAX_TEXT = {"post": 0.072, "story": 0.075, "cover": 0.062}  # largest font size, as a share of the short side
 
 
 def _region(img: Image.Image, box) -> tuple[tuple[float, float, float], list[tuple[int, int, int]]]:
@@ -200,14 +201,15 @@ def compose(
     box_w = int(w * 0.84)
     layout = fit_text(
         overlay.text.strip(), overlay.font, box_w, int(h * share), max_lines,
-        max_size=int(m * (0.085 if ratio == "cover" else 0.1)), min_size=max(18, int(m * 0.035)),
+        max_size=int(m * MAX_TEXT.get(ratio, MAX_TEXT["post"])), min_size=max(18, int(m * 0.032)),
     )  # fmt: skip
 
+    # bottom (default): the band sits in the bottom third, just above the edge margin
     top = {"top": pad + int(m * 0.02), "center": (h - layout.height) // 2}.get(
-        overlay.position, h - pad - layout.height - int(m * 0.1)
+        overlay.position, h - pad - layout.height - int(m * 0.04)
     )
-    band = (w / 2 - layout.width / 2 - m * 0.04, top - m * 0.03, w / 2 + layout.width / 2 + m * 0.04,
-            top + layout.height + m * 0.03)  # fmt: skip
+    band = (w / 2 - layout.width / 2 - m * 0.03, top - m * 0.018, w / 2 + layout.width / 2 + m * 0.03,
+            top + layout.height + m * 0.018)  # fmt: skip
 
     text_color, ratio_value, scrim = LIGHT, 21.0, False
     if layout.lines:
@@ -215,7 +217,7 @@ def compose(
         text_color, ratio_value = pick_text(extremes)
         if ratio_value < MIN_CONTRAST:
             scrim = True
-            band_rgb = hex_rgb(colors["primary"]) if use_brand else (0, 0, 0)
+            band_rgb = hex_rgb(colors["primary"])  # the Brand Kit color (or the style palette): never a fixed color
             alpha = 0.82
             blended = [tuple(e[i] * (1 - alpha) + band_rgb[i] * alpha for i in range(3)) for e in extremes]
             text_color, ratio_value = pick_text(blended)
@@ -226,7 +228,7 @@ def compose(
                     band_rgb = tuple(int(v * 0.9) for v in band_rgb)
                     text_color, ratio_value = readable_on(band_rgb)
             layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
-            ImageDraw.Draw(layer).rounded_rectangle(band, radius=int(m * 0.03), fill=(*band_rgb, int(255 * alpha)))
+            ImageDraw.Draw(layer).rounded_rectangle(band, radius=int(m * 0.022), fill=(*band_rgb, int(255 * alpha)))
             img = Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB")
 
         d = ImageDraw.Draw(img)
@@ -240,6 +242,24 @@ def compose(
     return ComposeResult(img, text_color, round(ratio_value, 2), scrim, layout)
 
 
+def logo_background(logo: Image.Image) -> tuple[int, int, int] | None:
+    """The logo's own background color when it is opaque and near white at the corners, else None.
+
+    The badge uses that sampled color (not a fixed white), so a cream background stays cream.
+    """
+    rgba = logo.convert("RGBA")
+    w, h = rgba.size
+    if w < 2 or h < 2:
+        return None
+    corners = [rgba.getpixel(p) for p in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1))]
+    if any(c[3] < 250 for c in corners):
+        return None  # transparent background: no badge needed
+    if all(luminance(c[:3]) > 0.85 for c in corners):
+        avg = tuple(sum(c[i] for c in corners) // 4 for i in range(3))
+        return avg
+    return None
+
+
 def _brand_mark(img: Image.Image, logo: Image.Image | None, brand_name: str, overlay: Overlay) -> None:
     """Logo (or the brand name) in the top or bottom corner on the reading side, away from the headline."""
     w, h = img.size
@@ -251,6 +271,13 @@ def _brand_mark(img: Image.Image, logo: Image.Image | None, brand_name: str, ove
         mark = ImageOps.contain(logo.convert("RGBA"), (size, size))
         x = w - pad - mark.width
         y = pad if at_top else h - pad - mark.height
+        badge = logo_background(mark)
+        if badge is not None:  # a logo on a white (light, opaque) background gets a small rounded badge of that color
+            inset = max(6, int(m * 0.012))
+            ImageDraw.Draw(img).rounded_rectangle(
+                (x - inset, y - inset, x + mark.width + inset, y + mark.height + inset),
+                radius=max(8, int(m * 0.02)), fill=badge,
+            )  # fmt: skip
         img.paste(mark, (x, y), mark)
         return
     name = brand_name.strip()

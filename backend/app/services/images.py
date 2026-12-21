@@ -3,7 +3,9 @@ edit the overlay text for free, library with soft delete. Both files are kept: b
 
 import hashlib
 import io
+import json
 import random
+import re
 import time
 from datetime import UTC, datetime
 
@@ -28,7 +30,7 @@ from app.services.files import file_url, storage_path
 
 IMAGES_PER_RUN = 4
 FREE_REGENERATIONS = 3  # per image; included in the run's cost
-POSITIONS = ("bottom", "top", "center")
+DEFAULT_POSITION = "bottom"  # the bottom third, so the headline does not cover the subject; top/center stay editable
 TASK = "image_ad"
 
 
@@ -147,6 +149,30 @@ def _final(db, ctx, base_img, *, req, colors, overlay: Overlay, brand: dict, log
     return _store(db, ctx.wid, ctx.user.id, to_jpeg(composed.image), "jpg", f"nexa-{req['ratio']}.jpg")
 
 
+_AR_WORD = re.compile(r"[\u0621-\u064A]+")
+_PREFIXES = ("", "و", "ب", "ف", "ك", "ل", "ال", "وال", "بال", "فال", "كال", "لل", "ولل")
+
+
+def match_spelling(headline: str, *sources) -> str:
+    """Words the headline ends with ه, where the description or business info writes them with ة, take the ة
+    spelling (بسبوسه -> بسبوسة). Only words found in the sources change, so a pronoun ending (طعمه) stays.
+    """
+    text = " ".join(json.dumps(s, ensure_ascii=False) if not isinstance(s, str) else s for s in sources if s)
+    stems = {w[:-1] for w in _AR_WORD.findall(text) if w.endswith("ة") and len(w) >= 3}
+    stems |= {w[len(p) :] for w in stems for p in ("ال",) if w.startswith(p) and len(w) - len(p) >= 2}
+
+    def fix(m: re.Match) -> str:
+        word = m.group(0)
+        if not word.endswith("ه"):
+            return word
+        body = word[:-1]
+        if any(body == p + stem for stem in stems for p in _PREFIXES):
+            return body + "ة"
+        return word
+
+    return _AR_WORD.sub(fix, headline)
+
+
 def headline_for(db, ctx, prompt: str, brand: dict) -> str:
     """Short headline for the image (free text call); the prompt itself if the AI is unavailable."""
     business = get_business(db, ctx.wid)
@@ -156,7 +182,7 @@ def headline_for(db, ctx, prompt: str, brand: dict) -> str:
             inputs={"prompt": prompt, "brand": brand or None, "business": business,
                     "language": brand.get("language", "egyptian")},
         ).data  # fmt: skip
-        text = data.headline.strip()
+        text = match_spelling(data.headline.strip(), prompt, business, brand.get("brand_name") if brand else None)
         if text:
             return text[:80]
     except AppError as e:
@@ -184,7 +210,7 @@ def generate(db: Session, ctx, req: dict, overlay_text: str | None = None) -> li
         rows: list[GeneratedImageRow] = []
         for i in range(IMAGES_PER_RUN):
             seed = base_seed + i  # seed % 3 rotates the color roles, so the 4 images differ
-            ov = Overlay(text=text, position=POSITIONS[i % 3], font=(brand.get("fonts") or {}).get("heading"))
+            ov = Overlay(text=text, position=DEFAULT_POSITION, font=(brand.get("fonts") or {}).get("heading"))
             base, final = _render(db, ctx, req=req, colors=colors, seed=seed, overlay=ov, brand=brand, logo=logo)
             made_files += [base.id, final.id]
             row = GeneratedImageRow(

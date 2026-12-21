@@ -246,3 +246,79 @@ def test_empty_text_draws_nothing_but_brand():
     r = compose(base, ratio="post", overlay=Overlay(""), colors=COLORS, brand_name="بن وحكاية", logo=None,
                 use_brand=True)  # fmt: skip
     assert r.layout.lines == [] and r.image.getbbox() is not None
+
+
+# ------------------------------------------------------------------ headline spelling and layout (4b fixes)
+
+
+def test_headline_spelling_follows_the_description():
+    from app.services.images import match_spelling
+
+    assert match_spelling("بسبوسه بالقشطه", "بسبوسة بالقشطة طازة") == "بسبوسة بالقشطة"
+    assert match_spelling("والبسبوسه طعمه حلو", "بسبوسة") == "والبسبوسة طعمه حلو"  # pronoun ending stays
+    assert match_spelling("قهوه الصبح", "", {"products": ["قهوة تركي"]}) == "قهوة الصبح"
+    assert match_spelling("كيكه جديده", "كوباية لاتيه") == "كيكه جديده"  # not in the sources: unchanged
+
+
+def test_headline_prompt_has_the_spelling_rule():
+    from app.ai import config as aicfg
+    from app.ai.service import render
+
+    _, user = render(aicfg.task_spec("image_headline"), {"prompt": "بسبوسة بالقشطة"})
+    assert "ة (not ه)" in user and "Do not add new product names" in user
+
+
+def test_run_headline_uses_the_caption_spelling(owner, monkeypatch):
+    from app.ai import fake_outputs
+
+    monkeypatch.setitem(fake_outputs.FAKE_CONTENT, "image_headline", lambda inputs: {"headline": "بسبوسه بالقشطه"})
+    imgs = owner.post("/api/v1/images/generate", json={**REQ, "prompt": "طبق بسبوسة بالقشطة"}).json()
+    assert {i["overlay"]["text"] for i in imgs} == {"بسبوسة بالقشطة"}
+    assert {i["overlay"]["position"] for i in imgs} == {"bottom"}  # every image starts in the bottom third
+
+
+@pytest.mark.parametrize("ratio", ["post", "story", "cover"])
+def test_band_is_small_and_in_the_bottom_third(ratio):
+    w, h = RATIO_SIZE[ratio]
+    base = Image.new("RGB", (w, h), (0, 0, 0))
+    for x in range(0, w, 40):
+        base.paste((255, 255, 255), (x, 0, x + 20, h))
+    text = "عرض بسبوسة بالقشطة طول الأسبوع ومعاها قهوة"
+    r = compose(base, ratio=ratio, overlay=Overlay(text), colors=COLORS, brand_name="", logo=None, use_brand=True)
+    assert r.scrim
+    x = w // 2 - r.layout.width // 2 - 8  # inside the band, left of the text
+    brand = hex_rgb(COLORS["primary"])
+    # the stripes are 20px wide: one of two columns 20px apart sits on black, where the band reads as brand color
+    rows = [y for y in range(h) if min(contrast(r.image.getpixel((c, y)), brand) for c in (x, x - 20)) < 1.6]
+    assert rows and min(rows) >= h * 2 / 3, "band must stay in the bottom third"
+    assert (max(rows) - min(rows)) <= h * 0.22, "band must stay small"
+
+
+def test_band_color_comes_from_the_palette_not_black():
+    base = Image.new("RGB", (1080, 1080), (0, 0, 0))
+    for x in range(0, 1080, 40):
+        base.paste((255, 255, 255), (x, 0, x + 20, 1080))
+    palette = {"primary": "#1F5FAD", "secondary": "#E8EEF7", "accent": "#F2A93B"}
+    r = compose(base, ratio="post", overlay=Overlay("عرض", "center"), colors=palette, brand_name="", logo=None,
+                use_brand=False)  # fmt: skip
+    assert r.scrim
+    band_px = r.image.getpixel((540 - r.layout.width // 2 - 8, 540))
+    assert contrast(band_px, hex_rgb(palette["primary"])) < 1.6
+
+
+def test_logo_with_white_background_gets_a_badge():
+    from app.images.overlay import logo_background
+
+    white_logo = Image.new("RGB", (200, 200), (255, 255, 255))
+    white_logo.paste((107, 62, 38), (50, 50, 150, 150))
+    clear_logo = Image.new("RGBA", (200, 200), (0, 0, 0, 0))
+    clear_logo.paste((107, 62, 38, 255), (50, 50, 150, 150))
+    assert logo_background(white_logo) == (255, 255, 255)
+    assert logo_background(clear_logo) is None and logo_background(Image.new("RGB", (50, 50), (20, 20, 20))) is None
+
+    base = Image.new("RGB", (1080, 1080), (30, 30, 30))
+    r = compose(base, ratio="post", overlay=Overlay(""), colors=COLORS, brand_name="", logo=white_logo, use_brand=True)
+    m, pad = 1080, int(1080 * 0.045)
+    size = int(m * 0.13)
+    # just outside the logo, inside the badge: the logo's own white, not the dark photo
+    assert r.image.getpixel((1080 - pad - size - 3, pad + size // 2)) == (255, 255, 255)

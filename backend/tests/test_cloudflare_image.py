@@ -139,8 +139,15 @@ def test_binary_response_and_neurons_logged(owner, cf):
     r = owner.post("/api/v1/images/generate", json={**REQ, "ratio": "post"})
     assert r.status_code == 200, r.text
     rows = ai_calls()
-    assert [c.provider for c in rows] == ["cloudflare"] * 4 and rows[0].model == MODEL and rows[0].cost_usd == 0
+    assert [c.provider for c in rows] == ["cloudflare"] * 4 and all(c.model == MODEL for c in rows)
     assert sorted(c.neurons for c in rows if c.neurons is not None) == [4.8, 5.0]
+    # estimated cost at the paid rate ($0.011 per 1,000 neurons, unverified); 0 when no neurons are reported
+    assert sorted(round(c.cost_usd, 7) for c in rows) == [
+        0,
+        0,
+        round(4.8 * 0.011 / 1000, 7),
+        round(5 * 0.011 / 1000, 7),
+    ]
     assert used(owner) == 2
 
 
