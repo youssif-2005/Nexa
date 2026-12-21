@@ -84,4 +84,27 @@ def mark_missed(db: Session, job: Job) -> None:
     db.commit()
 
 
-HANDLERS = {"publish_post": publish_post, "mark_missed": mark_missed}
+def notify_owner(db: Session, job: Job) -> None:
+    """Sends the approval request with signed buttons to the linked owner chat (Phase 4c)."""
+    from app.telegram import service as tg
+    from app.telegram.api import TelegramError
+    from app.telegram.approvals import send_request
+
+    post = _post(db, job)
+    if post is None or post.status != "pending_approval" or post.scheduled_at <= clock.now():
+        return
+    conn = tg.get_conn(db, post.workspace_id)
+    if conn is None or conn.status != "connected" or not conn.owner_chat_id or conn.last_error == "invalid_token":
+        return  # nobody to ask on Telegram: the approval waits in the NEXA app
+    try:
+        send_request(db, conn, post, tg.bot_for(conn))
+    except TelegramError as e:
+        if e.code in ("network", "server", "rate_limited"):
+            raise Retry(f"tg_{e.code}", e.retry_after) from None
+        if e.code in ("blocked", "forbidden", "chat_not_found"):
+            conn.owner_chat_id = conn.owner_name = None  # the owner blocked the bot: link again from NEXA
+            db.commit()
+        log.info("post %s: approval request not sent (%s)", post.id, e.code)
+
+
+HANDLERS = {"publish_post": publish_post, "mark_missed": mark_missed, "notify_owner": notify_owner}

@@ -6,6 +6,7 @@ Security (decision P4B-TOKEN):
 - Nothing here logs a token or puts one in an error (see app.telegram.api).
 - Connecting needs the owner's explicit consent (consent_at, consent_by).
 - Only the linked owner chat can act (owner linking uses a one-time code: hashed, 15 minutes, single use).
+- Approval buttons and owner commands live in app.telegram.approvals (Phase 4c).
 """
 
 import hashlib
@@ -141,6 +142,12 @@ def _setup_updates(bot: Bot, conn: ChannelConnection) -> None:
                                 "secret_token": conn.webhook_secret, "allowed_updates": ALLOWED_UPDATES})  # fmt: skip
     else:
         bot.call("deleteWebhook", {"drop_pending_updates": False})  # getUpdates refuses while a webhook is set
+    try:  # the owner commands in the bot's menu (private chats); nice to have, never blocks connecting
+        from app.telegram.approvals import COMMANDS
+
+        bot.call("setMyCommands", {"commands": COMMANDS, "scope": {"type": "all_private_chats"}})
+    except TelegramError as e:
+        log.info("setMyCommands failed: %s", e.code)
 
 
 def connect(db: Session, wid: str, user_id: str, token: str, consent: bool) -> dict:
@@ -328,17 +335,27 @@ def handle_update(db: Session, conn: ChannelConnection, update: dict, bot: Bot |
     conn.update_offset = max(conn.update_offset or 0, uid + 1)
     bot = bot or bot_for(conn)
     if kind == "message":
-        _on_message(conn, update["message"], bot)
+        _on_message(db, conn, update["message"], bot)
     elif kind == "my_chat_member":
         _on_member(conn, update["my_chat_member"])
+    elif kind == "callback_query":
+        from app.telegram.approvals import on_callback
+
+        on_callback(db, conn, update["callback_query"], bot)
     return True
 
 
-def _on_message(conn: ChannelConnection, msg: dict, bot: Bot) -> None:
+def _on_message(db: Session, conn: ChannelConnection, msg: dict, bot: Bot) -> None:
+    from app.telegram.approvals import is_command, on_command
+
     chat = msg.get("chat") or {}
     if chat.get("type") != "private":
         return
     text = (msg.get("text") or "").strip()
+    command = is_command(text)
+    if command:
+        _reply(bot, chat["id"], on_command(db, conn, chat["id"], command))
+        return
     if text.startswith("/start"):
         parts = text.split(maxsplit=1)
         if len(parts) == 2:

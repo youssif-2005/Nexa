@@ -130,3 +130,6 @@ def _after(db: Session, post: Post) -> None:
     elif post.status == "pending_approval":
         jobs.enqueue(db, "mark_missed", post.workspace_id, {"post_id": post.id, "version": post.version},
                      run_at=post.scheduled_at, dedupe_key=f"missed:{post.id}:v{post.version}")  # fmt: skip
+        # Ask the owner on Telegram (the handler does nothing when no owner chat is linked).
+        jobs.enqueue(db, "notify_owner", post.workspace_id, {"post_id": post.id, "version": post.version},
+                     dedupe_key=f"notify:{post.id}:v{post.version}")  # fmt: skip

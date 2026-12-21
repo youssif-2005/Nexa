@@ -255,3 +255,10 @@ Pasted text max 6,000 characters per competitor (`validation` with `fields.paste
 | POST | `/dev/run-job` | `{type, payload}` run a job now (demo and testing) |
 | POST | `/dev/time-travel` | not planned: tests use a fake clock instead |
 | GET | `/dev/ai-calls` | last AI calls with cost (no prompts) |
+
+## Telegram owner approval (Phase 4c, built)
+
+No new HTTP routes: it runs on the bot's updates (polling in dev, `POST /telegram/webhook/{conn_id}` in production).
+- Waiting posts are sent to the owner chat with signed buttons (approve, reject) and an edit link to `/app/scheduler?tab=approvals&post=<id>`; the web app opens that post in the editor.
+- Owner commands in the bot's private chat: `/status`, `/pause`, `/resume` (the `paused` flag of `GET/PUT /autopilot`).
+- Details and the security rules: `docs/AUTOMATION.md` section 5.3.

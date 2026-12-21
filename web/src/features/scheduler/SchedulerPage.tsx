@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ArrowDown, ArrowUp, CalendarClock, Check, CheckCheck, CheckCircle2, Clock, Inbox, MoreHorizontal, Pencil, PlugZap, Plus, RotateCcw, Send, Trash2, X, XCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -41,6 +41,17 @@ export default function SchedulerPage() {
 
   const all = useMemo(() => [...(posts.data ?? [])].sort(byTime), [posts.data]);
   const pending = all.filter((p) => p.status === 'pending');
+
+  // ?post=<id> (the "edit" link in the owner's Telegram approval message) opens that post in the editor once.
+  const linkedPost = params.get('post');
+  useEffect(() => {
+    if (!linkedPost || !posts.data) return;
+    const post = posts.data.find((p) => p.id === linkedPost);
+    if (post) setEditing({ post });
+    const next = new URLSearchParams(params);
+    next.delete('post');
+    setParams(next, { replace: true });
+  }, [linkedPost, posts.data, params, setParams]);
 
   const resume = async () => {
     if (!autopilot.data) return;
