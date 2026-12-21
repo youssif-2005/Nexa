@@ -422,10 +422,15 @@ export const api = {
       const db = readDb();
       return respond<Invoice[]>(db.invoices ?? (db.isNewAccount ? [] : mock.demoInvoices), 300);
     },
-    /** Demo checkout: no payment is processed. A new plan starts a fresh credit cycle. */
-    changePlan: (plan: PlanId, billing: 'monthly' | 'yearly') => {
+    /**
+     * Demo checkout: no payment is processed. REAL: the server changes the plan and starts a fresh credit
+     * cycle with the new allowance. The invoice list is still a local demo (Phase 5).
+     */
+    changePlan: async (plan: PlanId, billing: 'monthly' | 'yearly') => {
+      const user = await http<User>('POST', '/billing/plan', { body: { plan, billing } });
+      mirror({ user });
+      serverCredits = null;
       const db = readDb();
-      const user = { ...currentUser(), plan };
       const p = mock.plans.find((x) => x.id === plan)!;
       const amount = billing === 'yearly' ? p.yearlyMonthlyPrice * 12 : p.monthlyPrice;
       const invoices = db.invoices ?? (db.isNewAccount ? [] : mock.demoInvoices);
@@ -433,7 +438,7 @@ export const api = {
       writeDbField({ user, credits: { used: 0, renewsAt }, invoices: amount > 0 ? [{ id: `inv_${Date.now()}`, date: new Date().toISOString(), plan, amount, status: 'paid' }, ...invoices] : invoices });
       creditsSpent = 0;
       spentBy = {};
-      return respond<User>(user, 1200);
+      return user;
     },
   },
   notifications: {

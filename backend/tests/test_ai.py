@@ -571,3 +571,17 @@ def test_anthropic_adapter_request_shape(monkeypatch):
     with pytest.raises(providers.ProviderError) as e:
         p.generate(haiku, req)
     assert e.value.kind == "refusal"
+
+
+def test_plan_change_gives_the_new_allowance(client):
+    from tests.conftest import signup
+
+    signup(client)
+    before = client.get("/api/v1/credits").json()
+    r = client.post("/api/v1/billing/plan", json={"plan": "pro", "billing": "monthly"})
+    assert r.status_code == 200, r.text
+    assert r.json()["plan"] == "pro"
+    after = client.get("/api/v1/credits").json()
+    assert after["total"] > before["total"] and after["used"] == 0
+    r = client.post("/api/v1/billing/plan", json={"plan": "gold"})
+    assert r.status_code == 422

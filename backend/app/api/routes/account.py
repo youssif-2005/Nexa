@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -63,3 +65,18 @@ def update_workspace(body: WorkspacePatch, ctx: Ctx = Depends(owner), db: Sessio
     db.add(ctx.workspace)
     db.commit()
     return {"id": ctx.workspace.id, "name": ctx.workspace.name, "timezone": ctx.workspace.timezone}
+
+
+class PlanChangeIn(CamelModel):
+    plan: Literal["free", "pro", "business"]
+    billing: Literal["monthly", "yearly"] = "monthly"
+
+
+@router.post("/billing/plan", response_model=UserOut)
+def change_plan(body: PlanChangeIn, ctx: Ctx = Depends(owner), db: Session = Depends(get_db)):
+    """Demo checkout: no payment is processed (Phase 5 placeholder). The plan and its credits are real."""
+    from app.services import credits
+
+    credits.change_plan(db, ctx.wid, body.plan)
+    db.refresh(ctx.workspace)
+    return user_out(ctx.user, ctx.workspace, ctx.role)

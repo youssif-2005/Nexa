@@ -164,3 +164,19 @@ def usage_by_task(db: Session, workspace_id: str) -> dict[str, int]:
         .group_by(CreditLedger.task)
     ).all()
     return {task: int(n) for task, n in rows if task}
+
+
+def change_plan(db: Session, workspace_id: str, plan: str) -> CreditAccount:
+    """Demo checkout (no payment): the new plan starts a fresh 30-day cycle with its full allowance."""
+    ws = db.get(Workspace, workspace_id)
+    acct = get_account(db, workspace_id)
+    now = utcnow()
+    ws.plan_id = plan
+    allowance = plan_credits(plan)
+    delta = allowance - acct.balance
+    acct.monthly_allowance, acct.balance = allowance, allowance
+    acct.cycle_start, acct.cycle_end = now, now + timedelta(days=30)
+    acct.usd_cap_month, acct.usd_spent_month = plan_usd_cap(plan), 0
+    db.add(_ledger(workspace_id, delta, "plan_change", acct.balance))
+    db.commit()
+    return acct
