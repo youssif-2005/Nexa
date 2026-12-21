@@ -193,6 +193,24 @@ class AssistantReplyOut(Strict):
     missing_data: bool = Field(default=False, description="true when the context does not have what the question needs")
 
 
+class AutopilotPostOut(Strict):
+    text: str = Field(description="the post caption, ready to publish, no hashtags")
+    topic: str = Field(max_length=80, description="2 to 5 words naming the subject")
+
+
+class AutopilotPlanOut(Strict):
+    posts: list[AutopilotPostOut] = Field(min_length=1, max_length=14)
+
+
+class OccasionCampaignOut(Strict):
+    greeting: str = Field(description="the greeting post for the day")
+    offer_title: str = Field(default="", max_length=80)
+    offer_details: str = Field(default="", max_length=400)
+    announcement: str = Field(default="", description="post announcing the offer before the day; empty without offer")
+    headline: str = Field(max_length=60, description="2 to 5 words for the image")
+    image_prompt: str = Field(max_length=300, description="English picture description, no text in it")
+
+
 SCHEMAS: dict[str, type[BaseModel]] = {
     "smoke": SmokeOut,
     "brand_kit_build": BrandBuildOut,
@@ -211,4 +229,6 @@ SCHEMAS: dict[str, type[BaseModel]] = {
     "competitor_profile": CompetitorProfileOut,
     "competitor_analysis": CompetitorAnalysisOut,
     "assistant": AssistantReplyOut,
+    "autopilot_post": AutopilotPlanOut,
+    "occasion_campaign": OccasionCampaignOut,
 }

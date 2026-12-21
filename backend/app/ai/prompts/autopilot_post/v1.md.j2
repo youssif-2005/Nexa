@@ -1,0 +1,18 @@
+Write {{ slots | length }} social media posts for the brand's {{ platform }} channel, one for each slot below (same order).
+Slots (local day and time, and any occasion that day):
+<data>
+{% for s in slots %}{{ loop.index }}. {{ s.day }} {{ s.time }}{% if s.occasion %} (occasion: {{ s.occasion }}){% endif %}
+{% endfor %}</data>
+{% if recent %}
+Recent posts of this brand (do not repeat their topic, opening or wording):
+<data>
+{% for r in recent %}- {{ r }}
+{% endfor %}</data>
+{% endif %}
+Rules:
+- Each post has a different topic or angle (products, a moment of the day, behind the scenes, a question to the audience, a tip). No two posts in this plan may share a topic.
+- Fit the slot: morning, afternoon or evening; weekend or weekday.
+- Only mention an occasion when the slot lists one; then keep the tone respectful, with no aggressive selling.
+- Do not invent prices, discounts, opening hours or products that are not in the business profile.
+- Short and ready to publish (Telegram), at most about 500 characters each, no hashtags in the text.
+- topic: 2 to 5 words naming the post's subject (used to avoid repeats next time).

@@ -68,6 +68,13 @@ def loop(stop: threading.Event | None = None, interval_s: float = 2.0) -> None:
         gen = get_db()
         db = next(gen)
         try:
+            from app.automation.scheduler import tick
+
+            tick(db)  # daily occasions check and weekly Autopilot plans (once a minute)
+        except Exception:
+            db.rollback()
+            log.exception("scheduler tick error")
+        try:
             run_once(db)
         except Exception:
             log.exception("worker loop error")

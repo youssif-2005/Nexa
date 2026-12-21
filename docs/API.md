@@ -174,17 +174,21 @@ Fail reasons: `corrupted, empty, macros, too_big, too_many_rows, too_many_column
 | GET | `/automation` | | `AutopilotSettings` (`paused` is `workspaces.automation_paused`) |
 | PUT | `/automation` | any of `{mode, paused, configured, postsPerWeek, days, times, platforms}` | same |
 
-## Occasions (Phase 4)
+## Occasions and Autopilot plans (Phase 4d, built)
 
 | Method | Path | Body | Returns |
 | --- | --- | --- | --- |
-| GET | `/occasions` | | `OccasionView[]` (computed dates for the next 366 days, + `hijri` string) |
-| GET / PUT | `/occasions/settings` | `{leadDays}` | same |
-| PATCH | `/occasions/{id}/pref` | `{off?, hidden?, ignored?}` | `ok` |
-| GET | `/occasions/{id}/campaign` | | `OccasionCampaign \| null` |
-| POST | `/occasions/{id}/campaign` | | `OccasionCampaign` (owner prepares early: charges `campaignCost`) |
-| POST | `/occasions/{id}/campaign/regenerate` | `{piece: offer\|greeting\|image}` | partial campaign (free, max 3 per piece) |
-| POST | `/occasions/{id}/campaign/approve` | `OccasionCampaign` (edited) | `ScheduledPost[]` |
+| GET | `/occasions` | | `OccasionView[]`: the next occurrence of every catalog occasion (this year and next), with `approximate` for Hijri dates not yet confirmed |
+| GET / PUT | `/occasions/settings` | `{leadDays: 7\|10\|14}` | same |
+| PUT | `/occasions/{id}/pref` | `{off?, hidden?, ignored?}` (off and ignored apply to this occurrence's year) | `ok` |
+| GET | `/occasions/{id}/campaign` | | `OccasionCampaign \| null` (null when not prepared or ignored) |
+| POST | `/occasions/{id}/prepare` | | `OccasionCampaign` (owner prepares early: 3 credits, refunded on failure; returns the existing one if ready) |
+| POST | `/occasions/{id}/regenerate` | `{piece: offer\|greeting\|image}` | the changed piece (free, 3 per campaign, then 429 `limit`) |
+| POST | `/occasions/{id}/approve` | `OccasionCampaign` (edited) | `ScheduledPost[]` 201; 409 `campaign_scheduled` the second time |
+| POST | `/automation/plan` | | `ScheduledPost[]` 201 for next ISO week; 402 `no_credits`, 409 `already_planned` / `paused` / `autopilot_not_configured` |
+| PUT | `/automation` | adds `autoConfirmed` (required when switching to `auto`, else 422 `auto_confirm_required`), `activeFrom`, `activeTo` | settings with `autoConfirmedAt`, `activeFrom`, `activeTo` |
+| GET | `/notifications` | | `AppNotification[]` (latest 50) |
+| POST | `/notifications/read` | `{ids?}` (none = all) | `ok` |
 
 ## Competitors (Phase 3d-1, built)
 

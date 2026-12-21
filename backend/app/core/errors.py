@@ -98,6 +98,22 @@ MESSAGES: dict[str, dict[str, str]] = {
         "ar": "الكلام طويل على تليجرام. البوست اللي فيه صورة بياخد 1024 حرف بس، والبوست الكلام بس 4096. قصّره شوية.",
         "en": "Too long for Telegram: a post with an image takes 1024 characters, a text post 4096. Shorten it.",
     },
+    "already_planned": {
+        "ar": "خطة الأسبوع الجاي معمولة خلاص. تقدر تعدّل البوستات من الطابور.",
+        "en": "Next week is already planned. You can edit the posts in the queue.",
+    },
+    "autopilot_not_configured": {
+        "ar": "ظبط الأيام والمواعيد في الطيار الآلي الأول.",
+        "en": "Set the days and times in Autopilot first.",
+    },
+    "campaign_scheduled": {
+        "ar": "الحملة دي اتجدولت خلاص.",
+        "en": "This campaign is already scheduled.",
+    },
+    "auto_confirm_required": {
+        "ar": "النشر التلقائي الكامل محتاج تأكيد صريح منك الأول.",
+        "en": "Fully automatic publishing needs your explicit confirmation first.",
+    },
     "paused": {
         "ar": "النشر التلقائي متوقف. شغّله الأول.",
         "en": "Automation is paused. Turn it on first.",

@@ -107,4 +107,31 @@ def notify_owner(db: Session, job: Job) -> None:
         log.info("post %s: approval request not sent (%s)", post.id, e.code)
 
 
-HANDLERS = {"publish_post": publish_post, "mark_missed": mark_missed, "notify_owner": notify_owner}
+def daily_occasions_check(db: Session, job: Job) -> None:
+    from datetime import date
+
+    from app.services.occasions import daily_check
+
+    _made, failed = daily_check(db, job.workspace_id, date.fromisoformat(job.payload["date"]))
+    if failed:
+        raise Retry("occasion_provider_busy", 1800)  # made campaigns are skipped on the next try
+
+
+def autopilot_plan(db: Session, job: Job) -> None:
+    """The weekly plan. A stopped run (credits, caps, paused) is recorded and the owner told; not retried."""
+    from app.core.errors import AppError
+    from app.services.autopilot import plan_week
+
+    try:
+        plan_week(db, job.workspace_id, job.payload["week"], trigger="weekly")
+    except AppError as e:
+        log.info("autopilot plan %s for %s: %s", job.payload["week"], job.workspace_id, e.code)
+
+
+HANDLERS = {
+    "publish_post": publish_post,
+    "mark_missed": mark_missed,
+    "notify_owner": notify_owner,
+    "daily_occasions_check": daily_occasions_check,
+    "autopilot_plan": autopilot_plan,
+}

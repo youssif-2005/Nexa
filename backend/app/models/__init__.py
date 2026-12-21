@@ -1,11 +1,12 @@
 """SQLAlchemy models. Phase 1 to 3 tables; later phases add theirs (see docs/DATA-MODEL.md)."""
 
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     JSON,
     BigInteger,
     Boolean,
+    Date,
     Float,
     ForeignKey,
     Index,
@@ -419,6 +420,10 @@ class AutomationSettings(Base):
     days: Mapped[list] = mapped_column(JSON, default=list)
     times: Mapped[list] = mapped_column(JSON, default=list)
     platforms: Mapped[list] = mapped_column(JSON, default=list)
+    # Phase 4d: posts are only planned inside these local hours (workspace time zone), "HH:MM".
+    active_from: Mapped[str] = mapped_column(String(5), default="09:00", server_default="09:00")
+    active_to: Mapped[str] = mapped_column(String(5), default="23:00", server_default="23:00")
+    occasion_lead_days: Mapped[int] = mapped_column(Integer, default=14, server_default="14")
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now, onupdate=_now)
 
 
@@ -464,4 +469,75 @@ class TelegramUpdate(Base):
     connection_id: Mapped[str] = mapped_column(String(32), ForeignKey("channel_connections.id", ondelete="CASCADE"))
     update_id: Mapped[int] = mapped_column(BigInteger)
     kind: Mapped[str] = mapped_column(String(24))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
+
+
+# ---------- Phase 4d: Autopilot runs, Smart Occasions, in-app notifications ----------
+
+
+class AutopilotRun(WorkspaceScoped, Base):
+    """One planning run per workspace and ISO week (never plans twice). status: done | stopped."""
+
+    __tablename__ = "autopilot_runs"
+    __table_args__ = (UniqueConstraint("workspace_id", "iso_week", name="uq_autopilot_week"),)
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    iso_week: Mapped[str] = mapped_column(String(10))  # e.g. 2026-W53
+    status: Mapped[str] = mapped_column(String(12))
+    reason: Mapped[str | None] = mapped_column(String(40))
+    posts: Mapped[int] = mapped_column(Integer, default=0)
+    trigger: Mapped[str] = mapped_column(String(10), default="weekly")  # weekly | owner
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
+
+
+class OccasionOverride(Base):
+    """Confirmed dates (moon sighting, official announcements) that replace the computed date for a year."""
+
+    __tablename__ = "occasion_overrides"
+    __table_args__ = (UniqueConstraint("occasion_key", "year", name="uq_occasion_override"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    occasion_key: Mapped[str] = mapped_column(String(32))
+    year: Mapped[int] = mapped_column(Integer)
+    on_date: Mapped[date] = mapped_column(Date)
+    note: Mapped[str | None] = mapped_column(String(120))
+
+
+class OccasionPref(WorkspaceScoped, Base):
+    """The owner's choices: hidden for good, off for a year, or this year's campaign ignored."""
+
+    __tablename__ = "occasion_prefs"
+    __table_args__ = (UniqueConstraint("workspace_id", "occasion_key", name="uq_occasion_pref"),)
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    occasion_key: Mapped[str] = mapped_column(String(32))
+    hidden: Mapped[bool] = mapped_column(Boolean, default=False)
+    off_years: Mapped[list] = mapped_column(JSON, default=list)
+    ignored_years: Mapped[list] = mapped_column(JSON, default=list)
+
+
+class OccasionCampaignRow(WorkspaceScoped, Base):
+    """One campaign per (workspace, occasion, year). status: ready | scheduled | ignored."""
+
+    __tablename__ = "occasion_campaigns"
+    __table_args__ = (UniqueConstraint("workspace_id", "occasion_key", "year", name="uq_occasion_campaign"),)
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    occasion_key: Mapped[str] = mapped_column(String(32))
+    year: Mapped[int] = mapped_column(Integer)
+    occasion_date: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(12), default="ready")
+    prepared_by: Mapped[str] = mapped_column(String(8))  # auto | owner
+    data: Mapped[dict] = mapped_column(JSON)  # includeOffer, offer, greeting, announcement (+ image id)
+    regenerations: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
+
+
+class Notification(WorkspaceScoped, Base):
+    """In-app notifications (the bell). Telegram copies go to the linked owner chat when there is one."""
+
+    __tablename__ = "notifications"
+    __table_args__ = (Index("ix_notifications_ws_time", "workspace_id", "created_at"),)
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(24))
+    params: Mapped[dict] = mapped_column(JSON, default=dict)
+    href: Mapped[str] = mapped_column(String(200))
+    dedupe_key: Mapped[str | None] = mapped_column(String(120), unique=True)
+    read_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)

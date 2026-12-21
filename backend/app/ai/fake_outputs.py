@@ -182,6 +182,33 @@ def _assistant(inputs):
     return {"text": "رد تجريبي من مساعد NEXA.", "card": {"kind": "none"}, "follow_ups": [], "missing_data": False}
 
 
+def _autopilot(inputs):
+    brand = ((inputs.get("brand") or {}).get("brand_name")) or "البراند"
+    ideas = ["منتج اليوم", "صباح الخير", "سؤال للمتابعين", "من ورا الكواليس", "نصيحة سريعة", "قعدة المسا",
+             "اقتراح الويك إند"]  # fmt: skip
+    out = []
+    for i, slot in enumerate(inputs.get("slots") or []):
+        topic = ideas[i % len(ideas)]
+        out.append({"text": f"{topic} في {brand} ({slot.get('day')} {slot.get('time')}). (نص تجريبي)", "topic": topic})
+    return {"posts": out}
+
+
+def _campaign(inputs):
+    o = inputs.get("occasion") or {}
+    brand = ((inputs.get("brand") or {}).get("brand_name")) or "البراند"
+    name = o.get("name_ar") or o.get("name") or "المناسبة"
+    level = inputs.get("offer_level", "normal")
+    with_offer = level != "none"
+    return {
+        "greeting": f"كل سنة وإنتم طيبين بمناسبة {name}. من كل فريق {brand}. (نص تجريبي)",
+        "offer_title": f"هدية {name}" if with_offer else "",
+        "offer_details": "ضيف تفاصيل العرض هنا. (نص تجريبي)" if with_offer else "",
+        "announcement": f"بمناسبة {name} مستنيينكم في {brand}، وفيه مفاجأة صغيرة. (نص تجريبي)" if with_offer else "",
+        "headline": name,
+        "image_prompt": "A warm festive table setting, soft light",
+    }
+
+
 FAKE_CONTENT = {
     "assistant": _assistant,
     "competitor_profile": _competitor_profile,
@@ -197,4 +224,6 @@ FAKE_CONTENT = {
     "hashtag_suggest": _suggest,
     "content_ideas": _ideas,
     "image_headline": _headline,
+    "autopilot_post": _autopilot,
+    "occasion_campaign": _campaign,
 }

@@ -85,7 +85,7 @@ export interface Credits {
   renewsAt: string;
 }
 
-export type NotificationKind = 'approval' | 'occasion' | 'publish_failed' | 'credits_low';
+export type NotificationKind = 'approval' | 'occasion' | 'publish_failed' | 'credits_low' | 'autopilot_stopped';
 
 export interface AppNotification {
   id: string;
@@ -388,6 +388,12 @@ export interface AutopilotSettings {
   /** Preferred times, "HH:mm". */
   times: string[];
   platforms: ContentPlatform[];
+  /** Sent once with mode 'auto': the owner confirmed fully automatic publishing (the server stores when). */
+  autoConfirmed?: boolean;
+  autoConfirmedAt?: string | null;
+  /** Posts are only planned inside these local hours, "HH:mm". */
+  activeFrom?: string;
+  activeTo?: string;
 }
 
 export interface BestTime {

@@ -110,6 +110,7 @@ export function AutopilotPanel({ onShowApprovals }: { onShowApprovals: () => voi
     } catch (e) {
       if (e instanceof ApiError && e.code === 'no_credits') toast({ tone: 'error', title: t('scheduler.autopilot.noCredits') });
       else if (e instanceof ApiError && e.code === 'not_ready') toast({ tone: 'info', title: t('scheduler.autopilot.planSoon') });
+      else if (e instanceof ApiError && e.message !== e.code) toast({ tone: 'info', title: e.message }); // already planned, paused...
       else throw e;
     } finally {
       setPlanning(false);
@@ -293,7 +294,7 @@ export function AutopilotPanel({ onShowApprovals }: { onShowApprovals: () => voi
             <Button
               variant="destructive"
               onClick={() => {
-                set({ mode: 'auto' });
+                set({ mode: 'auto', autoConfirmed: true }); // stored on the server with its time
                 setConfirmAuto(false);
               }}
             >

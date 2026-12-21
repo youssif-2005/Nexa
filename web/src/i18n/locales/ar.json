@@ -114,7 +114,8 @@
     "approval": "بوستات مستنية موافقتك: {{count}}",
     "occasion": "حملة {{occasion}} جاهزة للمراجعة، فاضل {{days}} يوم",
     "publish_failed": "فشل نشر بوست على {{platform}}، افتحه وجرّب تاني",
-    "credits_low": "الكريديت قرب يخلص: فاضل {{left}}"
+    "credits_low": "الكريديت قرب يخلص: فاضل {{left}}",
+    "autopilot_stopped": "خطة الأسبوع الجاي ماتعملتش، افتح الطيار الآلي علشان تعرف السبب"
   },
   "assistant": {
     "title": "مساعد NEXA",

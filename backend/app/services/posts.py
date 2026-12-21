@@ -278,7 +278,9 @@ def settings_out(db: Session, wid: str) -> dict:
     s = _settings(db, wid)
     return {"mode": s.mode, "paused": bool(db.get(Workspace, wid).automation_paused), "configured": s.configured,
             "postsPerWeek": s.posts_per_week, "days": s.days or [], "times": s.times or [],
-            "platforms": s.platforms or ["telegram"]}  # fmt: skip
+            "platforms": s.platforms or ["telegram"], "activeFrom": s.active_from or "09:00",
+            "activeTo": s.active_to or "23:00",
+            "autoConfirmedAt": s.auto_confirmed_at.isoformat() if s.auto_confirmed_at else None}  # fmt: skip
 
 
 def save_settings(db: Session, wid: str, body: dict) -> dict:
@@ -287,8 +289,20 @@ def save_settings(db: Session, wid: str, body: dict) -> dict:
     if mode not in {"manual", "approval", "auto"}:
         raise AppError("validation", 422, {"fields": {"mode": "invalid"}})
     if mode == "auto" and s.mode != "auto":
-        s.auto_confirmed_at = clock.now()  # the panel asks for an explicit confirmation before sending "auto"
+        # Fully automatic publishes without asking: only with the owner's explicit confirmation, kept with its time.
+        if body.get("autoConfirmed") is not True:
+            raise AppError("auto_confirm_required", 422)
+        s.auto_confirmed_at = clock.now()
+    elif mode != "auto":
+        s.auto_confirmed_at = None  # leaving auto: a later switch back needs a new confirmation
     s.mode = mode
+    for key, col in (("activeFrom", "active_from"), ("activeTo", "active_to")):
+        if key in body:
+            if not _hhmm(body[key]):
+                raise AppError("validation", 422, {"fields": {key: "invalid"}})
+            setattr(s, col, body[key])
+    if (s.active_from or "09:00") >= (s.active_to or "23:00"):
+        raise AppError("validation", 422, {"fields": {"activeTo": "before_start"}})
     s.configured = bool(body.get("configured", s.configured))
     s.posts_per_week = max(1, min(14, int(body.get("postsPerWeek", s.posts_per_week))))
     s.days = sorted({int(d) for d in body.get("days", s.days) if 0 <= int(d) <= 6})

@@ -235,6 +235,28 @@ def generate(db: Session, ctx, req: dict, overlay_text: str | None = None) -> li
         raise
 
 
+def make_one(db: Session, ctx, *, prompt: str, overlay_text: str, source: str, style: str = "photo",
+             ratio: str = "post") -> dict:  # fmt: skip
+    """One branded image for another tool (occasion campaigns). No credits here: the caller already charged.
+    Saved to the image library like a Studio image. Not committed (the caller commits)."""
+    brand, logo = _context(db, ctx.wid)
+    colors = dict(brand.get("colors") or STYLE_PALETTES[style])
+    colors = {k: colors.get(k) or STYLE_PALETTES[style][k] for k in ("primary", "secondary", "accent")}
+    req = {"prompt": prompt[:300], "ratio": ratio, "style": style, "useBrand": True}
+    seed = random.randrange(1, 10_000) * 3  # noqa: S311
+    ov = Overlay(text=overlay_text, position=DEFAULT_POSITION, font=(brand.get("fonts") or {}).get("heading"))
+    base, final = _render(db, ctx, req=req, colors=colors, seed=seed, overlay=ov, brand=brand, logo=logo)
+    row = GeneratedImageRow(
+        id=new_id("img"), workspace_id=ctx.wid, source=source, request=req, colors=colors, seed=seed,
+        provider=get_image_provider().name, base_file_id=base.id, final_file_id=final.id,
+        overlay={"text": ov.text, "position": ov.position, "font": ov.font}, generation_id=new_id("ign"),
+        created_by=ctx.user.id, created_at=utcnow(),
+    )  # fmt: skip
+    db.add(row)
+    db.flush()
+    return out(row, brand)
+
+
 def _active(db: Session, workspace_id: str, image_id: str) -> GeneratedImageRow:
     row = get_scoped(db, GeneratedImageRow, workspace_id, image_id)
     if row.deleted_at is not None:

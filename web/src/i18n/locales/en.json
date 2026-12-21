@@ -114,7 +114,8 @@
     "approval": "Posts waiting for your approval: {{count}}",
     "occasion": "{{occasion}} campaign is ready for review, {{days}} days left",
     "publish_failed": "A post failed to publish on {{platform}}. Open it and try again",
-    "credits_low": "Credits running low: {{left}} left"
+    "credits_low": "Credits running low: {{left}} left",
+    "autopilot_stopped": "Next week's plan was not made. Open Autopilot to see why"
   },
   "assistant": {
     "title": "NEXA Assistant",

@@ -17,6 +17,7 @@ from app.api.routes import (
     dev,
     files,
     images,
+    occasions,
     onboarding,
     posts,
     public,
@@ -89,6 +90,7 @@ def create_app() -> FastAPI:
         assistant.router,
         posts.router,
         telegram.router,
+        occasions.router,
     ):
         app.include_router(r, prefix="/api/v1")
     if not s.is_production:

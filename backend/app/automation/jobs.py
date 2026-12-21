@@ -19,7 +19,7 @@ from app.models import Job, Post
 
 BACKOFF_S = [30, 120, 600, 3600, 6 * 3600]
 LEASE_S = 120
-MAX_ATTEMPTS = {"publish_post": 4, "mark_missed": 5}
+MAX_ATTEMPTS = {"publish_post": 4, "mark_missed": 5, "autopilot_plan": 2, "daily_occasions_check": 3}
 
 
 def backoff(attempts: int, jitter: bool = True) -> timedelta:

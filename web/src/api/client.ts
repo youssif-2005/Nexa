@@ -1,12 +1,8 @@
 import * as mock from './mock/data';
-import * as contentMock from './mock/content';
-import * as imagesMock from './mock/images';
-import { campaignTexts } from './mock/occasions';
 import * as chatbotMock from './mock/chatbot';
 import i18n from '@/i18n';
 import { ApiError, atLeast, dataUrlToFile, http } from './http';
-import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, Occasion, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, DataInsight, Conversation, ConversationSummary, TelegramConnection, TelegramLinkCode, TelegramTestResult, ChatbotSettings, InboxConversation, InboxChannel, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
-import { campaignCost } from './types';
+import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, DataInsight, Conversation, ConversationSummary, TelegramConnection, TelegramLinkCode, TelegramTestResult, ChatbotSettings, InboxConversation, InboxChannel, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
 
 /**
  * API client. Every screen calls these functions (through the hooks in
@@ -119,7 +115,6 @@ const readDb = (): MockDb => {
 const writeDb = (db: MockDb) => {
   localStorage.setItem(DB_KEY, JSON.stringify(db));
   filesMem = null;
-  imagesMem = null;
   creditsSpent = 0;
   spentBy = {};
 };
@@ -163,10 +158,6 @@ function salesAnalysis(fileId: string): FileAnalysis {
 }
 
 
-/** The last post list loaded from the server, for tools that are still mocked (occasions) until Phase 4d. */
-let postsSeen: ScheduledPost[] = [];
-const posts = () => postsSeen;
-
 
 /** One Telegram bot for the account: it publishes posts and answers customers. */
 /** Real since Phase 4b: posts can go out (a working bot and a channel where it may post). */
@@ -183,10 +174,6 @@ const teamLimit: Record<User['plan'], number> = { free: 1, pro: 2, business: 5 }
 let creditsSpent = 0;
 /** The same spending, per tool (for the usage breakdown in Settings). */
 let spentBy: Partial<Record<UsageTool, number>> = {};
-const spend = (tool: UsageTool, n: number) => {
-  creditsSpent += n;
-  spentBy[tool] = (spentBy[tool] ?? 0) + n;
-};
 const currentUser = (): User => readDb().user ?? mock.demoUser;
 /** Last balance the server reported; mocked tools add their local spending on top. */
 let serverCredits: Credits | null = null;
@@ -196,85 +183,6 @@ const creditsNow = (): Credits => {
   const total = planCredits[currentUser().plan];
   const base = db.credits ? { ...db.credits, total } : db.isNewAccount ? { used: 0, total, renewsAt: mock.demoCredits.renewsAt } : mock.demoCredits;
   return { ...base, used: base.used + creditsSpent };
-};
-
-/** Image library for this page load. */
-let imagesMem: GeneratedImage[] | null = null;
-const images = () => (imagesMem ??= readDb().isNewAccount ? [] : structuredClone(imagesMock.demoImages));
-
-
-const generateContext = (): contentMock.GenerateContext => {
-  const db = readDb();
-  const brand = db.brand ?? mock.demoBrandKit;
-  const business = db.business ?? mock.demoBusiness;
-  return { brand: brand.brand_name, city: business.city || mock.demoBusiness.city, type: brand.business_type };
-};
-
-/* ---------- Occasions ---------- */
-
-const DAY = 86400000;
-const occasionState = () => readDb().occasions ?? { settings: { leadDays: 14 as const }, prefs: {}, campaigns: {} };
-const saveOccasionState = (next: NonNullable<MockDb['occasions']>) => localStorage.setItem(DB_KEY, JSON.stringify({ ...readDb(), occasions: next }));
-
-/** Whole days from today to the occasion (local dates). */
-const daysUntil = (date: string) => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const [y, m, d] = date.split('-').map(Number);
-  return Math.round((new Date(y, m - 1, d).getTime() - today.getTime()) / DAY);
-};
-
-/** A local time on the occasion day, `offset` days earlier, never in the past. */
-const slot = (date: string, offset: number, hour: number) => {
-  const [y, m, d] = date.split('-').map(Number);
-  const at = new Date(y, m - 1, d - offset, hour, 0, 0, 0);
-  const soon = new Date(Date.now() + 2 * 3600000);
-  soon.setMinutes(0, 0, 0);
-  return (at.getTime() < soon.getTime() ? soon : at).toISOString();
-};
-
-const buildCampaign = (o: Occasion, preparedBy: OccasionCampaign['preparedBy'], variant = 0): OccasionCampaign => {
-  const db = readDb();
-  const brand = db.brand ?? mock.demoBrandKit;
-  const g = generateContext();
-  const lang = brand.language === 'english' ? 'en' : 'ar';
-  const texts = campaignTexts(o, { lang, brand: g.brand, city: g.city, type: g.type, occasionName: i18n.t(o.nameKey, { lng: lang }) }, variant);
-  const image: GeneratedImage = {
-    id: `img_occ_${o.id}_${Date.now()}`,
-    prompt: texts.headline,
-    ratio: 'post',
-    style: 'festive',
-    useBrand: true,
-    seed: variant * 3 + Math.floor(Math.random() * 300) * 3,
-    colors: { ...brand.colors },
-    brandName: brand.brand_name,
-    logoUrl: brand.logo_url,
-    createdAt: new Date().toISOString(),
-  };
-  return {
-    occasionId: o.id,
-    preparedBy,
-    includeOffer: texts.includeOffer,
-    offer: { title: texts.offerTitle, details: texts.offerDetails },
-    greeting: { text: texts.greeting, image, scheduledAt: slot(o.date, 0, 10) },
-    announcement: { text: texts.announcement, scheduledAt: slot(o.date, 3, 19) },
-  };
-};
-
-const occasionViews = (): OccasionView[] => {
-  const st = occasionState();
-  const type = generateContext().type;
-  const list = posts();
-  return mock.demoOccasions
-    .map((o) => ({ o, daysLeft: daysUntil(o.date) }))
-    .filter(({ daysLeft }) => daysLeft >= 0 && daysLeft <= 366)
-    .map(({ o, daysLeft }): OccasionView => {
-      const pref = st.prefs[o.id] ?? {};
-      const postCount = list.filter((p) => p.occasionId === o.id && p.status !== 'missed').length;
-      const status = pref.off ? 'off' : postCount ? 'scheduled' : pref.ignored ? 'ignored' : st.campaigns[o.id] || daysLeft <= st.settings.leadDays ? 'ready' : 'upcoming';
-      return { ...o, daysLeft, relevant: o.businessTypes === 'all' || o.businessTypes.includes(type), enabled: !pref.off, hidden: !!pref.hidden, status, postCount };
-    })
-    .sort((a, b) => a.daysLeft - b.daysLeft);
 };
 
 /* ---------- Competitors ---------- */
@@ -442,11 +350,12 @@ export const api = {
     },
   },
   notifications: {
-    // A brand-new account has nothing to be notified about yet.
-    list: () => respond<AppNotification[]>(readDb().isNewAccount ? [] : mock.demoNotifications),
+    /** Real since Phase 4d: occasion campaigns, posts waiting for approval, stopped Autopilot plans. */
+    list: () => http<AppNotification[]>('GET', '/notifications'),
+    markRead: (ids?: string[]) => http<{ ok: true }>('POST', '/notifications/read', { body: { ids } }),
   },
   posts: {
-    list: () => http<ScheduledPost[]>('GET', '/posts').then((list) => ((postsSeen = list), list)),
+    list: () => http<ScheduledPost[]>('GET', '/posts'),
     /** Approve a post waiting for approval: it becomes scheduled. */
     approve: (id: string) => http<ScheduledPost>('POST', `/posts/${id}/approve`).then(() => ({ ok: true as const })),
     /** Reject a waiting post, or remove any other queue post (restore() undoes both). */
@@ -511,68 +420,26 @@ export const api = {
     },
   },
   occasions: {
-    list: () => respond<OccasionView[]>(occasionViews(), 300),
-    settings: () => respond<OccasionSettings>(occasionState().settings, 150),
-    updateSettings: (settings: OccasionSettings) => {
-      saveOccasionState({ ...occasionState(), settings });
-      return respond(settings, 350);
-    },
+    /** Real since Phase 4d: dates from the server's occasions catalog (Hijri via Umm al-Qura, approximate until confirmed). */
+    list: () => http<OccasionView[]>('GET', '/occasions'),
+    settings: () => http<OccasionSettings>('GET', '/occasions/settings'),
+    updateSettings: (settings: OccasionSettings) => http<OccasionSettings>('PUT', '/occasions/settings', { body: settings }),
     /** Turn suggestions on or off this year, hide for good, or ignore this year's campaign. */
-    setPref: (id: string, patch: { off?: boolean; hidden?: boolean; ignored?: boolean }) => {
-      const st = occasionState();
-      saveOccasionState({ ...st, prefs: { ...st.prefs, [id]: { ...st.prefs[id], ...patch } } });
-      return respond({ ok: true as const }, 300);
-    },
-    /** The campaign for an occasion, if one was prepared. Inside the reminder window the daily job already prepared it. */
-    campaign: (id: string) => {
-      const st = occasionState();
-      const view = occasionViews().find((v) => v.id === id);
-      if (!view) return fail(new ApiError('unknown'), 300);
-      if (st.campaigns[id]) return respond<OccasionCampaign | null>(st.campaigns[id], 400);
-      if (view.status === 'ready') {
-        const made = buildCampaign(view, 'auto');
-        saveOccasionState({ ...st, campaigns: { ...st.campaigns, [id]: made } });
-        return respond<OccasionCampaign | null>(made, 1800);
-      }
-      return respond<OccasionCampaign | null>(null, 300);
-    },
-    /** Prepare a campaign before the daily job would (costs credits). */
-    prepare: (id: string) => {
-      const o = mock.demoOccasions.find((x) => x.id === id);
-      if (!o) return fail(new ApiError('unknown'), 300);
-      const c = creditsNow();
-      if (c.total - c.used < campaignCost) return fail(new ApiError('no_credits'), 600);
-      spend('occasions', campaignCost);
-      const st = occasionState();
-      const made = buildCampaign(o, 'owner');
-      saveOccasionState({ ...st, campaigns: { ...st.campaigns, [id]: made }, prefs: { ...st.prefs, [id]: { ...st.prefs[id], ignored: false } } });
-      return respond(made, 2600);
-    },
-    /** Another take on one piece (free). */
-    regenerate: (id: string, piece: 'offer' | 'greeting' | 'image') => {
-      const o = mock.demoOccasions.find((x) => x.id === id)!;
-      const fresh = buildCampaign(o, 'owner', 1 + Math.floor(Math.random() * 3));
-      return respond(piece === 'offer' ? { offer: fresh.offer, announcement: fresh.announcement } : piece === 'greeting' ? { greeting: fresh.greeting } : { image: fresh.greeting.image }, 1400);
-    },
+    setPref: (id: string, patch: { off?: boolean; hidden?: boolean; ignored?: boolean }) =>
+      http<{ ok: true }>('PUT', `/occasions/${encodeURIComponent(id)}/pref`, { body: patch }),
+    /** The campaign for an occasion, if one was prepared (the daily job prepares it inside the reminder window). */
+    campaign: (id: string) => http<OccasionCampaign | null>('GET', `/occasions/${encodeURIComponent(id)}/campaign`),
+    /** Prepare a campaign before the daily job would (costs campaignCost credits, refunded if it fails). */
+    prepare: (id: string) => http<OccasionCampaign>('POST', `/occasions/${encodeURIComponent(id)}/prepare`),
+    /** Another take on one piece (free, a few times per campaign). */
+    regenerate: (id: string, piece: 'offer' | 'greeting' | 'image') =>
+      http<Partial<OccasionCampaign> & { image?: GeneratedImage }>('POST', `/occasions/${encodeURIComponent(id)}/regenerate`, { body: { piece } }),
     /**
-     * Approve and schedule the whole campaign: the greeting (with its image, also saved to the
-     * library) and, with an offer, the announcement. The owner reviewed every piece here, so the
-     * posts are scheduled, sensitive occasions included.
+     * Approve and schedule the whole campaign: the greeting (with its image) and, with an offer, the
+     * announcement. The owner reviewed every piece here, so that is the approval (sensitive occasions included).
      */
-    approve: async (campaign: OccasionCampaign) => {
-      const o = mock.demoOccasions.find((x) => x.id === campaign.occasionId)!;
-      // The owner reviewed every piece in the campaign builder: that is the approval (sensitive occasions included).
-      const base = { platform: 'telegram' as const, source: 'occasion' as const, sensitive: o.sensitive, occasionId: o.id };
-      const pieces: { caption: string; scheduledAt: string; imageUrl?: string }[] = [{ caption: campaign.greeting.text, scheduledAt: campaign.greeting.scheduledAt, imageUrl: `image:${campaign.greeting.image.id}` }];
-      if (campaign.includeOffer) pieces.push({ caption: campaign.announcement.text, scheduledAt: campaign.announcement.scheduledAt });
-      const made = await Promise.all(pieces.map((p) => http<ScheduledPost>('POST', '/posts', { body: { ...base, ...p } })));
-      // MOCK until Phase 4: occasion images stay in this page-load list, not in the real image library.
-      imagesMem = [campaign.greeting.image, ...images().filter((i) => i.id !== campaign.greeting.image.id)];
-      const st = occasionState();
-      const { [o.id]: _done, ...rest } = st.campaigns;
-      saveOccasionState({ ...st, campaigns: rest, prefs: { ...st.prefs, [o.id]: { ...st.prefs[o.id], ignored: false } } });
-      return respond(made, 700);
-    },
+    approve: (campaign: OccasionCampaign) =>
+      http<ScheduledPost[]>('POST', `/occasions/${encodeURIComponent(campaign.occasionId)}/approve`, { body: campaign }),
   },
   onboarding: {
     /**
@@ -719,12 +586,11 @@ export const api = {
     /** Real: whether posts can go out on Telegram. */
     telegram: telegramReady,
     /**
-     * Next week's plan from the settings. Status follows the mode: drafts (manual),
-     * waiting for approval (with approval) or scheduled (fully automatic).
-     * Costs 1 credit per post.
+     * Next week's plan from the settings (real since Phase 4d). Status follows the mode: drafts (manual),
+     * waiting for approval (with approval) or scheduled (fully automatic); sensitive occasion days always
+     * wait for approval. Costs 1 credit per post, all or nothing. Never plans the same week twice.
      */
-    /** Autopilot plans arrive in Phase 4d (real generation with the AI layer). */
-    generatePlan: (): Promise<ScheduledPost[]> => fail(new ApiError('not_ready'), 300),
+    generatePlan: () => http<ScheduledPost[]>('POST', '/automation/plan'),
   },
   content: {
     suggestHashtags: (text: string) => http<string[]>('POST', '/content/hashtags/suggest', { body: { text } }),

@@ -7,6 +7,7 @@ from pydantic import Field
 from sqlalchemy.orm import Session
 
 from app.api.deps import Ctx, csrf_guard, current_ctx, editor
+from app.automation import clock
 from app.db.session import get_db
 from app.schemas import CamelModel
 from app.services import posts
@@ -50,6 +51,9 @@ class SettingsIn(CamelModel):
     days: list[int] | None = Field(default=None, max_length=7)
     times: list[str] | None = Field(default=None, max_length=7)
     platforms: list[str] | None = Field(default=None, max_length=4)
+    auto_confirmed: bool | None = None  # the owner ticked the explicit confirmation for fully automatic mode
+    active_from: str | None = Field(default=None, max_length=5)
+    active_to: str | None = Field(default=None, max_length=5)
 
 
 def _body(m: CamelModel) -> dict:
@@ -120,3 +124,13 @@ def get_settings(ctx: Ctx = Depends(current_ctx), db: Session = Depends(get_db))
 @router.put("/automation")
 def save_settings(body: SettingsIn, ctx: Ctx = Depends(editor), db: Session = Depends(get_db)):
     return posts.save_settings(db, ctx.wid, _body(body))
+
+
+@router.post("/automation/plan", status_code=201)
+def generate_plan(ctx: Ctx = Depends(editor), db: Session = Depends(get_db)):
+    """The owner's "Generate plan" button: next week's plan now (same rules and dedupe as the weekly job)."""
+    from app.services import autopilot
+
+    local = clock.now().astimezone(autopilot.tz_of(ctx.workspace)).date()
+    made = autopilot.plan_week(db, ctx.wid, autopilot.next_week(local), trigger="owner", user_id=ctx.user.id)
+    return [posts.out(p) for p in made]
