@@ -133,6 +133,26 @@ MESSAGES: dict[str, dict[str, str]] = {
     },
     "style_not_analyzed": {"ar": "حلّل البوستات الأول.", "en": "Analyze your posts first."},
     "style_needs_brand_kit": {"ar": "احفظ هوية البراند الأول.", "en": "Save your Brand Kit first."},
+    "style_template_not_found": {"ar": "القالب ده مش موجود.", "en": "This template was not found."},
+    "product_not_found": {"ar": "المنتج ده مش موجود.", "en": "This product was not found."},
+    "product_photo_not_found": {"ar": "الصورة دي مش موجودة.", "en": "This photo was not found."},
+    "product_too_many_photos": {
+        "ar": "أقصى حاجة 6 صور للمنتج. امسح صورة الأول.",
+        "en": "6 photos per product at most. Delete one first.",
+    },
+    "product_photo_invalid": {
+        "ar": "الصورة دي مش هتنفع: لازم تكون 300 بكسل على الأقل في كل ناحية، ومش طويلة أو عريضة أوي.",
+        "en": "This photo will not work: it must be at least 300 px on each side and not too long or wide.",
+    },
+    "cutout_not_ready": {
+        "ar": "قص الخلفية لسه ما خلصش. استنى ثواني وجرّب تاني.",
+        "en": "The background removal is not finished yet. Wait a few seconds and try again.",
+    },
+    "cutout_failed": {
+        "ar": "ما قدرناش نفصل المنتج عن الخلفية. صوّره على سطح سادة لونه مختلف عنه، أو استخدم الصورة الأصلية.",
+        "en": "We could not separate the product from the background. Shoot it on a plain surface of a different "
+        "color, or use the original photo.",
+    },
     "telegram_not_connected": {
         "ar": "اربط بوت تليجرام الأول من صفحة الربط.",
         "en": "Connect your Telegram bot first on the Integrations page.",

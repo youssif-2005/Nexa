@@ -251,6 +251,13 @@ class PhotoStyleOut(Strict):
     mood: list[Mood] = Field(min_length=1, max_length=3)
     subject: Literal["product", "food", "drink", "people", "place", "graphic", "text_only", "mixed"]
     description: str = Field(max_length=240, description="one English sentence describing the usual pictures")
+    light_direction: Literal["left", "right", "top", "front", "back", "mixed"] = "mixed"
+    warmth: Literal["warm", "neutral", "cool"] = "neutral"
+    surfaces: list[Literal["wood", "marble", "stone", "fabric", "paper", "metal", "plain", "none"]] = Field(
+        default_factory=list, max_length=3
+    )
+    props: list[Literal["cups", "plates", "cutlery", "napkins", "leaves", "flowers", "beans", "ingredients",
+                        "packaging", "none"]] = Field(default_factory=list, max_length=4)  # fmt: skip
 
 
 class WritingStyleOut(Strict):
@@ -266,6 +273,33 @@ class WritingStyleOut(Strict):
     )
 
 
+Slot = tuple[float, float, float, float]  # x, y, w, h normalized 0..1 on the artwork
+
+
+class TextSlotOut(Strict):
+    role: Literal["headline", "price", "tagline"]
+    box: Slot
+    align: Literal["start", "center", "end"]
+    size_ratio: float = Field(ge=0.02, le=0.3, description="letter height / artwork height")
+    weight: Literal["regular", "bold", "heavy"]
+    color: str | None = Field(default=None, pattern=HEX)
+
+
+class AdTemplateOut(Strict):
+    """How one old ad is built (one per image, in the same order)."""
+
+    product_box: Slot | None = Field(default=None, description="where the product sits; null when there is none")
+    product_rotation: int = Field(default=0, ge=-45, le=45)
+    shadow: Literal["none", "soft", "contact", "hard"]
+    background_type: Literal["solid", "gradient", "pattern", "photographic"]
+    background_note: str = Field(default="", max_length=160, description="short English description")
+    text_slots: list[TextSlotOut] = Field(default_factory=list, max_length=3)
+    logo_box: Slot | None = None
+    frame: Literal["none", "border", "rounded_border", "corner_shapes", "circle_behind_product", "brush_stroke"]
+    margins: Literal["tight", "normal", "wide"]
+    confidence: float = Field(ge=0, le=1)
+
+
 class StyleAnalysisOut(Strict):
     layout: LayoutOut
     layout_confidence: float = Field(ge=0, le=1)
@@ -275,6 +309,7 @@ class StyleAnalysisOut(Strict):
     nearest_font_confidence: float = Field(ge=0, le=1)
     writing_style: WritingStyleOut
     writing_style_confidence: float = Field(ge=0, le=1)
+    templates: list[AdTemplateOut] = Field(default_factory=list, max_length=5)
 
 
 class StyleSampleOut(Strict):

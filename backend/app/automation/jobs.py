@@ -25,6 +25,7 @@ MAX_ATTEMPTS = {
     "autopilot_plan": 2,
     "daily_occasions_check": 3,
     "chatbot_reply": 3,
+    "product_cutout": 2,
 }
 
 

@@ -9,7 +9,7 @@ from app.db.scoped import get_scoped, scoped
 from app.db.session import get_db
 from app.models import File
 from app.schemas import UploadedFileOut
-from app.services.files import file_url, save_upload, storage_path
+from app.services.files import HIDDEN_PURPOSES, file_url, save_upload, storage_path
 
 router = APIRouter(prefix="/files", tags=["files"], dependencies=[Depends(csrf_guard)])
 
@@ -41,7 +41,7 @@ def list_files(purpose: str | None = None, ctx: Ctx = Depends(current_ctx), db: 
         q = q.where(File.purpose == purpose)
     else:
         # Image Studio files are listed by /images, style screenshots and crops by /brand/style
-        q = q.where(File.purpose.not_in(("generated_image", "style_screenshot", "style_crop")))
+        q = q.where(File.purpose.not_in(HIDDEN_PURPOSES))
     return [out(f) for f in db.scalars(q)]
 
 

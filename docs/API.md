@@ -301,3 +301,23 @@ All workspace-scoped, same error format. Values inside the profile use snake_cas
 | GET | `/brand/style/versions` | | `[{version, createdAt, change, screenshotCount}]` |
 | POST | `/brand/style/versions/{version}/restore` | | same as GET |
 | POST | `/brand/style/sample` | | `{caption, headline, image, imageError, references[], credits}` (2 credits) |
+| PATCH | `/brand/style/templates/{id}` | `{edits?: partial template value, confirm?, unlock?, pinned?}` | same as GET (edits lock the template; `style_template_not_found`) |
+
+The crops body also takes an optional `product: {x,y,w,h}` (inside the artwork; reasons outside, too_small, ratio, whole_artwork).
+
+### Products (real products and their photos)
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/products` | | products with `photos[]` (not deleted) |
+| POST | `/products` | `{name, description?, price?, category?, notes?}` | product (`201`) |
+| GET/PUT | `/products/{id}` | same as POST | product |
+| DELETE | `/products/{id}` | | `ok` (soft delete) |
+| POST | `/products/{id}/restore` | | product (Undo) |
+| POST | `/products/{id}/photos` | multipart `file` (png/jpg/webp, 15 MB, 300 px min side), `angle` top/front/side/detail/packaged/other | photo (`201`), `cutoutStatus: pending`; max 6 (`product_too_many_photos`) |
+| PATCH | `/products/photos/{id}` | `{angle?, useOriginal?}` | photo |
+| DELETE / POST restore | `/products/photos/{id}`, `/products/photos/{id}/restore` | | `ok` / photo |
+| POST | `/products/photos/{id}/cutout` | | photo (runs the cutout again in the background) |
+| POST | `/products/photos/{id}/refine` | `{feather 0..4, shrink -4..4, strokes: [{mode erase|restore, radius, points[[x,y]]}]}` | photo (no model call) |
+
+A photo has `originalUrl`, `cutoutUrl`, `cutoutStatus pending|ready|failed`, `cutoutProvider`, `cutoutConfidence`, `cutoutFlags`, `refine`, `useOriginal`, `quality {flags, tips, metrics}` (tips follow `Accept-Language`) and `light`.

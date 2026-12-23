@@ -18,11 +18,19 @@ AI_PER_MINUTE = 10  # OCR and analysis are free for the owner but cost USD
 class CropsIn(CamelModel):
     artwork: Rect
     caption: Rect
+    product: Rect | None = None  # optional: where the product sits inside the artwork
 
 
 class ConfirmIn(CamelModel):
     caption: str = Field(default="", max_length=3000)
     keep_original: bool | None = None
+
+
+class TemplateIn(CamelModel):
+    edits: dict[str, object] | None = Field(default=None, max_length=8)  # parts of the template value
+    confirm: bool = False
+    unlock: bool = False
+    pinned: bool | None = None  # a favorite: used first when generating
 
 
 class UpdateIn(CamelModel):
@@ -56,7 +64,7 @@ def delete_shot(sid: str, ctx: Ctx = Depends(editor), db: Session = Depends(get_
 
 @router.post("/screenshots/{sid}/crops")
 def crops(sid: str, body: CropsIn, ctx: Ctx = Depends(editor), db: Session = Depends(get_db)):
-    return style.set_crops(db, ctx, sid, body.artwork, body.caption)
+    return style.set_crops(db, ctx, sid, body.artwork, body.caption, body.product)
 
 
 @router.post("/screenshots/{sid}/ocr")
@@ -95,3 +103,8 @@ def restore(version: int, ctx: Ctx = Depends(editor), db: Session = Depends(get_
 def sample(ctx: Ctx = Depends(editor), db: Session = Depends(get_db)):
     ratelimit.check(f"style-ai:{ctx.wid}", AI_PER_MINUTE, 60)
     return style.sample(db, ctx)
+
+
+@router.patch("/templates/{tid}")
+def update_template(tid: str, body: TemplateIn, ctx: Ctx = Depends(editor), db: Session = Depends(get_db)):
+    return style.update_template(db, ctx, tid, body.edits, body.confirm, body.unlock, body.pinned)

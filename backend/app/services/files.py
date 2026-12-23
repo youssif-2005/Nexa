@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.ids import new_id
+from app.core.security import utcnow
 from app.models import File
 
 IMAGE_KINDS = {"png", "jpg", "webp"}
@@ -21,6 +22,7 @@ PURPOSE_KINDS: dict[str, set[str]] = {
     "image_upload": IMAGE_KINDS,
     "data": {"xlsx", "csv", "docx"},
     "style_screenshot": IMAGE_KINDS,  # a screenshot of a previous post (deleted after the owner confirms)
+    "product_photo": IMAGE_KINDS,  # a real photo of the owner's product (never changed)
 }
 MIME = {
     "png": "image/png",
@@ -77,6 +79,8 @@ def _max_bytes(purpose: str) -> int:
         return s.max_data_file_mb * 1024 * 1024
     if purpose == "style_screenshot":
         return s.style_screenshot_max_mb * 1024 * 1024
+    if purpose == "product_photo":
+        return s.product_photo_max_mb * 1024 * 1024
     return s.max_image_mb * 1024 * 1024
 
 
@@ -128,6 +132,25 @@ def storage_path(key: str) -> Path:
     if root not in path.parents:
         raise AppError("not_found", 404)
     return path
+
+
+# Files made or used inside a tool, not shown in the general file list.
+HIDDEN_PURPOSES = ("generated_image", "style_screenshot", "style_crop", "product_photo", "product_cutout",
+                   "product_mask")  # fmt: skip
+
+
+def save_png(db: Session, *, workspace_id: str, user_id: str | None, purpose: str, data: bytes, name: str) -> File:
+    """Stores PNG bytes made in code (crops, cutouts, masks). Not committed (the caller commits)."""
+    fid = new_id("fil")
+    key = f"{workspace_id}/{utcnow():%Y/%m}/{fid}.png"
+    path = storage_path(key)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    row = File(id=fid, workspace_id=workspace_id, purpose=purpose, original_name=name, storage_key=key,
+               mime="image/png", kind="png", size_bytes=len(data), sha256=hashlib.sha256(data).hexdigest(),
+               status="ready", uploaded_by=user_id)  # fmt: skip
+    db.add(row)
+    return row
 
 
 def file_url(file_id: str) -> str:

@@ -14,6 +14,7 @@ dependencies = [
     "google-genai>=3.12.0",
     "hijridate>=2.5",
     "jinja2>=3.1.6",
+    "opencv-python-headless>=5.1.0.95",
     "openpyxl>=3.1.5",
     "pandas>=3.1.2",
     "pillow>=13.0.0",
@@ -35,6 +36,11 @@ nexa-worker = "app.cli:worker"
 nexa-migrate = "app.cli:migrate"
 nexa-seed = "app.cli:seed"
 nexa-ai-smoke = "app.cli:ai_smoke"
+
+[project.optional-dependencies]
+cutout = [
+    "rembg[cpu]>=2.0.97",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.14,<0.14.0"]

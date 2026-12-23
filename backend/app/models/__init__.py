@@ -627,7 +627,8 @@ class StyleScreenshot(WorkspaceScoped, Base):
     width: Mapped[int] = mapped_column(Integer)
     height: Mapped[int] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(12), default="uploaded")  # uploaded | cropped | confirmed
-    rects: Mapped[dict | None] = mapped_column(JSON)  # {"artwork": {x,y,w,h}, "caption": {...}} normalized 0..1
+    # {"artwork": {x,y,w,h}, "caption": {...}, "product": {...} | absent} normalized 0..1 on the screenshot
+    rects: Mapped[dict | None] = mapped_column(JSON)
     artwork_file_id: Mapped[str | None] = mapped_column(String(32), ForeignKey("files.id", ondelete="SET NULL"))
     caption_file_id: Mapped[str | None] = mapped_column(String(32), ForeignKey("files.id", ondelete="SET NULL"))
     ocr_text: Mapped[str | None] = mapped_column(Text)
@@ -636,4 +637,43 @@ class StyleScreenshot(WorkspaceScoped, Base):
     created_by: Mapped[str | None] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
     confirmed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+class Product(WorkspaceScoped, Base):
+    """A real product of the business (a dish, a drink, a box). Ads show its real photos."""
+
+    __tablename__ = "products"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str] = mapped_column(String(500), default="")
+    price: Mapped[float | None] = mapped_column(Float)  # optional; never invented
+    category: Mapped[str] = mapped_column(String(60), default="")
+    notes: Mapped[str] = mapped_column(String(500), default="")
+    created_by: Mapped[str | None] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now, onupdate=_now)
+    deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)  # soft delete (Undo in the UI)
+
+
+class ProductPhoto(WorkspaceScoped, Base):
+    """One real photo of a product. The original file is never changed; the cutout is a separate file."""
+
+    __tablename__ = "product_photos"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    product_id: Mapped[str] = mapped_column(String(32), ForeignKey("products.id", ondelete="CASCADE"), index=True)
+    original_file_id: Mapped[str] = mapped_column(String(32), ForeignKey("files.id", ondelete="CASCADE"))
+    angle: Mapped[str] = mapped_column(String(12), default="other")  # top|front|side|detail|packaged|other
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    quality: Mapped[dict | None] = mapped_column(JSON)  # {"flags": [...], "metrics": {...}}
+    light: Mapped[dict | None] = mapped_column(JSON)  # light direction, color temperature, contrast, color
+    cutout_status: Mapped[str] = mapped_column(String(12), default="pending")  # pending|ready|failed
+    cutout_provider: Mapped[str | None] = mapped_column(String(20))
+    raw_mask_file_id: Mapped[str | None] = mapped_column(String(32), ForeignKey("files.id", ondelete="SET NULL"))
+    cutout_file_id: Mapped[str | None] = mapped_column(String(32), ForeignKey("files.id", ondelete="SET NULL"))
+    cutout_meta: Mapped[dict | None] = mapped_column(JSON)  # confidence, flags, refine settings
+    use_original: Mapped[bool] = mapped_column(Boolean, default=False)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
     deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)

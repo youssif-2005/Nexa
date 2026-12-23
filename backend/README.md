@@ -7,7 +7,7 @@ FastAPI + SQLAlchemy + Alembic, managed with [uv](https://docs.astral.sh/uv/). P
 ```bash
 cd backend
 cp .env.example .env      # then fill JWT_SECRET and DEMO_USER_PASSWORD (see comments in the file)
-uv sync
+uv sync --extra cutout    # --extra cutout adds the local background-removal model (rembg, about 300 MB with onnxruntime)
 uv run nexa-seed          # runs migrations and creates the demo account (Kareem, "بن وحكاية", Business plan)
 uv run nexa-dev           # migrations + API on http://127.0.0.1:8000 (auto reload)
 ```

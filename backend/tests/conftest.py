@@ -24,6 +24,7 @@ def app_env(tmp_path, monkeypatch):
     monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "")
     monkeypatch.setenv("AI_ENABLED", "true")
     monkeypatch.setenv("IMAGE_PROVIDER", "fake")  # never a real image model from tests
+    monkeypatch.setenv("CUTOUT_PROVIDER", "basic")  # code-only cutout: no model download in tests
     from app.ai import config as aicfg
     from app.ai.providers import FakeProvider, reset_providers
 

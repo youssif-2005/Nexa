@@ -151,7 +151,7 @@ def test_locked_fields_are_never_overwritten(owner):
     f = r.json()["profile"]["fields"]
     assert f["photoStyle"]["locked"] and f["photoStyle"]["source"] == "owner" and f["palette"]["locked"]
     f = analyze(owner)["profile"]["fields"]
-    assert f["photoStyle"]["value"] == mine and f["format"]["value"] == "4:5"
+    assert {k: f["photoStyle"]["value"][k] for k in mine} == mine and f["format"]["value"] == "4:5"
     assert f["palette"]["locked"] and f["layout"]["source"] == "ai"
     # Unlocked again: the next analysis may change it.
     owner.patch("/api/v1/brand/style", json={"unlock": ["format"]})
@@ -298,3 +298,117 @@ def test_delete_screenshot_removes_its_files(owner, db_session):
     db_session.expire_all()
     assert all(db_session.get(File, i).deleted_at for i in ids)
     assert owner.get("/api/v1/brand/style").json()["screenshots"] == []
+
+
+# ---------- product area and ad templates ----------
+
+PROD = {"x": 0.25, "y": (200 + 150) / H, "w": 0.5, "h": 500 / H}  # inside the artwork
+
+
+def test_product_rectangle_is_validated(owner):
+    sid = up(owner).json()["id"]
+    url = f"/api/v1/brand/style/screenshots/{sid}/crops"
+    outside = {**PROD, "y": 0.01}
+    tiny = {"x": 0.4, "y": 0.2, "w": 0.03, "h": 0.03}
+    odd = {"x": 0.05, "y": 0.2, "w": 0.9, "h": 0.06}
+    for rect, reason in ((outside, "outside"), (tiny, "too_small"), (odd, "ratio"), (ART, "whole_artwork")):
+        r = owner.post(url, json={"artwork": ART, "caption": CAP, "product": rect})
+        assert r.status_code == 422 and r.json()["error"]["details"]["reason"] == reason, (reason, r.text)
+    r = owner.post(url, json={"artwork": ART, "caption": CAP, "product": PROD})
+    assert r.status_code == 200 and r.json()["rects"]["product"] == PROD
+
+
+def test_one_template_per_old_ad_with_code_measurements(owner):
+    sid = up(owner).json()["id"]
+    owner.post(f"/api/v1/brand/style/screenshots/{sid}/crops", json={"artwork": ART, "caption": CAP, "product": PROD})
+    owner.put(f"/api/v1/brand/style/screenshots/{sid}/caption", json={"caption": "عرض جديد"})
+    prepared(owner)
+    prepared(owner)
+    data = analyze(owner)
+    templates = data["profile"]["templates"]
+    assert len(templates) == 3
+    t = next(t for t in templates if t["screenshotId"] == sid)
+    v = t["value"]
+    assert v["format"] == "1:1" and t["source"]["productSlot"] == "owner"
+    slot = v["productSlot"]
+    assert slot["x"] == pytest.approx(0.25, abs=0.01) and slot["y"] == pytest.approx(150 / 1080, abs=0.01)
+    assert v["background"]["type"] == "solid" and v["background"]["colors"][0] == "#6B3E26"
+    assert v["bands"] and v["bands"][0]["position"] == "bottom" and v["bands"][0]["color"] == "#F3E6D8"
+    assert all(c != "#1877F2" for c in v["background"]["colors"])  # the app's chrome never enters a template
+    other = next(t for t in templates if t["screenshotId"] != sid)
+    assert other["value"]["productSlot"] is None and "no_product_slot" in other["warnings"]
+
+
+def test_template_edit_locks_and_survives_reanalysis(owner):
+    for _ in range(3):
+        prepared(owner)
+    t = analyze(owner)["profile"]["templates"][0]
+    edit = {
+        "background": {"type": "gradient", "colors": ["#112233", "#445566"], "angle": 90},
+        "productSlot": {"x": 0.2, "y": 0.2, "w": 0.6, "h": 0.6, "rotation": 0, "shadow": "contact"},
+    }
+    r = owner.patch(f"/api/v1/brand/style/templates/{t['id']}", json={"edits": edit, "pinned": True})
+    assert r.status_code == 200, r.text
+    mine = next(x for x in r.json()["profile"]["templates"] if x["id"] == t["id"])
+    assert mine["locked"] and mine["pinned"] and mine["source"]["background"] == "owner"
+    again = next(x for x in analyze(owner)["profile"]["templates"] if x["id"] == t["id"])
+    assert again["value"]["background"]["colors"] == ["#112233", "#445566"] and again["locked"]
+    bad = owner.patch(f"/api/v1/brand/style/templates/{t['id']}", json={"edits": {"background": {"type": "neon"}}})
+    assert bad.status_code == 422
+    assert owner.patch("/api/v1/brand/style/templates/tpl_nope", json={"confirm": True}).status_code == 404
+    r = owner.patch(f"/api/v1/brand/style/templates/{t['id']}", json={"unlock": True})
+    assert not next(x for x in r.json()["profile"]["templates"] if x["id"] == t["id"])["locked"]
+
+
+def test_photographic_background_is_approximate_with_a_plate_prompt():
+    from app.ai.schemas import AdTemplateOut
+    from app.services.style import build_template
+
+    shot = {"screenshotId": "s1", "artworkFileId": "f1", "format": "1:1", "aspect": 1.0,
+            "band": {"present": False}, "productBox": None,
+            "background": {"type": "textured", "colors": ["#806040"], "angle": None}}  # fmt: skip
+    ai = AdTemplateOut(product_box=(0.2, 0.3, 0.5, 0.5), shadow="soft", background_type="photographic",
+                       frame="none", margins="normal", confidence=0.7)  # fmt: skip
+    photo = {"description": "Coffee on a wooden table", "lighting": "natural", "light_direction": "left",
+             "surfaces": ["wood"], "mood": ["warm"]}  # fmt: skip
+    t = build_template(shot, ai, photo, [{"hex": "#6B3E26", "ratio": 0.6}])
+    bg = t["value"]["background"]
+    assert bg["type"] == "photographic" and bg["approximate"] and "approximate_background" in t["warnings"]
+    assert "no text, no product, no logos" in bg["platePrompt"] and "#6B3E26" in bg["platePrompt"]
+    assert t["source"]["productSlot"] == "ai"
+    down = build_template(shot, None, photo, [])
+    assert down["value"]["background"]["type"] == "not_analyzed" and down["value"]["productSlot"] is None
+    assert down["source"]["textSlots"] == "not_analyzed" and "not_analyzed" in down["warnings"]
+
+
+def test_ai_down_templates_keep_code_parts(owner, monkeypatch):
+    for _ in range(3):
+        prepared(owner)
+    import app.ai.service as ai
+
+    def down(*a, **k):
+        from app.core.errors import AppError
+
+        raise AppError("ai_unavailable", 503)
+
+    monkeypatch.setattr(ai, "run_text", down)
+    t = analyze(owner)["profile"]["templates"][0]
+    assert t["value"]["format"] == "1:1" and t["value"]["background"]["type"] == "solid"
+    assert t["value"]["bands"] and t["source"]["frame"] == "not_analyzed" and t["value"]["textSlots"] == []
+
+
+def test_templates_are_workspace_scoped(client):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    signup(client)
+    client.post("/api/v1/onboarding/complete", json={"brand": BRAND, "business": BUSINESS})
+    for _ in range(3):
+        prepared(client)
+    tid = analyze(client)["profile"]["templates"][0]["id"]
+    with TestClient(create_app(), headers={"X-Requested-With": "nexa"}) as other:
+        signup(other, email="other@example.com")
+        other.post("/api/v1/onboarding/complete", json={"brand": BRAND, "business": BUSINESS})
+        assert other.patch(f"/api/v1/brand/style/templates/{tid}", json={"confirm": True}).status_code in (404, 409)
+        assert other.get("/api/v1/brand/style").json()["profile"] is None

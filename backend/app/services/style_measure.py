@@ -168,3 +168,59 @@ def usual_format(sizes: list[tuple[int, int]]) -> str:
 
 
 __all__ = ["bands", "format_of", "palette", "readable_pairs", "usual_format", "_rgb"]
+
+
+SOLID_STD = 7.0  # per-channel spread under which the background is one flat color
+GRADIENT_RESIDUAL = 7.0  # what a straight-line fit leaves over, for a gradient
+GRADIENT_RANGE = 18.0  # the fit must change by at least this much across the artwork
+
+
+def background(path: Path, product_box: dict | None = None, band_info: dict | None = None) -> dict:
+    """What is behind the product, measured in code: solid, gradient (two colors and an angle) or textured
+    (a pattern or a photo; the vision model tells which). The product box and the band are left out."""
+    import numpy as np
+
+    with Image.open(path) as im:
+        im = im.convert("RGB")
+        w, h = im.size
+        sw, sh = 96, max(24, round(96 * h / w))
+        arr = np.asarray(im.resize((sw, sh), Image.Resampling.BOX), dtype=np.float32)
+    keep = np.ones((sh, sw), bool)
+    if product_box:
+        x0 = max(0, int((product_box["x"] - 0.03) * sw))
+        y0 = max(0, int((product_box["y"] - 0.03) * sh))
+        x1 = min(sw, int(math.ceil((product_box["x"] + product_box["w"] + 0.03) * sw)))
+        y1 = min(sh, int(math.ceil((product_box["y"] + product_box["h"] + 0.03) * sh)))
+        keep[y0:y1, x0:x1] = False
+    if band_info and band_info.get("present"):
+        rows = int(math.ceil(band_info["height_ratio"] * sh)) + 1
+        if band_info["position"] == "top":
+            keep[:rows] = False
+        else:
+            keep[sh - rows :] = False
+    if keep.sum() < 40:
+        return {"type": "unknown", "colors": [], "angle": None}
+    ys, xs = np.nonzero(keep)
+    px = arr[ys, xs]
+    spread = float(px.std(axis=0).max())
+    mean = px.mean(axis=0)
+    if spread <= SOLID_STD:
+        return {"type": "solid", "colors": [_hex(tuple(round(float(v)) for v in mean))], "angle": None}
+    # Straight-line fit of each channel over x and y: a gradient leaves little over.
+    design = np.column_stack([xs / sw, ys / sh, np.ones_like(xs, dtype=np.float32)])
+    coef, *_ = np.linalg.lstsq(design, px, rcond=None)
+    residual = float((px - design @ coef).std(axis=0).max())
+    gx, gy = coef[0], coef[1]  # change per full width / height, per channel
+    lum_x = float(0.2126 * gx[0] + 0.7152 * gx[1] + 0.0722 * gx[2])
+    lum_y = float(0.2126 * gy[0] + 0.7152 * gy[1] + 0.0722 * gy[2])
+    change = float(np.abs(np.vstack([gx, gy])).sum(axis=0).max())
+    if residual <= GRADIENT_RESIDUAL and change >= GRADIENT_RANGE:
+        angle = round(math.degrees(math.atan2(lum_y, lum_x))) % 360
+        a = np.array([0.5, 0.5]) - 0.5 * np.array([math.cos(math.radians(angle)), math.sin(math.radians(angle))])
+        b = np.array([1.0, 1.0]) - a
+        start = np.clip(np.array([*a, 1.0]) @ coef, 0, 255)
+        end = np.clip(np.array([*b, 1.0]) @ coef, 0, 255)
+        return {"type": "gradient", "colors": [_hex(tuple(round(float(v)) for v in start)),
+                                               _hex(tuple(round(float(v)) for v in end))], "angle": angle}  # fmt: skip
+    return {"type": "textured", "colors": [_hex(tuple(round(float(v)) for v in mean))], "angle": None,
+            "texture": round(residual, 1)}  # fmt: skip

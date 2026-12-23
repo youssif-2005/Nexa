@@ -262,6 +262,12 @@ def _style(inputs):
                           "emoji_use": "few", "hashtag_habit": "few", "hashtag_position": "end", "cta_style": "soft",
                           "example_phrasings": ["مستنيينكم", "جرّبوا"]},
         "writing_style_confidence": 0.4,
+        "templates": [
+            {"product_box": None, "product_rotation": 0, "shadow": "soft", "background_type": "solid",
+             "background_note": "Sample (fake provider)", "text_slots": [], "logo_box": None, "frame": "none",
+             "margins": "normal", "confidence": 0.3}
+            for _ in range(int(inputs.get("count") or 0))
+        ],
     }  # fmt: skip
 
 

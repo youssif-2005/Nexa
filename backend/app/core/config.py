@@ -32,6 +32,11 @@ class Settings(BaseSettings):
     outbox_dir: Path = BACKEND_DIR / "outbox"
     max_image_mb: int = 5
     style_screenshot_max_mb: int = 8  # phone screenshots are bigger than logos
+    product_photo_max_mb: int = 15  # phone camera photos
+    # Product cutout: "rembg" (local open-source model, install with `uv sync --extra cutout`) or "basic"
+    # (code only: works for a product on a plain background; used in tests and when rembg is missing).
+    cutout_provider: str = "rembg"
+    cutout_model: str = "isnet-general-use"
     max_data_file_mb: int = 10
     # Data Analyst safety caps (decision P3C-CAPS): anything above fails with a clear reason.
     data_max_rows: int = 50_000

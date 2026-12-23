@@ -48,6 +48,7 @@ MIN_RECT_SHARE = 0.05
 MAX_OVERLAP = 0.2  # of the smaller rectangle
 ARTWORK_RATIO = (0.4, 2.5)  # width / height
 CAPTION_RATIO = (0.5, 25.0)
+PRODUCT_RATIO = (0.2, 5.0)
 LOW_CONFIDENCE = 0.5
 AI_DOWN = {"ai_unavailable", "ai_refused", "spend_cap"}
 GROUPS = ("palette", "layout", "photoStyle", "format", "nearestFont", "writingStyle")
@@ -212,7 +213,7 @@ def delete_shot(db: Session, wid: str, sid: str) -> None:
     db.commit()
 
 
-def check_rects(width: int, height: int, artwork: Rect, caption: Rect) -> None:
+def check_rects(width: int, height: int, artwork: Rect, caption: Rect, product: Rect | None = None) -> None:
     def bad(field: str, reason: str):
         return AppError("style_rect_invalid", 422, {"field": field, "reason": reason})
 
@@ -231,6 +232,21 @@ def check_rects(width: int, height: int, artwork: Rect, caption: Rect) -> None:
     smaller = min(artwork.w * artwork.h, caption.w * caption.h) * width * height
     if ix * iy > MAX_OVERLAP * smaller:
         raise bad("caption", "overlap")
+    if product is not None:
+        # The product area sits inside the artwork (a little slack for a hand-drawn box).
+        tol = 0.01
+        inside = (product.x >= artwork.x - tol and product.y >= artwork.y - tol
+                  and product.x + product.w <= artwork.x + artwork.w + tol
+                  and product.y + product.h <= artwork.y + artwork.h + tol)  # fmt: skip
+        if not inside:
+            raise bad("product", "outside")
+        pw, ph = product.w * width, product.h * height
+        if min(pw, ph) < MIN_RECT_PX * 0.5 or (product.w * product.h) < 0.04 * artwork.w * artwork.h:
+            raise bad("product", "too_small")
+        if not PRODUCT_RATIO[0] <= pw / ph <= PRODUCT_RATIO[1]:
+            raise bad("product", "ratio")
+        if (product.w * product.h) > 0.98 * artwork.w * artwork.h:
+            raise bad("product", "whole_artwork")
 
 
 def _crop_file(db: Session, ctx, im: Image.Image, r: Rect, name: str, max_side: int) -> File:
@@ -254,12 +270,12 @@ def _crop_file(db: Session, ctx, im: Image.Image, r: Rect, name: str, max_side: 
     return row
 
 
-def set_crops(db: Session, ctx, sid: str, artwork: Rect, caption: Rect) -> dict:
+def set_crops(db: Session, ctx, sid: str, artwork: Rect, caption: Rect, product: Rect | None = None) -> dict:
     row = _scoped_shot(db, ctx.wid, sid)
     original = _file(db, ctx.wid, row.original_file_id)
     if original is None:
         raise AppError("style_original_gone", 409)
-    check_rects(row.width, row.height, artwork, caption)
+    check_rects(row.width, row.height, artwork, caption, product)
     with Image.open(storage_path(original.storage_key)) as im:
         im.load()
         art = _crop_file(db, ctx, im, artwork, "artwork", 1600)
@@ -269,6 +285,8 @@ def set_crops(db: Session, ctx, sid: str, artwork: Rect, caption: Rect) -> dict:
     db.flush()
     row.artwork_file_id, row.caption_file_id = art.id, cap.id
     row.rects = {"artwork": artwork.model_dump(), "caption": caption.model_dump()}
+    if product is not None:
+        row.rects["product"] = product.model_dump()
     row.status, row.ocr_text = "cropped", None
     db.commit()
     return shot_out(db, row)
@@ -376,8 +394,20 @@ def get(db: Session, wid: str) -> dict:
     }
 
 
+def product_box_in_artwork(rects: dict | None) -> dict | None:
+    """The owner's product rectangle, moved from screenshot coordinates to artwork coordinates."""
+    rects = rects or {}
+    a, p = rects.get("artwork"), rects.get("product")
+    if not a or not p:
+        return None
+    x = min(1.0, max(0.0, (p["x"] - a["x"]) / a["w"]))
+    y = min(1.0, max(0.0, (p["y"] - a["y"]) / a["h"]))
+    return {"x": round(x, 4), "y": round(y, 4), "w": round(min(1 - x, p["w"] / a["w"]), 4),
+            "h": round(min(1 - y, p["h"] / a["h"]), 4)}  # fmt: skip
+
+
 def _measured(db: Session, wid: str, shots: list[StyleScreenshot]) -> tuple[dict, list[Path], list[str]]:
-    paths, sizes, crop_ids = [], [], []
+    paths, sizes, crop_ids, per_shot = [], [], [], []
     for s in shots:
         f = _file(db, wid, s.artwork_file_id)
         if f is None:
@@ -387,17 +417,230 @@ def _measured(db: Session, wid: str, shots: list[StyleScreenshot]) -> tuple[dict
         crop_ids.append(f.id)
         r = (s.rects or {}).get("artwork") or {}
         # The format comes from the rectangle on the full screenshot (the stored crop may be downscaled).
-        sizes.append((max(1, round(r.get("w", 1) * s.width)), max(1, round(r.get("h", 1) * s.height))))
+        size = (max(1, round(r.get("w", 1) * s.width)), max(1, round(r.get("h", 1) * s.height)))
+        sizes.append(size)
+        box = product_box_in_artwork(s.rects)
+        b = measure.band(p)
+        per_shot.append({"screenshotId": s.id, "artworkFileId": f.id, "format": measure.format_of(*size),
+                         "aspect": round(size[0] / size[1], 4), "band": b, "productBox": box,
+                         "background": measure.background(p, box, b)})  # fmt: skip
     colors = measure.palette(paths)
     return (
         {
             "palette": {"colors": colors, "pairs": measure.readable_pairs(colors)},
             "band": measure.bands(paths),
             "format": measure.usual_format(sizes),
+            "shots": per_shot,
         },
         paths,
         crop_ids,
     )
+
+
+# ---------- ad templates (one per old ad) ----------
+
+TEMPLATE_LOW_CONFIDENCE = 0.5
+
+
+class SlotBox(BaseModel):
+    x: float = Field(ge=0, le=1)
+    y: float = Field(ge=0, le=1)
+    w: float = Field(gt=0, le=1)
+    h: float = Field(gt=0, le=1)
+
+
+class ProductSlot(SlotBox):
+    rotation: int = Field(default=0, ge=-45, le=45)
+    shadow: Literal["none", "soft", "contact", "hard"] = "soft"
+
+
+class TemplateBackground(BaseModel):
+    type: Literal["solid", "gradient", "pattern", "photographic", "not_analyzed"]
+    colors: list[str] = Field(default_factory=list, max_length=4)
+    angle: int | None = Field(default=None, ge=0, lt=360)
+    approximate: bool = False
+    platePrompt: str | None = Field(default=None, max_length=600)
+
+    @field_validator("colors")
+    @classmethod
+    def hexes(cls, v: list[str]) -> list[str]:
+        import re
+
+        if any(not re.fullmatch(HEX, c) for c in v):
+            raise ValueError("color")
+        return [c.upper() for c in v]
+
+
+class TextSlot(SlotBox):
+    role: Literal["headline", "price", "tagline"]
+    align: Literal["start", "center", "end"] = "center"
+    sizeRatio: float = Field(default=0.08, ge=0.02, le=0.3)
+    weight: Literal["regular", "bold", "heavy"] = "bold"
+    color: str | None = Field(default=None, pattern=HEX)
+
+
+class TemplateBand(BaseModel):
+    position: Literal["top", "bottom"]
+    shape: Literal["straight", "rounded", "diagonal", "wave"] = "straight"
+    color: str = Field(pattern=HEX)
+    heightRatio: float = Field(ge=0.02, le=0.5)
+
+
+Frame = Literal["none", "border", "rounded_border", "corner_shapes", "circle_behind_product", "brush_stroke"]
+
+
+class TemplateValue(BaseModel):
+    """What the owner can edit in a template (the rest is bookkeeping)."""
+
+    format: Literal["1:1", "4:5", "9:16", "other"]
+    productSlot: ProductSlot | None
+    background: TemplateBackground
+    textSlots: list[TextSlot] = Field(default_factory=list, max_length=3)
+    bands: list[TemplateBand] = Field(default_factory=list, max_length=2)
+    logoSlot: SlotBox | None = None
+    frame: Frame = "none"
+    margins: Literal["tight", "normal", "wide"] = "normal"
+
+
+def plate_prompt(photo: dict | None, colors: list[str]) -> str:
+    """Prompt for a generated background plate that resembles a photographic background (never extracted)."""
+    photo = photo or {}
+    bits = [photo.get("description") or "A product photo background"]
+    if photo.get("lighting"):
+        bits.append(f"{photo['lighting']} light from the {photo.get('light_direction', 'side')}")
+    if photo.get("surfaces"):
+        bits.append("surface: " + ", ".join(x for x in photo["surfaces"] if x != "none"))
+    if photo.get("mood"):
+        bits.append("mood: " + ", ".join(photo["mood"]))
+    if colors:
+        bits.append("colors close to " + ", ".join(colors[:3]))
+    bits.append("an empty scene with free space in the middle for a product; no text, no product, no logos, no people")
+    return ". ".join(bits)[:600]
+
+
+def _box(t) -> dict | None:
+    if t is None:
+        return None
+    x, y, w, h = (min(1.0, max(0.0, float(v))) for v in t)
+    w, h = min(w, 1 - x), min(h, 1 - y)
+    return {"x": round(x, 4), "y": round(y, 4), "w": round(w, 4), "h": round(h, 4)} if w > 0.01 and h > 0.01 else None
+
+
+def build_template(shot: dict, ai, photo: dict | None, palette: list[dict], band_shape: str | None = None) -> dict:
+    """One Ad Template from code measurements (format, band, product box, background colors) plus the vision
+    model for the rest. Without the model, the parts it would give are "not analyzed" (never guessed)."""
+    conf: dict[str, float | None] = {"format": 1.0, "bands": 0.9, "productSlot": None, "background": None,
+                                     "textSlots": None, "logoSlot": None, "frame": None}  # fmt: skip
+    source: dict[str, str] = {"format": "code", "bands": "code"}
+    bg = shot["background"]
+    b = shot["band"]
+    bands = []
+    if b.get("present"):
+        shape = band_shape if band_shape in ("straight", "rounded", "diagonal", "wave") else "straight"
+        bands.append({"position": b["position"], "shape": shape, "color": b["color"], "heightRatio": b["height_ratio"]})
+
+    product = None
+    if shot.get("productBox"):
+        product = {**shot["productBox"], "rotation": 0, "shadow": "soft"}
+        conf["productSlot"], source["productSlot"] = 1.0, "owner"
+    elif ai is not None and _box(ai.product_box):
+        product = {**_box(ai.product_box), "rotation": 0, "shadow": ai.shadow}
+        conf["productSlot"], source["productSlot"] = ai.confidence, "ai"
+    else:
+        source["productSlot"] = "not_analyzed"
+    if product is not None and ai is not None:
+        product["rotation"], product["shadow"] = ai.product_rotation, ai.shadow
+
+    background = {"type": "not_analyzed", "colors": bg.get("colors", []), "angle": bg.get("angle"),
+                  "approximate": False, "platePrompt": None}  # fmt: skip
+    if bg["type"] in ("solid", "gradient"):
+        background["type"] = bg["type"]
+        conf["background"], source["background"] = 0.9, "code"
+    elif bg["type"] == "textured" and ai is not None:
+        kind = ai.background_type if ai.background_type in ("pattern", "photographic") else "photographic"
+        background["type"] = kind
+        # Photographic backgrounds are never cut out of the old ad: a similar plate is generated later.
+        background["approximate"] = True
+        if kind == "photographic":
+            background["platePrompt"] = plate_prompt(photo, [c["hex"] for c in palette] or bg.get("colors", []))
+        conf["background"], source["background"] = ai.confidence, "ai"
+    else:
+        source["background"] = "not_analyzed"
+
+    text_slots, logo, frame, margins = [], None, "none", "normal"
+    if ai is not None:
+        for t in ai.text_slots:
+            box = _box(t.box)
+            if box:
+                text_slots.append({**box, "role": t.role, "align": t.align, "sizeRatio": t.size_ratio,
+                                   "weight": t.weight, "color": t.color})  # fmt: skip
+        logo = _box(ai.logo_box)
+        frame, margins = ai.frame, ai.margins
+        for k in ("textSlots", "logoSlot", "frame"):
+            conf[k], source[k] = ai.confidence, "ai"
+    else:
+        for k in ("textSlots", "logoSlot", "frame"):
+            source[k] = "not_analyzed"
+
+    known = [c for c in conf.values() if c is not None]
+    overall = round(min(known), 2) if known else None
+    warnings = []
+    if background["approximate"]:
+        warnings.append("approximate_background")
+    if any(v == "not_analyzed" for v in source.values()):
+        warnings.append("not_analyzed")
+    if overall is not None and overall < TEMPLATE_LOW_CONFIDENCE:
+        warnings.append("low_confidence")
+    if product is None:
+        warnings.append("no_product_slot")
+    return {
+        "id": f"tpl_{shot['screenshotId']}",
+        "screenshotId": shot["screenshotId"],
+        "artworkFileId": shot["artworkFileId"],
+        "aspect": shot["aspect"],
+        "value": {"format": shot["format"], "productSlot": product, "background": background,
+                  "textSlots": text_slots, "bands": bands, "logoSlot": logo, "frame": frame, "margins": margins},
+        "confidence": conf,
+        "overallConfidence": overall,
+        "source": source,
+        "warnings": warnings,
+        "locked": False,
+        "pinned": False,
+    }  # fmt: skip
+
+
+def update_template(db: Session, ctx, tid: str, edits: dict | None, confirm: bool, unlock: bool,
+                    pinned: bool | None) -> dict:  # fmt: skip
+    """An owner edit replaces the template's value (validated) and locks it; confirm locks it as is."""
+    kit = _kit(db, ctx.wid)
+    profile = kit.style_profile
+    if not profile:
+        raise AppError("style_not_analyzed", 409)
+    templates = [dict(t) for t in profile.get("templates", [])]
+    idx = next((i for i, t in enumerate(templates) if t["id"] == tid), None)
+    if idx is None:
+        raise AppError("style_template_not_found", 404)
+    t = templates[idx]
+    if edits:
+        try:
+            value = TemplateValue.model_validate({**t["value"], **edits}).model_dump()
+        except (ValidationError, ValueError, TypeError):
+            raise AppError("validation", 422, {"fields": {"template": "invalid"}}) from None
+        changed = [k for k in edits if k in value]
+        t = {**t, "value": value, "locked": True,
+             "source": {**t["source"], **{k: "owner" for k in changed}},
+             "confidence": {**t["confidence"], **{k: 1.0 for k in changed}}}  # fmt: skip
+        t["warnings"] = [w for w in t["warnings"] if w not in ("not_analyzed", "low_confidence")
+                         or any(t["source"].get(k) == "not_analyzed" for k in t["source"])]  # fmt: skip
+    if confirm:
+        t = {**t, "locked": True}
+    if unlock:
+        t = {**t, "locked": False}
+    if pinned is not None:
+        t = {**t, "pinned": pinned}
+    templates[idx] = t
+    saved = _save(db, kit, {**profile, "templates": templates}, ctx.user.id, "edit")
+    return {**get(db, ctx.wid), "profile": saved}
 
 
 def analyze(db: Session, ctx) -> dict:
@@ -432,7 +675,15 @@ def analyze(db: Session, ctx) -> dict:
         "band_present": m["band"]["present"],
         "format": m["format"],
         "captions": [s.caption for s in shots if s.caption],
-    }
+        "measured_templates": [
+            {"format": t["format"],
+             "band": f"{t['band']['position']} {t['band']['color']}" if t["band"]["present"] else "none",
+             "background": t["background"]["type"] + (f" {', '.join(t['background']['colors'])}"
+                                                       if t["background"]["colors"] else ""),
+             "product_box": ([t["productBox"][k] for k in ("x", "y", "w", "h")] if t["productBox"] else "not given")}
+            for t in m["shots"]
+        ],
+    }  # fmt: skip
     try:
         ai = run_text(db, task="style_analysis", workspace_id=ctx.wid, user_id=ctx.user.id, inputs=inputs,
                       images=images).data  # fmt: skip
@@ -458,7 +709,23 @@ def analyze(db: Session, ctx) -> dict:
         fields["layout"] = {"value": None, "confidence": None, "source": "not_analyzed", "locked": False,
                             "measured": {"band": m["band"]}}  # fmt: skip
 
+    photo = (fields["photoStyle"].get("value") or {}) if fields["photoStyle"].get("value") else None
+    old_templates = {t["id"]: t for t in (kit.style_profile or {}).get("templates", [])}
+    ai_templates = ai.templates if ai is not None else []
+    templates = []
+    for i, shot in enumerate(m["shots"]):
+        tid = f"tpl_{shot['screenshotId']}"
+        if old_templates.get(tid, {}).get("locked"):
+            templates.append(old_templates[tid])  # the owner's template is kept as is
+            continue
+        band_shape = (fields["layout"].get("value") or {}).get("band_shape")
+        templates.append(build_template(shot, ai_templates[i] if i < len(ai_templates) else None, photo,
+                                        m["palette"]["colors"], band_shape))  # fmt: skip
+    kept = {t["id"] for t in templates}
+    templates += [t for tid, t in old_templates.items() if t.get("locked") and tid not in kept]
+
     profile = {
+        "templates": templates,
         "fields": fields,
         "screenshotCount": len(shots),
         "referenceCropIds": crop_ids[:MAX_SCREENSHOTS],

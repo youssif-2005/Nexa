@@ -138,7 +138,15 @@ def chatbot_reply(db: Session, job: Job) -> None:
         raise Retry(f"tg_{err}")
 
 
+def product_cutout(db: Session, job: Job) -> None:
+    """Removes the background of one product photo (local model or code), then refines the edges."""
+    from app.services import products
+
+    products.run_cutout(db, job.payload.get("photo_id"), job.workspace_id)
+
+
 HANDLERS = {
+    "product_cutout": product_cutout,
     "chatbot_reply": chatbot_reply,
     "publish_post": publish_post,
     "mark_missed": mark_missed,

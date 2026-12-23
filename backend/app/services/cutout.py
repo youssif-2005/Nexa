@@ -1,0 +1,271 @@
+"""Product cutout: a raw mask from a provider, then edge refinement in code.
+
+Providers (CUTOUT_PROVIDER):
+- "rembg": a local open-source segmentation model (rembg + onnxruntime, CUTOUT_MODEL, default
+  isnet-general-use). Installed with `uv sync --extra cutout`; the model file (about 170 MB) is downloaded
+  once on first use into ~/.u2net. Runs on the CPU, no image leaves the machine.
+- "basic": code only. Estimates the background color from the photo's border and keys it out. Good for a
+  product on a plain, evenly lit background; used in tests and as the fallback when rembg is not installed.
+
+Refinement (always, whatever the provider): small-island removal, small-hole filling, edge smoothing,
+a 1 to 2 px feather, color decontamination of the old background at the edge (no colored fringe), and a
+conservative path for semi-transparent parts (steam, glass, sauces): where the raw mask is soft over a
+large area the raw alpha is kept and the cutout is flagged low confidence.
+
+The original photo is never changed. Pixels are never logged.
+"""
+
+import logging
+from dataclasses import dataclass, field
+from functools import lru_cache
+
+import cv2
+import numpy as np
+
+from app.core.config import get_settings
+
+log = logging.getLogger("nexa.cutout")
+
+MAX_SIDE = 2048
+SOFT_LO, SOFT_HI = 25, 230  # raw alpha in this range is "soft" (unsure or semi-transparent)
+SOFT_SHARE_LOW_CONF = 0.12  # soft pixels / object area above this means an unstable mask
+MIN_OBJECT_SHARE = 0.02  # an object under 2% of the photo is a failed cutout
+MAX_OBJECT_SHARE = 0.97  # nothing removed: the background was not found
+ISLAND_KEEP = 0.03  # keep extra components larger than 3% of the main one
+HOLE_FILL = 0.004  # fill enclosed holes smaller than this share of the object
+
+
+class CutoutUnavailable(Exception):
+    pass
+
+
+@dataclass
+class Cutout:
+    rgba: np.ndarray  # HxWx4 uint8, decontaminated colors + refined alpha
+    raw_alpha: np.ndarray  # HxW uint8, the provider's mask before refinement
+    confidence: float
+    flags: list[str] = field(default_factory=list)
+    provider: str = "basic"
+
+
+# ---------- providers ----------
+
+
+def _basic_mask(rgb: np.ndarray) -> np.ndarray:
+    """Keys out a plain background: distance in Lab to the border's median color, with a soft ramp."""
+    lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB).astype(np.float32)
+    h, w = lab.shape[:2]
+    b = max(2, min(h, w) // 40)
+    border = np.concatenate([lab[:b].reshape(-1, 3), lab[-b:].reshape(-1, 3), lab[:, :b].reshape(-1, 3),
+                             lab[:, -b:].reshape(-1, 3)])  # fmt: skip
+    bg = np.median(border, axis=0)
+    spread = float(np.percentile(np.linalg.norm(border - bg, axis=1), 90))
+    d = np.linalg.norm(lab - bg, axis=2)
+    lo = max(8.0, spread * 1.5)
+    hi = lo + 14.0
+    a = np.clip((d - lo) / (hi - lo), 0, 1)
+    return (a * 255).astype(np.uint8)
+
+
+@lru_cache(maxsize=2)
+def _rembg_session(model: str):
+    try:
+        from rembg import new_session
+    except ImportError as e:  # the optional extra is not installed
+        raise CutoutUnavailable("rembg_not_installed") from e
+    return new_session(model)
+
+
+def _rembg_mask(rgb: np.ndarray) -> np.ndarray:
+    from PIL import Image
+    from rembg import remove
+
+    session = _rembg_session(get_settings().cutout_model)
+    mask = remove(Image.fromarray(rgb), session=session, only_mask=True, post_process_mask=False)
+    return np.asarray(mask.convert("L"), dtype=np.uint8)
+
+
+def provider_name() -> str:
+    name = get_settings().cutout_provider
+    if name == "rembg":
+        try:
+            import rembg  # noqa: F401
+        except ImportError:
+            return "basic"
+    return name if name in ("rembg", "basic") else "basic"
+
+
+def raw_mask(rgb: np.ndarray, provider: str | None = None) -> tuple[np.ndarray, str]:
+    name = provider or provider_name()
+    if name == "rembg":
+        try:
+            return _rembg_mask(rgb), "rembg"
+        except CutoutUnavailable:
+            log.info("cutout: rembg unavailable, using the basic cutout")
+    return _basic_mask(rgb), "basic"
+
+
+# ---------- refinement ----------
+
+
+def _largest_components(binary: np.ndarray) -> np.ndarray:
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(binary.astype(np.uint8), connectivity=8)
+    if n <= 1:
+        return binary
+    areas = stats[1:, cv2.CC_STAT_AREA]
+    main = areas.max()
+    keep = [i + 1 for i, a in enumerate(areas) if a >= max(main * ISLAND_KEEP, 16)]
+    return np.isin(labels, keep)
+
+
+def _fill_small_holes(binary: np.ndarray) -> np.ndarray:
+    inv = (~binary).astype(np.uint8)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(inv, connectivity=4)
+    h, w = binary.shape
+    limit = binary.sum() * HOLE_FILL
+    out = binary.copy()
+    for i in range(1, n):
+        x, y, bw, bh, area = stats[i]
+        touches = x == 0 or y == 0 or x + bw == w or y + bh == h
+        if not touches and area <= limit:  # an enclosed hole, small: noise inside the product
+            out[labels == i] = True
+    return out
+
+
+def _smooth(binary: np.ndarray, radius: int) -> np.ndarray:
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * radius + 1, 2 * radius + 1))
+    m = binary.astype(np.uint8) * 255
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, k)
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, k)
+    m = cv2.GaussianBlur(m, (0, 0), radius)  # rounds jagged steps, then back to a clean edge
+    return m >= 128
+
+
+def _feather(binary: np.ndarray, px: float) -> np.ndarray:
+    m = binary.astype(np.float32)
+    if px > 0:
+        m = cv2.GaussianBlur(m, (0, 0), px)
+    return m
+
+
+def decontaminate(rgb: np.ndarray, alpha: np.ndarray) -> np.ndarray:
+    """Removes the old background's color from edge pixels.
+
+    For partly transparent pixels C = a*F + (1-a)*B, so F = (C - (1-a)*B) / a, with B the local background
+    color (from nearby pixels the mask removed). Opaque pixels within 2 px of the edge are pulled toward the
+    nearby interior color, which removes the thin colored ring a segmentation mask leaves behind.
+    """
+    img = rgb.astype(np.float32)
+    a = alpha.astype(np.float32) / 255.0
+    bgw = (a < 0.05).astype(np.float32)
+    fgw = (a > 0.98).astype(np.float32)
+
+    def local_mean(weights: np.ndarray, sigma: float) -> np.ndarray:
+        num = cv2.GaussianBlur(img * weights[..., None], (0, 0), sigma)
+        den = cv2.GaussianBlur(weights, (0, 0), sigma)[..., None]
+        return num / np.maximum(den, 1e-4), den[..., 0]
+
+    bg, bg_den = local_mean(bgw, 6)
+    fg, fg_den = local_mean(fgw, 3)
+    out = img.copy()
+    edge = (a > 0.02) & (a < 0.98) & (bg_den > 1e-3)
+    ae = np.maximum(a[edge], 0.2)[..., None]
+    est = (img[edge] - (1 - ae) * bg[edge]) / ae
+    # Blend toward the interior color where the estimate is unreliable (small alpha).
+    w = np.clip((a[edge] - 0.2) / 0.6, 0, 1)[..., None]
+    out[edge] = np.clip(w * est + (1 - w) * fg[edge], 0, 255)
+    ring = (a >= 0.98) & (cv2.erode((a >= 0.98).astype(np.uint8), np.ones((5, 5), np.uint8)) == 0)
+    ring &= fg_den > 1e-3
+    out[ring] = 0.5 * img[ring] + 0.5 * fg[ring]
+    return out.astype(np.uint8)
+
+
+def refine(
+    rgb: np.ndarray, raw: np.ndarray, feather_px: float = 1.2, shrink_px: int = 0
+) -> tuple[np.ndarray, float, list[str]]:
+    """Returns (alpha uint8, confidence 0..1, flags)."""
+    h, w = raw.shape
+    hard = raw >= 128
+    flags: list[str] = []
+    if hard.sum() < 16:
+        return np.zeros_like(raw), 0.0, ["empty"]
+    hard = _largest_components(hard)
+    hard = _fill_small_holes(hard)
+    radius = max(1, round(min(h, w) / 700))
+    hard = _smooth(hard, radius)
+    if shrink_px:
+        k = np.ones((2 * abs(shrink_px) + 1,) * 2, np.uint8)
+        op = cv2.erode if shrink_px > 0 else cv2.dilate
+        hard = op(hard.astype(np.uint8), k) > 0
+    alpha = _feather(hard, feather_px)
+
+    area = float(hard.sum())
+    near = cv2.dilate(hard.astype(np.uint8), np.ones((9, 9), np.uint8)) > 0
+    soft = (raw > SOFT_LO) & (raw < SOFT_HI) & near
+    soft_share = float(soft.sum()) / max(area, 1.0)
+    # Semi-transparent parts (steam, glass): keep the provider's own soft alpha there instead of a hard edge.
+    interior_soft = soft & (cv2.erode(hard.astype(np.uint8), np.ones((5, 5), np.uint8)) == 0)
+    alpha = np.where(interior_soft, np.minimum(alpha, raw / 255.0), alpha)
+
+    share = area / (h * w)
+    confidence = 1.0
+    if soft_share > SOFT_SHARE_LOW_CONF:
+        flags.append("unstable_mask")
+        confidence -= min(0.5, soft_share)
+    if share < MIN_OBJECT_SHARE:
+        flags.append("too_small")
+        confidence -= 0.5
+    if share > MAX_OBJECT_SHARE:
+        flags.append("background_not_found")
+        confidence -= 0.6
+    n, _, stats, _ = cv2.connectedComponentsWithStats(hard.astype(np.uint8), connectivity=8)
+    if n - 1 > 3:
+        flags.append("fragmented")
+        confidence -= 0.2
+    return (np.clip(alpha, 0, 1) * 255).astype(np.uint8), round(max(0.0, confidence), 2), flags
+
+
+def apply_strokes(alpha: np.ndarray, strokes: list[dict]) -> np.ndarray:
+    """Manual erase/restore brush. Points are normalized 0..1; radius is a share of the longer side."""
+    out = alpha.copy()
+    h, w = alpha.shape
+    side = max(h, w)
+    for s in strokes:
+        value = 0 if s.get("mode") == "erase" else 255
+        r = max(1, round(float(s.get("radius", 0.02)) * side))
+        pts = [(round(float(p[0]) * w), round(float(p[1]) * h)) for p in s.get("points", [])][:500]
+        for i, p in enumerate(pts):
+            cv2.circle(out, p, r, value, -1, lineType=cv2.LINE_AA)
+            if i:
+                cv2.line(out, pts[i - 1], p, value, 2 * r, lineType=cv2.LINE_AA)
+    return out
+
+
+def cut(rgb: np.ndarray, provider: str | None = None, raw: np.ndarray | None = None, feather_px: float = 1.2,
+        shrink_px: int = 0, strokes: list[dict] | None = None) -> Cutout:  # fmt: skip
+    """The whole pipeline. Pass raw to re-refine a stored mask (manual refine) without running the model."""
+    name = "stored"
+    if raw is None:
+        raw, name = raw_mask(rgb, provider)
+    alpha, confidence, flags = refine(rgb, raw, feather_px, shrink_px)
+    if strokes:
+        alpha = apply_strokes(alpha, strokes)
+        flags = [f for f in flags if f != "unstable_mask"] + ["manually_refined"]
+    colors = decontaminate(rgb, alpha)
+    rgba = np.dstack([colors, alpha])
+    if confidence < 0.6 and "low_confidence" not in flags:
+        flags.append("low_confidence")
+    return Cutout(rgba=rgba, raw_alpha=raw, confidence=confidence, flags=flags, provider=name)
+
+
+def fringe_score(rgba: np.ndarray, background: np.ndarray) -> float:
+    """How much the old background color shows on the cutout edge: mean similarity (0..1) of edge pixels to
+    the old background color, weighted by alpha. Used by tests and the quality gates."""
+    a = rgba[..., 3].astype(np.float32) / 255.0
+    edge = (a > 0.1) & (a < 0.95)
+    if not edge.any():
+        return 0.0
+    px = rgba[..., :3][edge].astype(np.float32)
+    bg = np.asarray(background, np.float32)
+    dist = np.linalg.norm(px - bg, axis=1) / 441.7
+    return float(np.mean(np.clip(1 - dist * 3, 0, 1)))

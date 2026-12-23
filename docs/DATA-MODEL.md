@@ -339,5 +339,13 @@ Prompts and outputs are **not** stored here (privacy and size); the business row
 ### style_screenshots
 `id, workspace_id, original_file_id null (deleted after confirm unless keep_original), width, height, status (uploaded|cropped|confirmed), rects JSON {artwork, caption} normalized, artwork_file_id, caption_file_id (files with purpose style_crop), ocr_text, caption (owner-corrected), keep_original, created_by, created_at, confirmed_at, deleted_at`.
 
+`rects` may also hold `product` (the owner's product area inside the artwork).
+
+### products
+`id, workspace_id, name, description, price null (never invented), category, notes, created_by, created_at, updated_at, deleted_at (soft delete)`.
+
+### product_photos
+`id, workspace_id, product_id, original_file_id (purpose product_photo, never changed), angle, width, height, quality JSON, light JSON, cutout_status, cutout_provider, raw_mask_file_id (product_mask), cutout_file_id (product_cutout, RGBA PNG), cutout_meta JSON {confidence, flags, refine, runs}, use_original, position, created_at, deleted_at`.
+
 ### brand_kits.style_profile and brand_kit_versions.style_profile
-The Style Profile JSON (see AI-LAYER.md 6b), copied into every Brand Kit version so a version can be restored.
+The Style Profile JSON (see AI-LAYER.md 6b), copied into every Brand Kit version so a version can be restored. It also holds `templates[]`: one Ad Template per old ad `{id, screenshotId, artworkFileId, aspect, value {format, productSlot, background, textSlots, bands, logoSlot, frame, margins}, confidence, overallConfidence, source, warnings, locked, pinned}`.
