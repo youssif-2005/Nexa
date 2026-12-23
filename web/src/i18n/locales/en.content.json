@@ -31,7 +31,8 @@
       "ideas": "Quick ideas",
       "summary": "{{topic}} · {{platform}} · {{tone}}",
       "editBrief": "Edit brief",
-      "hideBrief": "Hide brief"
+      "hideBrief": "Hide brief",
+      "fromPosts": "Learned from your posts"
     },
     "generate": "Generate",
     "generateCost": "Generate · {{cost}}",

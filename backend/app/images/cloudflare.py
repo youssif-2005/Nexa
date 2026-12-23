@@ -103,6 +103,17 @@ def _neurons(r: httpx.Response, body: dict | None) -> float | None:
     return None
 
 
+def _small_png(data: bytes, limit: int = 511) -> bytes:
+    """References must be under 512x512 for the FLUX.2 models on Workers AI."""
+    img = Image.open(io.BytesIO(data))
+    img.load()
+    if max(img.size) > limit:
+        img.thumbnail((limit, limit), Image.Resampling.LANCZOS)
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    return buf.getvalue()
+
+
 class CloudflareImageProvider:
     name = "cloudflare"
 
@@ -116,17 +127,21 @@ class CloudflareImageProvider:
         self.timeout = s.cloudflare_image_timeout_s
         mode = (s.cloudflare_image_input or "auto").lower()
         self.multipart = mode == "multipart" or (mode == "auto" and "flux-2" in self.model.lower())
+        # FLUX.2 models take up to 4 reference pictures (input_image_0..3, each under 512x512).
+        self.supports_refs = "flux-2" in self.model.lower()
 
     def __repr__(self) -> str:  # never print the token
         return f"CloudflareImageProvider(model={self.model!r})"
 
-    def _post(self, body: dict) -> httpx.Response:
+    def _post(self, body: dict, refs: tuple[bytes, ...] = ()) -> httpx.Response:
         headers = {"Authorization": f"Bearer {self._token}"}
         try:
             with httpx.Client(transport=_transport, timeout=self.timeout) as client:
                 if self.multipart:
                     # Form fields as multipart parts (files= with no filename forces multipart/form-data).
                     form = {k: (None, str(v)) for k, v in body.items()}
+                    for i, data in enumerate(refs[:4]):
+                        form[f"input_image_{i}"] = (f"ref{i}.png", _small_png(data), "image/png")
                     return client.post(self.url, files=form, headers=headers)
                 return client.post(self.url, json=body, headers=headers)
         except httpx.TimeoutException:
@@ -137,12 +152,15 @@ class CloudflareImageProvider:
     def generate(self, job: ImageJob) -> ImageOut:
         w, h = closest_size(job.width, job.height)
         sized = {"prompt": job.prompt, "width": w, "height": h, "seed": job.seed}
-        r = self._post(sized)
+        refs = job.refs if self.supports_refs else ()
+        if job.refs and not refs:
+            raise _fail("image_not_configured", 503, "model_without_references")
+        r = self._post(sized, refs)
         if r.status_code == 400 and not self.multipart and "multipart" in _messages(r).lower():
             self.multipart = True  # this model takes form data: remember it for the rest of the run
             r = self._post(sized)
         if r.status_code == 400 and any(word in _messages(r).lower() for word in SIZE_WORDS):
-            r = self._post({"prompt": job.prompt, "seed": job.seed})  # model without size options: crop in code
+            r = self._post({"prompt": job.prompt, "seed": job.seed}, refs)  # model without size options: crop in code
         self._raise_for(r)
         png, body = self._image(r)
         neurons = _neurons(r, body)

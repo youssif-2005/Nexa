@@ -56,6 +56,7 @@ def render(task: aicfg.TaskSpec, inputs: dict) -> tuple[str, str]:
         "brand": inputs.get("brand"),
         "business": inputs.get("business"),
         "language": inputs.get("language", "egyptian"),
+        "writing_style": inputs.get("writing_style"),
         "today": datetime.now(ZoneInfo("Africa/Cairo")).date().isoformat(),
     }
     system = _env.get_template("_shared/brand_system.md.j2").render(**ctx)

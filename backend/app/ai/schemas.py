@@ -326,6 +326,37 @@ class StyleSampleOut(Strict):
     image_prompt: str = Field(max_length=300, description="English picture description, no text, letters or logos")
 
 
+class DesignRecipeOut(Strict):
+    prompt: str = Field(max_length=1000)
+    elements: list[str] = Field(default_factory=list, max_length=12)
+    layout_idea: str = Field(max_length=200)
+    mood: str = Field(max_length=60)
+    confidence: float
+
+
+class DesignBreakdownOut(Strict):
+    designs: list[DesignRecipeOut]
+
+
+class CutoutReviewOut(Strict):
+    ok: bool
+    issues: list[Literal["extra_object", "missing_part", "rough_edge", "background_left"]] = Field(default_factory=list)
+    product_box: Slot | None = None
+    note: str = Field(default="", max_length=200)
+
+
+class DesignIdeaOut(Strict):
+    idea: Literal["badge", "night", "split", "diagonal", "spotlight", "band", "frame", "corner"]
+    mood: Literal["bright", "dark", "pale"]
+    surface: Literal["wood", "stone", "studio"]
+    pattern: bool
+    twist: str = Field(max_length=160)
+
+
+class DesignIdeasOut(Strict):
+    layouts: list[DesignIdeaOut] = Field(max_length=4)
+
+
 SCHEMAS: dict[str, type[BaseModel]] = {
     "smoke": SmokeOut,
     "brand_kit_build": BrandBuildOut,
@@ -351,5 +382,8 @@ SCHEMAS: dict[str, type[BaseModel]] = {
     "caption_ocr": CaptionOcrOut,
     "style_analysis": StyleAnalysisOut,
     "style_templates": StyleTemplatesOut,
+    "design_breakdown": DesignBreakdownOut,
+    "cutout_review": CutoutReviewOut,
+    "design_ideas": DesignIdeasOut,
     "style_sample": StyleSampleOut,
 }

@@ -68,6 +68,7 @@ export const useTeamLimit = () => useQuery({ queryKey: ['team-limit'], queryFn: 
 export const useInvoices = () => useQuery({ queryKey: ['invoices'], queryFn: api.billing.invoices });
 
 export const useProducts = () => useQuery({ queryKey: ['products'], queryFn: api.products.list });
+export const useStyleDefaults = () => useQuery({ queryKey: ['style-defaults'], queryFn: api.style.defaults, staleTime: 60_000 });
 /** Polls while a cutout is still running in the background. */
 export const useProduct = (id: string) =>
   useQuery({

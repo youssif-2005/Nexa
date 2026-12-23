@@ -5,4 +5,4 @@ Rules:
 - Match the tone and the platform ({{ brief.platform }}): Instagram can use a few emojis and line breaks; Facebook a bit longer; Telegram short and direct.
 - End with one line that serves the goal ({{ brief.goal }}): sales = invite to order or visit, followers = invite to follow, messages = invite to send a message, awareness = invite to share.
 - Do not invent prices, discounts or opening hours that are not in the business profile.
-- hashtags: about {{ hashtag_count }} relevant hashtags, without the # sign, in the content language.
+- hashtags: {% if hashtag_count == 0 %}an empty list (the owner does not use hashtags){% else %}about {{ hashtag_count }} relevant hashtags{% endif %}, without the # sign, in the content language.

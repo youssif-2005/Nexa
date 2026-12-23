@@ -67,6 +67,9 @@ def _variants(kind: str, data, gen_id: str, start: int, brief: dict) -> list[dic
 
 def _run(db, ctx, brief: dict, count: int, avoid: list[str], charge: bool = True):
     brand, business = _context(db, ctx.wid)
+    from app.services import style_defaults
+
+    writing = style_defaults.writing_style(db, ctx.wid)
     return run_text(
         db,
         task=KIND_TASK[brief["kind"]],
@@ -79,7 +82,8 @@ def _run(db, ctx, brief: dict, count: int, avoid: list[str], charge: bool = True
             "language": brief["language"],
             "count": count,
             "avoid": avoid,
-            "hashtag_count": HASHTAG_COUNT[brief["platform"]],
+            "hashtag_count": style_defaults.hashtag_count(writing, HASHTAG_COUNT[brief["platform"]]),
+            "writing_style": writing,
         },
         charge=charge,
     ).data

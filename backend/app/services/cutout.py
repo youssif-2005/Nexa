@@ -315,6 +315,24 @@ def cut(rgb: np.ndarray, provider: str | None = None, raw: np.ndarray | None = N
     return Cutout(rgba=rgba, raw_alpha=raw, confidence=confidence, flags=flags, provider=name)
 
 
+def cut_in_box(rgb: np.ndarray, box: dict, provider: str | None = None, feather_px: float = 1.2) -> Cutout:
+    """The cutout again, looking only inside a box around the product (from the owner or a vision check): the
+    model sees the product big and nothing else, and nothing outside the box can stay in the cutout."""
+    h, w = rgb.shape[:2]
+    mx, my = box["w"] * 0.06, box["h"] * 0.06
+    x0, y0 = max(0, int((box["x"] - mx) * w)), max(0, int((box["y"] - my) * h))
+    x1, y1 = min(w, int((box["x"] + box["w"] + mx) * w) + 1), min(h, int((box["y"] + box["h"] + my) * h) + 1)
+    if x1 - x0 < 16 or y1 - y0 < 16:
+        return cut(rgb, provider, feather_px=feather_px)
+    part, name = raw_mask(np.ascontiguousarray(rgb[y0:y1, x0:x1]), provider)
+    raw = np.zeros((h, w), np.uint8)
+    raw[y0:y1, x0:x1] = part
+    out = cut(rgb, provider, raw=raw, feather_px=feather_px)
+    out.provider = name
+    out.flags = [*out.flags, "boxed"]
+    return out
+
+
 def fringe_score(rgba: np.ndarray, background: np.ndarray) -> float:
     """How much the old background color shows on the cutout edge: mean similarity (0..1) of edge pixels to
     the old background color, weighted by alpha. Used by tests and the quality gates."""

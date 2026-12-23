@@ -4,7 +4,8 @@
     "description": "Describe the image you need, and NEXA makes it with your brand colors and logo.",
     "tabs": {
       "create": "Create",
-      "library": "Image library ({{n}})"
+      "library": "Image library ({{n}})",
+      "product": "Ad with your product"
     },
     "fromContent": "We brought the text from Content Studio. Edit it if you like.",
     "prompt": "Describe the image",
@@ -100,6 +101,84 @@
       "save": "Save",
       "saved": "The text on the image was updated",
       "failed": "We couldn't update the image. Try again."
+    },
+    "productAd": {
+      "tab": "Ad with your product",
+      "title": "Ad with your real product photo",
+      "product": "Product",
+      "path": "How to design it",
+      "paths": {
+        "quick": {
+          "label": "Quick design in code",
+          "body": "4 new designs in your colors, for your kind of product. Free."
+        },
+        "template": {
+          "label": "From your design templates",
+          "body": "4 ads in the layout of your old designs. Free."
+        },
+        "ai_same": {
+          "label": "Same design, new product (AI)",
+          "body": "AI remakes your old design with your product in place of the old one."
+        },
+        "ai_scene": {
+          "label": "New design in your style (AI)",
+          "body": "A new design in your brand's spirit, not a copy of the old one."
+        }
+      },
+      "closeness": "How close to your designs",
+      "closenessLevels": {
+        "close": "Close",
+        "balanced": "Balanced",
+        "bold": "Bold"
+      },
+      "count": "Number of pictures",
+      "redraw": "Let the model draw the whole product",
+      "redrawHelp": "By default we put your real product photo back where the model drew it. With this on, we keep the model's drawing and tell you if the product changed.",
+      "format": "Size",
+      "formats": {
+        "1_1": "Square 1:1",
+        "4_5": "Portrait 4:5",
+        "9_16": "Story 9:16"
+      },
+      "text": "Text on the ad",
+      "headline": "Product name",
+      "price": "Price (from the product record)",
+      "noPrice": "This product has no price, so no price will be written. Add one on the Products page if you want it.",
+      "tagline": "Short line",
+      "cta": "Button (for example Order now)",
+      "logo": "Add the logo",
+      "learned": "Learned from your posts",
+      "generateCode": "Make {{n}} designs",
+      "generateAi": "Make {{n}} AI pictures ({{cost}})",
+      "costFree": "Free, no credits",
+      "costAi": "Cost: {{cost}}, refunded if a picture fails",
+      "another": "Another idea ({{cost}})",
+      "working": "Preparing the ad...",
+      "madeCode": "Made in code",
+      "madeAi": "Made with AI",
+      "download": "Download",
+      "codeNote": "These ads were made in code around your real product photo. Review them before posting.",
+      "idle": {
+        "title": "Pick a product and a way to design",
+        "body": "Your real product photo goes into an ad in your brand colors."
+      },
+      "noProducts": {
+        "title": "No product with a ready photo",
+        "body": "Add a product and upload its photo on My products first.",
+        "cta": "Go to My products"
+      },
+      "warnings": {
+        "price_omitted": "The product has no price, so no price was written.",
+        "picture_failed": "One picture failed and its credit was refunded.",
+        "cutout_failed_used_original": "The cutout failed, so the original photo was used.",
+        "no_templates": "No templates from your old designs yet, so a simple design was used."
+      },
+      "flags": {
+        "product_changed": "The model changed how the product looks. Check it carefully.",
+        "product_position_guessed": "We could not find the product in the model's picture exactly, so we placed it in the middle.",
+        "too_close": "This design is very close to your old design.",
+        "too_far": "This design is a bit far from your brand's style."
+      }
     }
   }
 }

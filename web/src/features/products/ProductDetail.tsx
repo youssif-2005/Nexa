@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, Camera, Eraser, Loader2, Paintbrush, RefreshCw, Save, Trash2, Upload, Wand2 } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Camera, Crop, Eraser, Loader2, Paintbrush, RefreshCw, Save, Trash2, Upload, Wand2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { formatPercent } from '@/lib/format';
@@ -195,6 +195,7 @@ function PhotoCard({ photo, onChange }: { photo: ProductPhoto; onChange: () => v
   const lang = useLang();
   const [view, setView] = useState<'after' | 'before'>('after');
   const [refining, setRefining] = useState(false);
+  const [boxing, setBoxing] = useState(false);
   const [busy, setBusy] = useState(false);
   const ready = photo.cutoutStatus === 'ready' && photo.cutoutUrl;
   const showCutout = view === 'after' && ready;
@@ -292,6 +293,12 @@ function PhotoCard({ photo, onChange }: { photo: ProductPhoto; onChange: () => v
             {t('products.photos.refine')}
           </Button>
         )}
+        {photo.cutoutStatus !== 'pending' && photo.originalUrl && (
+          <Button size="sm" variant="secondary" onClick={() => setBoxing(true)}>
+            <Crop className="size-4" aria-hidden />
+            {t('products.box.open')}
+          </Button>
+        )}
         {photo.cutoutStatus !== 'pending' && (
           <Button size="sm" variant="ghost" loading={busy} onClick={() => void act(() => api.products.recut(photo.id))}>
             <RefreshCw className="size-4" aria-hidden />
@@ -304,6 +311,7 @@ function PhotoCard({ photo, onChange }: { photo: ProductPhoto; onChange: () => v
         </Button>
       </div>
       {refining && <RefineDialog photo={photo} onClose={() => setRefining(false)} onSaved={onChange} />}
+      {boxing && <BoxDialog photo={photo} onClose={() => setBoxing(false)} onSaved={onChange} />}
     </div>
   );
 }
@@ -318,6 +326,89 @@ function CutoutBadge({ photo }: { photo: ProductPhoto }) {
     <Badge tone="success" icon={<Wand2 className="size-3.5" aria-hidden />}>
       {t('products.photos.statusReady')}
     </Badge>
+  );
+}
+
+// ---------- a box around the product: the cutout runs again looking only inside it ----------
+
+function BoxDialog({ photo, onClose, onSaved }: { photo: ProductPhoto; onClose: () => void; onSaved: () => void }) {
+  const { t } = useTranslation();
+  const surface = useRef<HTMLDivElement>(null);
+  const start = useRef<[number, number] | null>(null);
+  const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const point = (e: React.PointerEvent): [number, number] => {
+    const r = surface.current!.getBoundingClientRect();
+    return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))];
+  };
+  const down = (e: React.PointerEvent) => {
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    start.current = point(e);
+    setBox(null);
+  };
+  const move = (e: React.PointerEvent) => {
+    if (!start.current) return;
+    const [x0, y0] = start.current;
+    const [x1, y1] = point(e);
+    setBox({ x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) });
+  };
+  const up = () => {
+    start.current = null;
+  };
+  const ok = !!box && box.w > 0.05 && box.h > 0.05;
+  const apply = async () => {
+    if (!box || !ok) return;
+    setBusy(true);
+    try {
+      await api.products.recut(photo.id, box);
+      onSaved();
+      toast({ tone: 'success', title: t('products.box.started') });
+      onClose();
+    } catch (e) {
+      toast({ tone: 'error', title: errorText(e, t('products.errors.generic')) });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={t('products.box.title')}
+      description={t('products.box.help')}
+      className="max-w-2xl"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button loading={busy} disabled={!ok} onClick={() => void apply()}>
+            {t('products.box.apply')}
+          </Button>
+        </>
+      }
+    >
+      <div
+        ref={surface}
+        dir="ltr"
+        className="relative mx-auto w-full max-w-md cursor-crosshair touch-none select-none overflow-hidden rounded-md border border-border"
+        style={{ aspectRatio: String(photo.width / photo.height) }}
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={up}
+        role="application"
+        aria-label={t('products.box.canvas')}
+      >
+        <img src={photo.originalUrl!} alt="" className="pointer-events-none absolute inset-0 size-full" draggable={false} />
+        {box && (
+          <div
+            className="pointer-events-none absolute rounded-sm border-2 border-primary bg-primary/10"
+            style={{ left: `${box.x * 100}%`, top: `${box.y * 100}%`, width: `${box.w * 100}%`, height: `${box.h * 100}%` }}
+          />
+        )}
+      </div>
+    </Dialog>
   );
 }
 

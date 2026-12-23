@@ -94,7 +94,7 @@ def test_generates_crops_to_ratio_and_logs(owner, gem, app_env):
     assert used(owner) == 2
     rows = calls(app_env)
     assert len(rows) == 4 and all(c.ok and c.provider == "gemini_image" for c in rows)
-    assert rows[0].model == "gemini-test-image-001" and rows[0].cost_usd == 0
+    assert rows[0].model == "gemini-test-image-001" and rows[0].cost_usd == pytest.approx(0.067)  # verified price
 
 
 def test_cover_and_post_ratios(owner, gem):

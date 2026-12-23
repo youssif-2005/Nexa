@@ -31,7 +31,8 @@
       "ideas": "أفكار سريعة",
       "summary": "{{topic}} · {{platform}} · {{tone}}",
       "editBrief": "عدّل الطلب",
-      "hideBrief": "اخفي الطلب"
+      "hideBrief": "اخفي الطلب",
+      "fromPosts": "اتعلمناها من بوستاتك"
     },
     "generate": "ولّد",
     "generateCost": "ولّد · {{cost}}",

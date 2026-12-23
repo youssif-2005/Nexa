@@ -224,3 +224,147 @@ def background(path: Path, product_box: dict | None = None, band_info: dict | No
                                                _hex(tuple(round(float(v)) for v in end))], "angle": angle}  # fmt: skip
     return {"type": "textured", "colors": [_hex(tuple(round(float(v)) for v in mean))], "angle": None,
             "texture": round(residual, 1)}  # fmt: skip
+
+
+def scene(path: Path, product_box: dict | None = None) -> dict:
+    """The background read in code, as scene facts the design engine can rebuild (never copied):
+
+    - wall/floor colors (above and below the horizon), brightness, saturation, temperature (warm/neutral/cool);
+    - sharpness (blurred backgrounds read as depth of field), bokeh (soft bright discs = out-of-focus lights);
+    - horizon (where a table or floor starts, as a share of the height, or None);
+    - surface below the horizon: wood (oriented grain, brownish), stone (pale, fine speckle), plain, or none;
+    - pattern (a repeating motif, from autocorrelation peaks) and the light side (where the background is brightest).
+    The product box is left out of every measure."""
+    import cv2
+    import numpy as np
+
+    with Image.open(path) as im:
+        im = im.convert("RGB")
+        w0, h0 = im.size
+        sw = 320
+        sh = max(80, round(sw * h0 / w0))
+        rgb = np.asarray(im.resize((sw, sh), Image.Resampling.LANCZOS), dtype=np.uint8)
+    keep = np.ones((sh, sw), bool)
+    if product_box:
+        x0, y0 = max(0, int((product_box["x"] - 0.02) * sw)), max(0, int((product_box["y"] - 0.02) * sh))
+        x1 = min(sw, int(math.ceil((product_box["x"] + product_box["w"] + 0.02) * sw)))
+        y1 = min(sh, int(math.ceil((product_box["y"] + product_box["h"] + 0.02) * sh)))
+        keep[y0:y1, x0:x1] = False
+    # Flat bars around a screenshot (letterbox) are not part of the scene.
+    g0 = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    flat_cols = g0.std(axis=0) < 4
+    flat_rows = g0.std(axis=1) < 4
+    for i in range(sw // 3):
+        if not flat_cols[i]:
+            break
+        keep[:, i] = False
+    for i in range(sw - 1, sw - sw // 3, -1):
+        if not flat_cols[i]:
+            break
+        keep[:, i] = False
+    for i in range(sh // 3):
+        if not flat_rows[i]:
+            break
+        keep[i] = False
+    for i in range(sh - 1, sh - sh // 3, -1):
+        if not flat_rows[i]:
+            break
+        keep[i] = False
+    if keep.sum() < 500:
+        return {"known": False}
+    lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB).astype(np.float32)
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
+
+    # Horizon: the strongest horizontal change in the row means (lower 30% to 85% of the height).
+    rows = np.array([lab[y][keep[y]].mean(0) if keep[y].sum() > sw * 0.2 else lab[y].mean(0) for y in range(sh)])
+    rows = cv2.GaussianBlur(rows.reshape(-1, 1, 3), (1, 0), 3).reshape(-1, 3) if len(rows) > 6 else rows
+    step = np.linalg.norm(rows[6:] - rows[:-6], axis=1)
+    lo, hi = int(sh * 0.3), int(sh * 0.85)
+    horizon = None
+    if hi - 6 > lo:
+        y = int(np.argmax(step[lo : hi - 6])) + lo + 3
+        if step[y - 3] > 14:
+            horizon = round(y / sh, 3)
+    split = int((horizon or 1.0) * sh)
+
+    def region_color(mask):
+        px = rgb[mask]
+        return _hex(tuple(int(v) for v in np.median(px, 0))) if len(px) > 50 else None
+
+    top_mask = keep.copy()
+    top_mask[split:] = False
+    bottom_mask = keep.copy()
+    bottom_mask[:split] = False
+    bg = keep
+    a, b = float(lab[..., 1][bg].mean() - 128), float(lab[..., 2][bg].mean() - 128)
+    temperature = "warm" if b > 8 and b > -a * 0.5 else "cool" if b < -4 else "neutral"
+    brightness = round(float(lab[..., 0][bg].mean() / 255), 3)
+    saturation = round(float(hsv[..., 1][bg].mean() / 255), 3)
+    lap = cv2.Laplacian(gray, cv2.CV_32F)
+    sharpness = round(float(lap[top_mask if top_mask.sum() > 500 else bg].var()), 1)
+
+    # Bokeh: bright, round, soft blobs in the upper part.
+    bokeh = 0
+    up = gray.copy()
+    up[~top_mask] = 0
+    blur = cv2.GaussianBlur(up, (0, 0), 3)
+    thr = float(np.percentile(blur[top_mask], 90)) if top_mask.sum() > 500 else 255
+    blobs = (blur > max(thr, float(blur[top_mask].mean() + 25) if top_mask.sum() > 500 else 255)).astype(np.uint8)
+    n, _, stats, _ = cv2.connectedComponentsWithStats(blobs, 8)
+    for i in range(1, n):
+        x, y, bw, bh, area = stats[i]
+        if 12 <= area <= sw * sh * 0.02 and 0.6 <= bw / max(bh, 1) <= 1.6 and area / (bw * bh) > 0.55:
+            # out of focus: little fine detail inside the disc
+            if float(np.abs(lap[y : y + bh, x : x + bw]).mean()) < 6:
+                bokeh += 1
+    soft = sharpness < 120
+
+    # Surface under the horizon: oriented grain = wood, pale fine speckle = stone, flat = plain.
+    surface = "none"
+    if horizon is not None and bottom_mask.sum() > 500:
+        gx, gy = cv2.Sobel(gray, cv2.CV_32F, 1, 0), cv2.Sobel(gray, cv2.CV_32F, 0, 1)
+        jxx, jyy, jxy = (cv2.GaussianBlur(v, (0, 0), 4) for v in (gx * gx, gy * gy, gx * gy))
+        coh = np.sqrt((jxx - jyy) ** 2 + 4 * jxy**2) / (jxx + jyy + 1e-3)
+        coherence = float(coh[bottom_mask].mean())
+        energy = float(np.sqrt(jxx + jyy)[bottom_mask].mean())
+        hue = float(np.median(hsv[..., 0][bottom_mask]))  # OpenCV hue 0..180, browns about 5..25
+        light = float(lab[..., 0][bottom_mask].mean() / 255)
+        if coherence > 0.45 and energy > 6 and 3 <= hue <= 28:
+            surface = "wood"
+        elif light > 0.7 and energy < 14:
+            surface = "stone"
+        elif energy < 5:
+            surface = "plain"
+        else:
+            surface = "textured"
+
+    # Pattern: a repeating motif shows as strong off-center peaks of the autocorrelation.
+    pattern = False
+    g = gray - gray.mean()
+    g[~keep] = 0
+    f = np.fft.fft2(g)
+    ac = np.fft.fftshift(np.real(np.fft.ifft2(f * np.conj(f))))
+    ac /= ac.max() + 1e-6
+    cy, cx = sh // 2, sw // 2
+    ac[cy - 6 : cy + 7, cx - 6 : cx + 7] = 0
+    # Several strong peaks on a lattice = a repeating motif (one peak alone is just a big shape).
+    peaks = (ac > 0.45) & (ac == cv2.dilate(ac.astype(np.float32), np.ones((9, 9), np.uint8)))
+    if int(peaks.sum()) >= 4:
+        pattern = True
+
+    # Light side: where the background is brightest (thirds of the frame).
+    thirds = {}
+    for name, sl in (("left", np.s_[:, : sw // 3]), ("right", np.s_[:, 2 * sw // 3 :]), ("top", np.s_[: sh // 3, :])):
+        m = keep[sl]
+        thirds[name] = float(gray[sl][m].mean()) if m.sum() > 50 else 0.0
+    side = max(thirds, key=thirds.get)
+    light_side = side if thirds[side] - float(gray[keep].mean()) > 10 else "even"
+
+    return {
+        "known": True,
+        "wall": region_color(top_mask), "floor": region_color(bottom_mask) if horizon is not None else None,
+        "brightness": brightness, "saturation": saturation, "temperature": temperature,
+        "sharpness": sharpness, "soft": soft, "bokeh": int(bokeh), "horizon": horizon, "surface": surface,
+        "pattern": pattern, "lightSide": light_side,
+    }  # fmt: skip

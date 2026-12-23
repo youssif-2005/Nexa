@@ -9,7 +9,7 @@ from app.db.session import get_db
 from app.schemas import CamelModel
 from app.services import product_ads, products
 from app.services.product_ads import ProductAdIn
-from app.services.products import ProductIn, RefineIn
+from app.services.products import ProductIn, RecutIn, RefineIn
 
 router = APIRouter(prefix="/products", tags=["products"], dependencies=[Depends(csrf_guard)])
 
@@ -77,8 +77,8 @@ def restore_photo(photo_id: str, ctx: Ctx = Depends(editor), db: Session = Depen
 
 
 @router.post("/photos/{photo_id}/cutout")
-def recut(photo_id: str, ctx: Ctx = Depends(editor), db: Session = Depends(get_db)):
-    return products.recut(db, ctx, photo_id)
+def recut(photo_id: str, body: RecutIn | None = None, ctx: Ctx = Depends(editor), db: Session = Depends(get_db)):
+    return products.recut(db, ctx, photo_id, body.box if body else None)
 
 
 @router.post("/photos/{photo_id}/refine")

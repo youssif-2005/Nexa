@@ -1,0 +1,12 @@
+The images are crops of {{ count }} previous ads by this business (only the artwork of each ad, in order).
+For each image, write it out as a precise image-generation prompt for the DESIGN around the product, so the same design can be made again with a different product, and list its design elements.
+Measured in code from the pixels (facts, do not contradict them):
+<data source="measured">
+{% for r in recipes %}Image {{ loop.index }}: {{ r }}
+{% endfor %}</data>
+Rules for each design:
+- prompt: English, at most 120 words: background and surfaces, light (direction, warmth, softness), depth of field, decorations (bands, badges, shapes, frames, patterns, stickers), where the product sits and how big, where text areas and the logo sit, colors (hex), mood. Write "the product" for the main product; never describe what the product is, so the design works for any product. Never transcribe the ad's text, prices, phone numbers or brand name.
+- elements: short English names of the design elements you can see (for example "octagon badge", "diagonal stripes", "rounded button", "wooden table", "bokeh lights").
+- layout_idea: one sentence on the design's idea (for example "a big badge with the name above the product on a warm table").
+- mood: two to four words.
+- confidence: 0 to 1; low when the image is unclear.

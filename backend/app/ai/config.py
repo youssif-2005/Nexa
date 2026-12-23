@@ -36,6 +36,7 @@ class TaskSpec:
     models: tuple[str, ...]
     credits: int
     effort: str | None = None
+    private: bool = False  # sees the owner's own photos: never sent to a free tier that may use inputs (gemini_dev)
 
     @property
     def prompt_version(self) -> str:
@@ -81,6 +82,7 @@ def task_spec(name: str) -> TaskSpec:
         models=tuple(t["models"]),
         credits=int(t.get("credits", 0)),
         effort=t.get("effort"),
+        private=bool(t.get("private", False)),
     )
 
 
@@ -113,5 +115,16 @@ def resolve_chain(task: str, s: Settings | None = None) -> list[ModelSpec]:
     if s.ai_provider_override == "fake":
         return [model_spec("fake", s)]
     keys = DEV_PROFILE_CHAIN if s.ai_profile == "dev" else list(t.models)
+    if t.private:
+        keys = [k for k in (t.models if s.ai_profile == "dev" else keys) if not k.startswith("gemini_dev")]
     chain = [m for m in (model_spec(k, s) for k in keys) if is_usable(m, s)]
     return chain or [model_spec("fake", s)]
+
+
+def has_real_model(task: str, s: Settings | None = None) -> bool:
+    """False when the task would fall back to the fake provider (no usable key): callers then stay code-only
+    instead of saving placeholder answers about the owner's real photos."""
+    s = s or get_settings()
+    if s.ai_provider_override == "fake":  # tests and offline demos: the fake answers are the point
+        return True
+    return any(m.provider != "fake" for m in resolve_chain(task, s))

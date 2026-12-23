@@ -219,6 +219,19 @@ All three are logged in `ai_calls` and count toward the USD caps. Captions go to
 - Known limits: small source photos look soft when enlarged; busy screenshots (hands, other dishes) need the brush; photographic backgrounds without a plate are only approximate; no perspective warp of the product (only placement and shadows follow the angle).
 - `uv run nexa-sample-ads [folder]` renders synthetic samples (default `backend/samples/product_ads/`, ignored by git) with no keys and no database.
 
+## 6d. Ads for any product: quick designs, AI path, learned settings (Step E)
+
+NEXA is general: nothing here assumes food. The product kind (`app/images/kinds.py`: food, packaged, apparel, beauty, device, general) comes from the business type, the product's category and name and the photo angle, and sets the care rules: a package stays upright with its label and true colors, a garment keeps its true color and fabric, food may tilt a little and sit in a warm scene.
+
+- **Scene from the old designs** (`style_measure.scene`, in code): wall and floor colors, brightness, warmth, sharpness, bokeh lights, horizon, surface (wood, stone, plain), pattern, light side, with the product box and letterbox bars left out. Majority vote over the old designs; the product kind fills what was not seen.
+- **Quick designs** (`app/images/designs.py`, free, always 4): 8 layout ideas (badge, night, split, diagonal, spotlight, band, frame, corner) built from the brand's color roles (main, deep, accent, light) and heading font. The old designs push the matching ideas first; each idea has random variations (scene variant, size, tilt within the kind's limit, shapes). Text only from the product record or typed by the owner; contrast checked (scrim or computed text color); the logo is off by default.
+- **Recipes**: every Ad Template stores its design as a prompt plus its elements (`design_recipe.from_code`, from measurements). With a paid vision key, task `design_breakdown` writes it instead (the code facts win).
+- **AI path** (`app/services/product_ads_ai.py`, 1 credit per picture, 1 by default, 1 to 4): FLUX.2 klein on Cloudflare with reference pictures (each under 512px; the product last). `ai_same` remakes one old design with the new product and no old text; `ai_scene` makes a new design in the brand's style at a closeness (close, balanced, bold), checked after the picture (SSIM of the layout, Lab palette distance: `too_close`, `too_far`).
+- **Smart blend** (`app/images/blend.py`, default): the code finds the product the model drew (SIFT + RANSAC, then a hue/saturation back-projection, then the asked box), inpaints that area and puts the real cutout there with a contact shadow (recolored a little only for kinds that allow it). "Let the model draw the whole product" keeps the drawing and reports `productChange` (flag `product_changed` above 0.45). Headline, price sticker, button and logo are drawn in code after.
+- **Cutout**: a cutout can be redone inside a box around the product (owner box, or the vision check `cutout_review` when a paid key is set up).
+- **Private tasks**: `design_breakdown`, `cutout_review`, `design_ideas` see the owner's photos or designs, so they never go to the Gemini free tier (even with `AI_PROFILE=dev`); without a paid key they are skipped and the code-only parts are used.
+- **Learned settings** (`GET /brand/style/defaults`): tone, language, size, image style and a button text the owner already uses, each marked "learned from your posts" in Content Studio and Image Studio. The learned writing style goes into every content prompt (habits; the example phrases are hints, never copied) and sets the hashtag count (none, few, many).
+
 ## 7. Rough cost per action (Sonnet 5.5 at $2/$10, Haiku 5.5 at $0.10/$0.50)
 
 | Action | Tokens (in / out, estimate) | Cost |

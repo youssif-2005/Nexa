@@ -108,6 +108,14 @@
       "note": "Each time, your changes apply to the photo's original cutout.",
       "apply": "Apply",
       "saved": "Cutout refined"
+    },
+    "box": {
+      "open": "Box the product",
+      "title": "Box the product",
+      "help": "Drag a box around the product only. We cut it again and drop anything outside the box (a hand, another plate, the table).",
+      "apply": "Cut inside the box",
+      "canvas": "The product photo; drag a box on it",
+      "started": "Cutting the product again; it takes a few seconds."
     }
   }
 }

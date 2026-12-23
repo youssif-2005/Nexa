@@ -26,6 +26,7 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai import config as aicfg
 from app.ai.providers import ImageInput
 from app.ai.schemas import HEX, LayoutOut, PhotoStyleOut, WritingStyleOut
 from app.core.brand_config import ALLOWED_FONTS
@@ -423,7 +424,7 @@ def _measured(db: Session, wid: str, shots: list[StyleScreenshot]) -> tuple[dict
         b = measure.band(p)
         per_shot.append({"screenshotId": s.id, "artworkFileId": f.id, "format": measure.format_of(*size),
                          "aspect": round(size[0] / size[1], 4), "band": b, "productBox": box,
-                         "background": measure.background(p, box, b)})  # fmt: skip
+                         "background": measure.background(p, box, b), "scene": measure.scene(p, box)})  # fmt: skip
     colors = measure.palette(paths)
     return (
         {
@@ -530,6 +531,36 @@ def _box(t) -> dict | None:
     return {"x": round(x, 4), "y": round(y, 4), "w": round(w, 4), "h": round(h, 4)} if w > 0.01 and h > 0.01 else None
 
 
+def _add_recipes(db: Session, ctx, templates: list[dict], palette: list[str], layout: dict, shots, images) -> None:
+    """Every template gets its design written out as a prompt: by the code always, by a vision model when one with a
+    paid key is set up (task design_breakdown; never a free tier that may use the owner's photos)."""
+    from app.ai.service import run_text
+    from app.services import design_recipe
+
+    for t in templates:
+        if not (t.get("recipe") and t.get("locked")):
+            t["recipe"] = design_recipe.from_code(t, palette, layout)
+    if not aicfg.has_real_model("design_breakdown") or not images:
+        return
+    order = {s.artwork_file_id: i for i, s in enumerate(shots)}
+    todo = [t for t in templates if t.get("artworkFileId") in order and not t.get("locked")]
+    if not todo or len(todo) != len(images):
+        return
+    try:
+        out = run_text(db, task="design_breakdown", workspace_id=ctx.wid, user_id=ctx.user.id,
+                       inputs={"count": len(todo), "recipes": [t["recipe"]["prompt"] for t in todo]},
+                       images=images).data.designs  # fmt: skip
+    except AppError as e:
+        if e.code not in AI_DOWN:
+            raise
+        log.info("design breakdown: AI unavailable (%s), keeping the code recipes", e.code)
+        return
+    for t, d in zip(todo, out, strict=False):
+        t["recipe"] = {"prompt": d.prompt, "elements": d.elements[:12], "layoutIdea": d.layout_idea,
+                       "mood": d.mood, "confidence": max(0.0, min(1.0, d.confidence)), "source": "ai",
+                       "codePrompt": t["recipe"]["prompt"]}  # fmt: skip
+
+
 def build_template(shot: dict, ai, photo: dict | None, palette: list[dict], band_shape: str | None = None) -> dict:
     """One Ad Template from code measurements (format, band, product box, background colors) plus the vision
     model for the rest. Without the model, the parts it would give are "not analyzed" (never guessed)."""
@@ -603,6 +634,7 @@ def build_template(shot: dict, ai, photo: dict | None, palette: list[dict], band
         "id": f"tpl_{shot['screenshotId']}",
         "screenshotId": shot["screenshotId"],
         "artworkFileId": shot["artworkFileId"],
+        "scene": shot.get("scene"),
         "aspect": shot["aspect"],
         "value": {"format": shot["format"], "productSlot": product, "background": background,
                   "textSlots": text_slots, "bands": bands, "logoSlot": logo, "frame": frame, "margins": margins},
@@ -738,6 +770,8 @@ def analyze(db: Session, ctx) -> dict:
                                         m["palette"]["colors"], band_shape))  # fmt: skip
     kept = {t["id"] for t in templates}
     templates += [t for tid, t in old_templates.items() if t.get("locked") and tid not in kept]
+    _add_recipes(db, ctx, templates, [c["hex"] for c in m["palette"]["colors"]],
+                 fields["layout"].get("value") or {}, shots, images)  # fmt: skip
 
     profile = {
         "templates": templates,

@@ -25,6 +25,7 @@ import { toast } from '@/stores/toast';
 import { useLang } from '@/features/analyst/AnalysisView';
 import { BrandLogo } from '@/features/onboarding/BrandLogo';
 import { ImageCard, ImageSkeleton } from './ImageCard';
+import { ProductAdStudio } from './ProductAdStudio';
 
 const PROMPT_MAX = 200;
 const RATIOS: ImageRatio[] = ['post', 'story', 'cover'];
@@ -142,7 +143,7 @@ export function ImagesPage() {
   const location = useLocation();
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'library' ? 'library' : 'create';
+  const tab = params.get('tab') === 'library' ? 'library' : params.get('tab') === 'product' ? 'product' : 'create';
   const brand = useBrandKit();
   const credits = useCredits();
   const ideas = useImageIdeas();
@@ -357,9 +358,10 @@ export function ImagesPage() {
   return (
     <>
       <PageHeader title={t('images.title')} description={t('images.description')} />
-      <Tabs value={tab} onValueChange={(v) => setParams(v === 'library' ? { tab: 'library' } : {}, { replace: true })}>
+      <Tabs value={tab} onValueChange={(v) => setParams(v === 'create' ? {} : { tab: v }, { replace: true })}>
         <TabsList>
           <TabsTrigger value="create">{t('images.tabs.create')}</TabsTrigger>
+          <TabsTrigger value="product">{t('images.tabs.product')}</TabsTrigger>
           <TabsTrigger value="library">{t('images.tabs.library', { n: formatNumber(library.data?.length ?? 0, lang) })}</TabsTrigger>
         </TabsList>
         <TabsContent value="create">
@@ -369,6 +371,9 @@ export function ImagesPage() {
               {output}
             </div>
           </div>
+        </TabsContent>
+        <TabsContent value="product">
+          <ProductAdStudio />
         </TabsContent>
         <TabsContent value="library">
           <Library onEditPrompt={editPrompt} />

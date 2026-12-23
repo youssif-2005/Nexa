@@ -1,0 +1,10 @@
+Invent {{ count }} new ad layouts for this brand, made by a design engine from fixed building blocks. Each layout must feel like the brand's own old designs but improved and clearly different from each other: not a copy, not something off-brand.
+The brand's old designs, written out:
+<data source="recipes">
+{% for r in recipes %}- {{ r }}
+{% endfor %}</data>
+The product kind: {{ kind }}. The engine's layout ideas:
+<data source="ideas">
+{% for k, v in ideas.items() %}- {{ k }}: {{ v }}
+{% endfor %}</data>
+For each layout pick: idea (one of the names above, all different), mood (bright, dark or pale), surface (wood, stone or studio; fit the product kind and the old designs), pattern (true or false), and twist: one short English sentence on what is new compared to the old designs. Never write ad text.

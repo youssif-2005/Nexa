@@ -34,8 +34,13 @@ tasks:
   style_analysis:        {prompt: style_analysis, version: v2, models: [sonnet, gemini_dev], credits: 0, effort: medium}
   style_templates:       {prompt: style_templates, version: v1, models: [sonnet, gemini_dev], credits: 0, effort: medium}
   style_sample:          {prompt: style_sample, version: v1, models: [sonnet, haiku, gemini_dev], credits: 2}
+  # Ads with the real product (Step E). private: these see the owner's photos, never a free tier that may use them.
+  design_breakdown:      {prompt: design_breakdown, version: v1, models: [sonnet], credits: 0, effort: medium, private: true}
+  cutout_review:         {prompt: cutout_review, version: v1, models: [sonnet, haiku], credits: 0, effort: low, private: true}
+  design_ideas:          {prompt: design_ideas, version: v1, models: [sonnet, haiku], credits: 0, effort: medium, private: true}
 
 # Image tasks go through IMAGE_PROVIDER (fake until the real provider is added, decision C18).
 image_tasks:
   image_ad: {credits: 2}   # one run of 4 images
+  product_ad_ai: {credits: 1}      # one AI picture (scene with the dish, or the same design with a new dish)
   product_ad_plate: {credits: 1}   # a generated background plate for a photographic ad template (code compositing is free)

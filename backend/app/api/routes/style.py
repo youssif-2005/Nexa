@@ -99,6 +99,14 @@ def restore(version: int, ctx: Ctx = Depends(editor), db: Session = Depends(get_
     return style.restore(db, ctx, version)
 
 
+@router.get("/defaults")
+def defaults(ctx: Ctx = Depends(current_ctx), db: Session = Depends(get_db)):
+    """Content Studio and Image Studio settings learned from the owner's posts."""
+    from app.services import style_defaults
+
+    return style_defaults.defaults(db, ctx.wid)
+
+
 @router.post("/sample")
 def sample(ctx: Ctx = Depends(editor), db: Session = Depends(get_db)):
     ratelimit.check(f"style-ai:{ctx.wid}", AI_PER_MINUTE, 60)

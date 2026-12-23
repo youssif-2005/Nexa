@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn';
 import { formatNumber } from '@/lib/format';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import { ApiError, api } from '@/api/client';
-import { queryKeys, useBrandKit, useBusiness, useCredits, useImages, useSavedContent } from '@/api/hooks';
+import { queryKeys, useBrandKit, useBusiness, useCredits, useImages, useSavedContent, useStyleDefaults } from '@/api/hooks';
 import { ImageThumb } from '@/features/images/ImageCard';
 import { contentCost, type ContentBrief, type ContentKind, type ContentVariant, type SavedContent } from '@/api/types';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -49,6 +49,7 @@ export function ContentPage() {
   const [params, setParams] = useSearchParams();
   const showLibrary = params.get('view') === 'library';
   const brand = useBrandKit();
+  const defaults = useStyleDefaults();
   const business = useBusiness();
   const credits = useCredits();
   const saved = useSavedContent();
@@ -74,13 +75,15 @@ export function ContentPage() {
   const resultsRef = useRef<HTMLDivElement>(null);
   const stages = useMemo(() => t('content.stages', { returnObjects: true }) as string[], [t]);
 
-  // Tone, language and goal start from the Brand Kit and Business Profile (once).
+  // Tone, language and goal start from what was learned from the owner's posts, else the Brand Kit and the
+  // Business Profile (once).
   const seeded = useRef(false);
   useEffect(() => {
-    if (seeded.current || !brand.data || !business.data) return;
+    if (seeded.current || !brand.data || !business.data || defaults.isPending) return;
     seeded.current = true;
-    setBrief((b) => ({ ...b, tone: brand.data.tone, language: brand.data.language, goal: business.data.goal }));
-  }, [brand.data, business.data]);
+    const learned = defaults.data?.content;
+    setBrief((b) => ({ ...b, tone: learned?.tone ?? brand.data.tone, language: learned?.language ?? brand.data.language, goal: business.data.goal }));
+  }, [brand.data, business.data, defaults.isPending, defaults.data]);
 
   const kind = brief.kind;
   const current = state[kind];
@@ -261,6 +264,7 @@ export function ContentPage() {
               }}
               onSubmit={() => void generate()}
               brand={brand.data}
+              learned={defaults.data?.content}
               cost={cost}
               creditsLeft={creditsLeft}
               busy={current.status === 'generating'}

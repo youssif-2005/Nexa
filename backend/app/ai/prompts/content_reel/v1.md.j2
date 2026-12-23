@@ -6,4 +6,4 @@ Rules:
 - scenes: 3 to 6 short shots in order, each one line, easy to film.
 - duration_sec: 7 to 60 seconds.
 - caption: the reel caption serving the goal ({{ brief.goal }}), without hashtags.
-- hashtags: about {{ hashtag_count }} relevant hashtags, without the # sign.
+- hashtags: {% if hashtag_count == 0 %}an empty list (the owner does not use hashtags){% else %}about {{ hashtag_count }} relevant hashtags{% endif %}, without the # sign.

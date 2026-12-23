@@ -51,6 +51,19 @@ class Stroke(BaseModel):
     points: list[tuple[float, float]] = Field(min_length=1, max_length=500)
 
 
+class BoxIn(BaseModel):
+    """A box around the product, 0..1 on the photo (drawn by the owner)."""
+
+    x: float = Field(ge=0, le=1)
+    y: float = Field(ge=0, le=1)
+    w: float = Field(gt=0.03, le=1)
+    h: float = Field(gt=0.03, le=1)
+
+
+class RecutIn(BaseModel):
+    box: BoxIn | None = None
+
+
 class RefineIn(BaseModel):
     feather: float = Field(default=1.2, ge=0, le=4)
     shrink: int = Field(default=0, ge=-4, le=4)
@@ -258,11 +271,15 @@ def restore_photo(db: Session, ctx, photo_id: str) -> dict:
     return photo_out(db, row)
 
 
-def recut(db: Session, ctx, photo_id: str) -> dict:
+def recut(db: Session, ctx, photo_id: str, box: BoxIn | None = None) -> dict:
+    """Cut again; with a box, the model looks only inside it (the product big, nothing else kept)."""
     row = photo_row(db, ctx.wid, photo_id)
     row.cutout_status = "pending"
     n = (row.cutout_meta or {}).get("runs", 0) + 1
-    row.cutout_meta = {**(row.cutout_meta or {}), "runs": n}
+    meta = {**(row.cutout_meta or {}), "runs": n}
+    if box is not None:
+        meta["box"] = {"x": box.x, "y": box.y, "w": min(box.w, 1 - box.x), "h": min(box.h, 1 - box.y)}
+    row.cutout_meta = meta
     jobs.enqueue(db, "product_cutout", ctx.wid, {"photo_id": row.id}, dedupe_key=f"cutout:{row.id}:{n}")
     db.commit()
     return photo_out(db, row)
@@ -303,9 +320,57 @@ def run_cutout(db: Session, photo_id: str, wid: str) -> None:
         db.commit()
         return
     rgb = load_rgb(storage_path(f.storage_key))
-    result = cut.cut(rgb)
+    box = (row.cutout_meta or {}).get("box")
+    result = cut.cut_in_box(rgb, box) if box else cut.cut(rgb)
+    review = None if box else _review(db, row, rgb, result)
+    if review and review.get("box") and set(review.get("issues", [])) & {"extra_object", "background_left"}:
+        boxed = cut.cut_in_box(rgb, review["box"])
+        if "empty" not in boxed.flags:
+            result = boxed
+            review["fixed"] = True
     _store_cutout(db, row, result, {"feather": 1.2, "shrink": 0, "strokes": 0}, None)
+    if review:
+        row.cutout_meta = {**(row.cutout_meta or {}), "review": review}
     db.commit()
+
+
+def _review(db: Session, row: ProductPhoto, rgb: np.ndarray, result: cut.Cutout) -> dict | None:
+    """A vision model checks the cutout (extra objects, missing parts, rough edges) and gives a tight box around
+    the product. Only with a paid key (task cutout_review is private: never a free tier that may use the photo)."""
+    from app.ai import config as aicfg
+
+    if not aicfg.has_real_model("cutout_review"):
+        return None
+    from app.ai.providers import ImageInput
+    from app.ai.service import run_text
+    from app.core.errors import AppError
+
+    product = db.get(Product, row.product_id)
+    gray = np.full_like(rgb, 128)
+    a = result.rgba[..., 3:4].astype(np.float32) / 255
+    shown = (result.rgba[..., :3] * a + gray * (1 - a)).astype(np.uint8)
+
+    def small(arr):
+        img = Image.fromarray(arr)
+        img.thumbnail((768, 768))
+        buf = io.BytesIO()
+        img.save(buf, "JPEG", quality=88)
+        return ImageInput(data=buf.getvalue(), media_type="image/jpeg")
+
+    try:
+        out = run_text(db, task="cutout_review", workspace_id=row.workspace_id, user_id=None,
+                       inputs={"product_name": product.name if product else "",
+                               "category": product.category if product else ""},
+                       images=[small(rgb), small(shown)]).data  # fmt: skip
+    except AppError as e:
+        return {"ok": None, "error": e.code}
+    box = None
+    if out.product_box is not None:
+        b = out.product_box
+        x, y = min(1.0, max(0.0, b.x)), min(1.0, max(0.0, b.y))
+        w, h = min(1 - x, max(0.0, b.w)), min(1 - y, max(0.0, b.h))
+        box = {"x": x, "y": y, "w": w, "h": h} if w > 0.05 and h > 0.05 else None
+    return {"ok": out.ok, "issues": list(out.issues), "box": box, "note": out.note, "fixed": False}
 
 
 def refine(db: Session, ctx, photo_id: str, body: RefineIn) -> dict:

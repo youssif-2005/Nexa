@@ -233,10 +233,86 @@ def test_photographic_template_costs_one_credit_for_the_plate(owner):  # noqa: F
     assert any(v["approximateBackground"] for v in body["variants"])
 
 
-def test_mode_b_is_off(owner):  # noqa: F811
+def test_ai_modes_can_be_turned_off(owner, monkeypatch):  # noqa: F811
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "product_ads_mode_b", False)
     pid = _ready_product(owner)
     r = owner.post(f"/api/v1/products/{pid}/ads", json={"mode": "ai_scene"})
     assert r.status_code == 409 and r.json()["error"]["code"] == "product_ads_mode_b_unavailable"
+
+
+def _with_template(photo=False):
+    from app.db.session import get_db
+    from app.models import BrandKit
+
+    gen = get_db()
+    db = next(gen)
+    kit = db.query(BrandKit).one()
+    t = {
+        "id": "tpl_x",
+        "value": tpl("photo" if photo else "solid"),
+        "pinned": True,
+        "overallConfidence": 0.9,
+        "recipe": {"prompt": "A square ad design, flat solid background", "source": "code"},
+    }
+    kit.style_profile = {"templates": [t], "fields": {}}
+    db.commit()
+    gen.close()
+
+
+def test_quick_designs_four_free_different_ideas_logo_off(owner):  # noqa: F811
+    pid = _ready_product(owner)
+    r = owner.post(
+        f"/api/v1/products/{pid}/ads",
+        json={"style": "quick", "text": {"headline": True, "cta": True, "ctaText": "اطلب دلوقتي"}},
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert len(body["variants"]) == 4 and body["credits"] == 0
+    ideas = [v["idea"] for v in body["variants"]]
+    assert len(set(ideas)) == 4
+    assert all(v["quality"]["textContrast"] >= 4.5 for v in body["variants"])
+    assert all(v["source"] == "real_photo" and owner.get(v["url"]).status_code == 200 for v in body["variants"])
+
+
+def test_ai_scene_count_costs_one_credit_each_and_puts_the_real_product_back(owner):  # noqa: F811
+    pid = _ready_product(owner)
+    _with_template()
+    before = _credits(owner)
+    r = owner.post(f"/api/v1/products/{pid}/ads", json={"mode": "ai_scene", "count": 2, "closeness": "bold"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert len(body["variants"]) == 2 and body["credits"] == 2
+    for v in body["variants"]:
+        assert v["source"] == "ai_product"
+        # The fake model pastes the product reference into its picture: the code finds it there.
+        assert v["quality"]["located"] in ("features", "color")
+    after = _credits(owner)
+    assert str(before) != str(after)
+    assert owner.post(f"/api/v1/images/{body['variants'][0]['id']}/regenerate").status_code == 409
+
+
+def test_ai_default_is_one_picture_and_failures_are_refunded(owner):  # noqa: F811
+    from app.images.providers import FakeImageProvider
+
+    pid = _ready_product(owner)
+    _with_template()
+    r = owner.post(f"/api/v1/products/{pid}/ads", json={"mode": "ai_same"})
+    assert r.status_code == 200 and len(r.json()["variants"]) == 1 and r.json()["credits"] == 1
+    FakeImageProvider.script = ["fail", "fail"]
+    r2 = owner.post(f"/api/v1/products/{pid}/ads", json={"mode": "ai_same", "count": 2})
+    assert r2.status_code == 503
+    FakeImageProvider.script = []
+
+
+def test_ai_redraw_product_is_checked(owner):  # noqa: F811
+    pid = _ready_product(owner)
+    _with_template()
+    r = owner.post(f"/api/v1/products/{pid}/ads", json={"mode": "ai_scene", "redrawProduct": True})
+    assert r.status_code == 200, r.text
+    q = r.json()["variants"][0]["quality"]
+    assert 0 <= q["productChange"] <= 1
 
 
 def test_no_photo_and_cross_workspace(owner):  # noqa: F811
@@ -251,3 +327,195 @@ def test_no_photo_and_cross_workspace(owner):  # noqa: F811
     with TestClient(create_app(), headers={"X-Requested-With": "nexa"}) as other:
         signup(other, email="other@example.com")
         assert other.post(f"/api/v1/products/{pid}/ads", json={}).status_code == 404
+
+
+def test_product_kind_rules():
+    from app.images import kinds
+
+    assert kinds.infer("pharmacy", "", "Panadol").name == "packaged"
+    assert kinds.infer("restaurant", "", "شاورما فراخ").name == "food"
+    assert kinds.infer("", "ملابس", "تيشيرت").name == "apparel"
+    assert kinds.infer("", "", "علبة", angle="packaged").name == "packaged"
+    assert kinds.infer("", "", "Box meal", angle="packaged").name in ("packaged", "food")
+    assert kinds.infer(None).name == "general"
+    box = kinds.KINDS["packaged"]
+    assert box.max_tilt == 0 and not box.recolor  # labels stay straight and in their true colors
+    assert not kinds.KINDS["apparel"].recolor
+
+
+def test_engine_renders_every_idea_for_any_kind(cup):
+    from app.images import designs, kinds
+
+    roles = designs.roles_from(["#00968C", "#0B4F6C", "#E8F6F4"])
+    for k in ("food", "packaged", "apparel", "general"):
+        spec = designs.scene_from([], "x", kinds.KINDS[k])
+        for idea in designs.IDEAS:
+            r = designs.render(
+                designs.DesignInput(
+                    product=cup,
+                    roles=roles,
+                    idea=idea,
+                    fmt="1:1",
+                    scene=spec,
+                    text=designs.DesignText(headline="Name"),
+                    kind=kinds.KINDS[k],
+                )
+            )
+            assert r.image.size == (1080, 1080) and r.coverage > 0.03
+            assert r.text_contrast is None or r.text_contrast >= 4.5, (k, idea, r.text_contrast)
+
+
+def test_scene_learned_from_old_designs():
+    from app.images import designs
+
+    m = {
+        "known": True,
+        "wall": "#7A3A06",
+        "floor": "#A76012",
+        "brightness": 0.45,
+        "temperature": "warm",
+        "bokeh": 3,
+        "horizon": 0.64,
+        "surface": "wood",
+        "pattern": True,
+        "soft": True,
+    }
+    spec = designs.scene_from([m, {**m, "surface": "none", "horizon": None}], "pharmacy")
+    assert spec.source == "old_designs" and spec.surface == "wood" and spec.pattern and spec.temperature == "warm"
+    assert designs.scene_from([], "pharmacy").surface == "stone"
+
+
+def test_locate_and_blend_find_the_product(cup):
+    from PIL import Image
+
+    from app.images import blend
+
+    pic = Image.new("RGB", (800, 1000), (200, 120, 60))
+    p = Image.fromarray(cup)
+    p.thumbnail((380, 380))
+    pic.paste(p, (230, 480), p)
+    loc = blend.locate(cup, pic, (100, 300, 600, 600))
+    assert loc.method in ("features", "color")
+    x, y, w, h = loc.box
+    assert abs((x + w / 2) - (230 + p.width / 2)) < 80
+    out, box = blend.blend(pic, cup, loc)
+    assert out.size == pic.size and box[2] > 100
+    assert blend.changed(cup, pic, loc.box) < 0.6
+
+
+def test_recipe_from_code_never_names_the_product():
+    from app.services import design_recipe
+
+    t = {
+        "value": {**tpl("solid"), "format": "4:5"},
+        "scene": {
+            "known": True,
+            "brightness": 0.5,
+            "temperature": "warm",
+            "bokeh": 4,
+            "horizon": 0.65,
+            "surface": "wood",
+            "pattern": False,
+            "soft": True,
+        },
+    }
+    r = design_recipe.from_code(t, ["#F16623", "#7B3808"], {"text_position": "top", "text_weight": "bold"})
+    assert r["source"] == "code" and "vertical 4:5" in r["prompt"] and "wooden table" in r["prompt"]
+    assert "the product" in r["prompt"] and "#F16623" in r["prompt"]
+
+
+def test_private_tasks_never_use_the_free_tier(monkeypatch):
+    from app.ai import config as aicfg
+    from app.core.config import get_settings
+
+    s = get_settings()
+    monkeypatch.setattr(s, "ai_provider_override", "")
+    monkeypatch.setattr(s, "ai_profile", "dev")
+    for task in ("design_breakdown", "cutout_review", "design_ideas"):
+        assert all(not m.key.startswith("gemini_dev") for m in aicfg.resolve_chain(task, s))
+
+
+def test_recut_inside_a_box_and_the_review_is_saved(owner):  # noqa: F811
+    from app.db.session import get_db
+    from app.models import ProductPhoto
+
+    pid = _ready_product(owner)
+    photo = owner.get(f"/api/v1/products/{pid}").json()["photos"][0]
+    # The vision check ran after the first cutout (the fake model says it is fine).
+    gen = get_db()
+    db = next(gen)
+    assert db.get(ProductPhoto, photo["id"]).cutout_meta["review"]["ok"] is True
+    gen.close()
+    r = owner.post(
+        f"/api/v1/products/photos/{photo['id']}/cutout", json={"box": {"x": 0.1, "y": 0.1, "w": 0.8, "h": 0.8}}
+    )
+    assert r.status_code == 200, r.text
+    run_jobs()
+    gen = get_db()
+    db = next(gen)
+    row = db.get(ProductPhoto, photo["id"])
+    assert row.cutout_status in ("ready", "failed") and "boxed" in row.cutout_meta["flags"]
+    gen.close()
+
+
+def test_settings_learned_from_posts_and_used_in_content(owner):  # noqa: F811
+    from app.ai import config as aicfg
+    from app.ai.service import render
+    from app.db.session import get_db
+    from app.models import BrandKit
+    from app.services import style_defaults
+
+    assert owner.get("/api/v1/brand/style/defaults").json()["learned"] == []
+    gen = get_db()
+    db = next(gen)
+    kit = db.query(BrandKit).one()
+    writing = {
+        "language": "egyptian",
+        "formality": "casual",
+        "sentence_length": "short",
+        "emoji_use": "many",
+        "hashtag_habit": "none",
+        "hashtag_position": "none",
+        "cta_style": "direct",
+        "example_phrasings": ["أسعار زمان", "اكتب شواية واستلم التفاصيل"],
+    }
+    kit.style_profile = {
+        "templates": [{"id": "t", "value": {**tpl("solid"), "format": "4:5"}}],
+        "fields": {
+            "writingStyle": {"value": writing, "confidence": 0.8, "source": "ai", "locked": False},
+            "photoStyle": {
+                "value": {"background": "studio", "lighting": "bright"},
+                "confidence": 0.8,
+                "source": "ai",
+                "locked": False,
+            },
+        },
+    }
+    db.commit()
+    wid = kit.workspace_id
+    d = owner.get("/api/v1/brand/style/defaults").json()
+    assert d["content"]["tone"] == "youthful" and d["content"]["language"] == "egyptian"
+    assert d["image"]["format"] == "4:5" and d["image"]["style"] == "minimal"
+    assert d["image"]["cta"] == "اكتب شواية واستلم التفاصيل"
+    assert "content.tone" in d["learned"] and "image.cta" in d["learned"]
+    w = style_defaults.writing_style(db, wid)
+    assert style_defaults.hashtag_count(w, 8) == 0
+    system, user = render(
+        aicfg.task_spec("content_post"),
+        {
+            "brief": {
+                "platform": "instagram",
+                "goal": "sales",
+                "topic": "x",
+                "kind": "post",
+                "tone": "friendly",
+                "language": "egyptian",
+            },
+            "writing_style": w,
+            "count": 3,
+            "avoid": [],
+            "hashtag_count": 0,
+        },
+    )
+    assert "learned from their previous posts" in system and "an empty list" in user
+    gen.close()

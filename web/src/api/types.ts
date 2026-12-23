@@ -373,6 +373,47 @@ export interface GeneratedImage extends ImageRequest {
 export const imageCost = 2;
 export const imagesPerRun = 4;
 
+/** Ads with the real product. Code designs are free (always 4); each AI picture costs this many credits. */
+export const productAdAiCost = 1;
+export type ProductAdMode = 'real_photo' | 'ai_same' | 'ai_scene';
+export type ProductAdFormat = '1:1' | '4:5' | '9:16';
+export interface ProductAdRequest {
+  photoId?: string;
+  format?: ProductAdFormat;
+  templateIds?: string[];
+  text: { headline: boolean; headlineText?: string; price: boolean; tagline: boolean; taglineText?: string; cta: boolean; ctaText?: string };
+  mode: ProductAdMode;
+  /** Code path only: the owner's Ad Templates, or the design engine's ideas. */
+  style: 'template' | 'quick';
+  logo: boolean;
+  /** AI path only: 1 to 4 pictures. */
+  count: number;
+  closeness: 'close' | 'balanced' | 'bold';
+  /** AI path: keep the product as the model drew it (checked), instead of putting the real photo back. */
+  redrawProduct: boolean;
+}
+export interface ProductAdVariant extends GeneratedImage {
+  source: 'real_photo' | 'ai_product';
+  format: ProductAdFormat;
+  templateId: string | null;
+  idea?: string;
+  quality: { flags?: string[]; [k: string]: unknown };
+}
+export interface ProductAdResult {
+  variants: ProductAdVariant[];
+  credits: number;
+  photoId: string;
+  kind?: string;
+  warnings: string[];
+}
+/** Settings learned from the owner's old posts (each one can be changed on screen). */
+export interface StyleDefaults {
+  content: { tone?: Tone; language?: ContentLanguage; length?: string; emoji?: string; hashtags?: string; cta?: string };
+  image: { format?: ProductAdFormat; ratio?: ImageRatio; style?: ImageStyle; cta?: string; logoPosition?: string };
+  learned: string[];
+  hasProfile: boolean;
+}
+
 // ---------- Scheduler and Autopilot ----------
 
 export type AutopilotMode = 'manual' | 'approval' | 'auto';

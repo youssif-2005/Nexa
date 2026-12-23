@@ -279,10 +279,32 @@ def _style_sample(inputs):
             "headline": "جديدنا", "image_prompt": "A drink on a wooden table, natural light, eye level"}  # fmt: skip
 
 
+def _design_breakdown(inputs):
+    """Placeholder recipes (the fake provider cannot see the images): the code recipe, marked as a sample."""
+    return {"designs": [
+        {"prompt": f"{r} (sample)"[:1000], "elements": [], "layout_idea": "sample layout", "mood": "sample",
+         "confidence": 0.3}
+        for r in inputs.get("recipes") or []
+    ]}  # fmt: skip
+
+
+def _cutout_review(inputs):
+    return {"ok": True, "issues": [], "product_box": None, "note": ""}
+
+
+def _design_ideas(inputs):
+    names = list((inputs.get("ideas") or {}).keys())[: int(inputs.get("count") or 4)]
+    return {"layouts": [{"idea": n, "mood": ("bright", "pale", "dark")[i % 3], "surface": "studio", "pattern": False,
+                         "twist": "sample idea"} for i, n in enumerate(names)]}  # fmt: skip
+
+
 FAKE_CONTENT = {
     "caption_ocr": _ocr,
     "style_analysis": _style,
     "style_templates": _style_templates,
+    "design_breakdown": _design_breakdown,
+    "cutout_review": _cutout_review,
+    "design_ideas": _design_ideas,
     "style_sample": _style_sample,
     "chatbot_reply": _chatbot,
     "chatbot_test": _chatbot,

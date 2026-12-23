@@ -1,0 +1,7 @@
+Image 1 is a product photo. Image 2 is the same photo after the background was removed automatically (the removed part is shown as a flat gray).
+The product is "{{ product_name }}"{% if category %} ({{ category }}){% endif %}. It can be any kind of product: food, a package, a bottle, clothing, a device.
+Check the cutout of the main product only:
+- ok: true when the main product is complete and nothing else is left.
+- issues: any of extra_object (another object, a hand, a second plate or a table piece is still there), missing_part (part of the product was cut away), rough_edge (jagged or blurry outline), background_left (patches of the old background remain).
+- product_box: the box {x, y, w, h} from 0 to 1 on image 1 around the main product only, tight; null when you cannot tell.
+- note: one short English sentence on what is wrong, or empty.

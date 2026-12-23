@@ -28,6 +28,7 @@ class ImageJob:
     height: int
     seed: int
     colors: dict[str, str]  # primary, secondary, accent
+    refs: tuple[bytes, ...] = ()  # reference pictures (PNG), for models that take them: index 0 is "image 1"
 
 
 @dataclass(frozen=True)
@@ -48,6 +49,7 @@ class FakeImageProvider:
     """A clearly marked placeholder picture, different for every seed and style. No network, no cost."""
 
     name = "fake"
+    supports_refs = True
     script: list[str] = []  # tests: "fail" makes the next call raise
 
     def generate(self, job: ImageJob) -> ImageOut:
@@ -56,6 +58,14 @@ class FakeImageProvider:
             if step == "fail":
                 raise AppError("ai_unavailable", 503, {"lastError": "provider_error"})
         img = draw_placeholder(job)
+        if job.refs:
+            # Stand-in for a model that uses references: the last reference (the product) is pasted in the
+            # middle, a little smaller and recolored, like a model that redraws it.
+            ref = Image.open(io.BytesIO(job.refs[-1])).convert("RGBA")
+            ref.thumbnail((int(job.width * 0.55), int(job.height * 0.55)))
+            img = img.convert("RGBA")
+            img.alpha_composite(ref, ((job.width - ref.width) // 2, int(job.height * 0.62 - ref.height / 2)))
+            img = img.convert("RGB")
         buf = io.BytesIO()
         img.save(buf, "PNG", optimize=True)
         return ImageOut(png=buf.getvalue(), model="fake-image")

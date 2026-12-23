@@ -4,7 +4,7 @@ import { Coins, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatNumber } from '@/lib/format';
 import { useTopicIdeas } from '@/api/hooks';
-import type { BrandKit, ContentBrief, ContentGoal, ContentLanguage, ContentPlatform, Tone } from '@/api/types';
+import type { BrandKit, StyleDefaults, ContentBrief, ContentGoal, ContentLanguage, ContentPlatform, Tone } from '@/api/types';
 import { Button } from '@/components/ui/Button';
 import { ChoiceGroup } from '@/components/ui/ChoiceGroup';
 import { Field } from '@/components/ui/Field';
@@ -23,16 +23,19 @@ interface BriefFormProps {
   creditsLeft?: number;
   busy: boolean;
   error?: string;
+  /** Settings learned from the owner's old posts (marked on screen). */
+  learned?: StyleDefaults['content'];
 }
 
 /** The shared brief: what to promote, where, why, and how it should sound. */
-export function BriefForm({ brief, onChange, onSubmit, brand, cost, creditsLeft, busy, error }: BriefFormProps) {
+export function BriefForm({ brief, onChange, onSubmit, brand, cost, creditsLeft, busy, error, learned }: BriefFormProps) {
   const { t } = useTranslation();
   const lang = useLang();
   const ideas = useTopicIdeas();
   const set = <K extends keyof ContentBrief>(key: K, value: ContentBrief[K]) => onChange({ ...brief, [key]: value });
   const notEnough = creditsLeft !== undefined && creditsLeft < cost;
-  const fromBrand = (v: string, brandValue?: string) => (v === brandValue ? ` (${t('content.brief.fromBrand')})` : '');
+  const fromBrand = (v: string, brandValue?: string, learnedValue?: string) =>
+    v === learnedValue ? ` (${t('content.brief.fromPosts')})` : v === brandValue ? ` (${t('content.brief.fromBrand')})` : '';
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -88,7 +91,7 @@ export function BriefForm({ brief, onChange, onSubmit, brand, cost, creditsLeft,
               {...c}
               value={brief.tone}
               onValueChange={(v) => set('tone', v as Tone)}
-              options={(['friendly', 'youthful', 'formal', 'premium'] as const).map((v) => ({ value: v, label: t(`onboarding.tones.${v}`) + fromBrand(v, brand?.tone) }))}
+              options={(['friendly', 'youthful', 'formal', 'premium'] as const).map((v) => ({ value: v, label: t(`onboarding.tones.${v}`) + fromBrand(v, brand?.tone, learned?.tone) }))}
             />
           )}
         </Field>
@@ -98,7 +101,7 @@ export function BriefForm({ brief, onChange, onSubmit, brand, cost, creditsLeft,
               {...c}
               value={brief.language}
               onValueChange={(v) => set('language', v as ContentLanguage)}
-              options={(['egyptian', 'msa', 'english'] as const).map((v) => ({ value: v, label: t(`onboarding.languages.${v}`) + fromBrand(v, brand?.language) }))}
+              options={(['egyptian', 'msa', 'english'] as const).map((v) => ({ value: v, label: t(`onboarding.languages.${v}`) + fromBrand(v, brand?.language, learned?.language) }))}
             />
           )}
         </Field>

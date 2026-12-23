@@ -6,6 +6,12 @@ Brand: {{ brand.brand_name }} ({{ brand.business_type }}). Tone: {{ brand.tone }
 Business profile (facts you may use; never invent prices, offers or facts that are not here):
 {{ business | tojson }}
 {% endif %}
+{% if writing_style is defined and writing_style %}
+The owner's own writing style, learned from their previous posts (follow these habits; the example phrases show the voice, never copy them word for word):
+<data source="writing_style">
+{{ writing_style | tojson }}
+</data>
+{% endif %}
 Language rules:
 {% if language == "egyptian" %}- Write in Egyptian Arabic (عامية مصرية), in Arabic script.
 {% elif language == "msa" %}- Write in Modern Standard Arabic.

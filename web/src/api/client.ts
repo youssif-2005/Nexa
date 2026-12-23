@@ -1,7 +1,7 @@
 import * as mock from './mock/data';
 import i18n from '@/i18n';
 import { ApiError, atLeast, dataUrlToFile, http } from './http';
-import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, DataInsight, Conversation, ConversationSummary, TelegramConnection, FacebookConnection, ContentPlatform, TelegramLinkCode, TelegramTestResult, ChatbotSettings, BotAnswer, InboxConversation, InboxChannel, StyleState, StyleScreenshot, StyleRect, StyleGroup, StyleVersion, StyleSample, AdTemplateValue, Product, ProductInput, ProductPhoto, ProductAngle, CutoutStroke, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
+import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, DataInsight, Conversation, ConversationSummary, TelegramConnection, FacebookConnection, ContentPlatform, TelegramLinkCode, TelegramTestResult, ChatbotSettings, BotAnswer, InboxConversation, InboxChannel, StyleState, StyleScreenshot, StyleRect, StyleGroup, StyleVersion, StyleSample, AdTemplateValue, Product, ProductInput, ProductPhoto, ProductAngle, ProductAdRequest, ProductAdResult, StyleDefaults, CutoutStroke, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
 
 /**
  * API client. Every screen calls these functions (through the hooks in
@@ -240,12 +240,17 @@ export const api = {
     updatePhoto: (photoId: string, patch: { angle?: ProductAngle; useOriginal?: boolean }) => http<ProductPhoto>('PATCH', `/products/photos/${photoId}`, { body: patch }),
     removePhoto: (photoId: string) => http<{ ok: boolean }>('DELETE', `/products/photos/${photoId}`),
     restorePhoto: (photoId: string) => http<ProductPhoto>('POST', `/products/photos/${photoId}/restore`),
-    recut: (photoId: string) => http<ProductPhoto>('POST', `/products/photos/${photoId}/cutout`),
+    /** Cuts again; with a box (0..1 on the photo) the model looks only inside it. */
+    recut: (photoId: string, box?: { x: number; y: number; w: number; h: number }) => http<ProductPhoto>('POST', `/products/photos/${photoId}/cutout`, box ? { body: { box } } : undefined),
     /** Re-runs the edge clean-up on the stored mask (no model call). Strokes are the full list for this edit. */
     refine: (photoId: string, body: { feather: number; shrink: number; strokes: CutoutStroke[] }) => http<ProductPhoto>('POST', `/products/photos/${photoId}/refine`, { body }),
+    /** Ads with the real product: code designs (free, 4) or AI pictures (count, 1 credit each). */
+    ads: (id: string, body: ProductAdRequest) => http<ProductAdResult>('POST', `/products/${id}/ads`, { body }),
   },
   style: {
     get: () => http<StyleState>('GET', '/brand/style'),
+    /** Content and Image Studio settings learned from the owner's posts. */
+    defaults: () => http<StyleDefaults>('GET', '/brand/style/defaults'),
     upload: (file: File, keepOriginal = false) => {
       const form = new FormData();
       form.append('file', file);

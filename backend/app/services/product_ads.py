@@ -25,6 +25,7 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.ids import new_id
 from app.core.security import utcnow
+from app.images import designs, kinds
 from app.images import product_ad as pa
 from app.images.overlay import to_jpeg
 from app.images.providers import NO_TEXT_SUFFIX, ImageJob, get_image_provider
@@ -51,6 +52,8 @@ class AdTextIn(BaseModel):
     price: bool = False
     tagline: bool = False
     taglineText: str | None = Field(default=None, max_length=80)  # noqa: N815
+    cta: bool = False  # a button; the screen pre-fills an editable suggestion from the owner's own posts
+    ctaText: str | None = Field(default=None, max_length=40)  # noqa: N815
 
 
 class ProductAdIn(BaseModel):
@@ -58,7 +61,15 @@ class ProductAdIn(BaseModel):
     format: Literal["1:1", "4:5", "9:16"] | None = None
     templateIds: list[str] = Field(default_factory=list, max_length=4)  # noqa: N815  None: pinned, then best
     text: AdTextIn = Field(default_factory=AdTextIn)
-    mode: Literal["real_photo", "ai_scene"] = "real_photo"
+    # real_photo: made in code, free, always 4 (style "template" = the owner's Ad Templates, "quick" = the
+    # design engine's ideas in the brand's colors). ai_same: the same old design with the new product.
+    # ai_scene: a new design in the brand's style. The AI modes make `count` pictures (1 credit each).
+    mode: Literal["real_photo", "ai_same", "ai_scene"] = "real_photo"
+    style: Literal["template", "quick"] = "template"
+    logo: bool = False  # off by default: the owner turns the logo on
+    count: int = Field(default=1, ge=1, le=4)
+    closeness: Literal["close", "balanced", "bold"] = "balanced"
+    redrawProduct: bool = False  # noqa: N815  True: keep the product as the model drew it (checked)
 
 
 def _price_credits() -> int:
@@ -236,11 +247,25 @@ def _render_variant(base: pa.AdInput, accepted: list[int]) -> tuple[pa.AdResult,
     return result, info
 
 
+def text_for(body: ProductAdIn, product, brand: dict, lang: str) -> pa.TextOptions:
+    return pa.TextOptions(
+        headline=((body.text.headlineText or product.name).strip() or None) if body.text.headline else None,
+        price=price_text(product.price, lang) if body.text.price else None,
+        tagline=(body.text.taglineText or "").strip() or None if body.text.tagline else None,
+        font=(brand.get("fonts") or {}).get("heading"),
+    )
+
+
 def generate(db: Session, ctx, product_id: str, body: ProductAdIn, lang: str = "ar") -> dict:
-    if body.mode == "ai_scene":
-        # Mode B is behind a setting AND a provider that can edit images; none of ours can yet.
-        if not (get_settings().product_ads_mode_b and hasattr(get_image_provider(), "edit")):
+    if body.mode in ("ai_same", "ai_scene"):
+        provider = get_image_provider()
+        if not (get_settings().product_ads_mode_b and getattr(provider, "supports_refs", False)):
             raise AppError("product_ads_mode_b_unavailable", 409)
+        from app.services import product_ads_ai
+
+        return product_ads_ai.generate(db, ctx, product_id, body, lang)
+    if body.style == "quick":
+        return quick(db, ctx, product_id, body, lang)
     product = prod.product_row(db, ctx.wid, product_id)
     kit = db.query(BrandKit).filter(BrandKit.workspace_id == ctx.wid).one_or_none()
     profile = kit.style_profile if kit else None
@@ -250,13 +275,9 @@ def generate(db: Session, ctx, product_id: str, body: ProductAdIn, lang: str = "
     if not templates:
         warnings.append("no_templates")
     brand, logo = images._context(db, ctx.wid)
+    logo = logo if body.logo else None
     palette = _palette(brand, profile)
-    text = pa.TextOptions(
-        headline=((body.text.headlineText or product.name).strip() or None) if body.text.headline else None,
-        price=price_text(product.price, lang) if body.text.price else None,
-        tagline=(body.text.taglineText or "").strip() or None if body.text.tagline else None,
-        font=(brand.get("fonts") or {}).get("heading"),
-    )
+    text = text_for(body, product, brand, lang)
     if body.text.price and product.price is None:
         warnings.append("price_omitted")
 
@@ -375,3 +396,115 @@ def _png(img: Image.Image) -> bytes:
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
     return buf.getvalue()
+
+
+def scenes(db: Session, wid: str, templates: list[dict]) -> list[dict]:
+    """The measured scene of each old design (measured now for templates made before scenes were)."""
+    from app.services import design_recipe
+
+    out = []
+    for t in templates:
+        f = prod._file(db, wid, t.get("artworkFileId")) if t.get("artworkFileId") else None
+        out.append(design_recipe.scene_of(t, storage_path(f.storage_key)) if f else (t.get("scene") or {}))
+    return out
+
+
+def _ideas(db: Session, ctx, profile: dict | None, templates: list[dict], kind, seed: int) -> list[dict]:
+    """4 different layout ideas: the brand's best matches by the code, or new ones from a text model when a paid
+    key is set up (task design_ideas, 0 credits)."""
+    layout = (((profile or {}).get("fields") or {}).get("layout") or {}).get("value") or {}
+    ranked = designs.rank_ideas(layout, [{"value": t["value"]} for t in templates])
+    if aicfg.has_real_model("design_ideas") and templates:
+        from app.ai.service import run_text
+
+        try:
+            out = run_text(db, task="design_ideas", workspace_id=ctx.wid, user_id=ctx.user.id, inputs={
+                "count": VARIANTS, "kind": kind.name, "ideas": designs.IDEA_NOTES,
+                "recipes": [(t.get("recipe") or {}).get("prompt", "") for t in templates][:6],
+            }).data.layouts  # fmt: skip
+            seen, picked = set(), []
+            for lay in out:
+                if lay.idea not in seen:
+                    seen.add(lay.idea)
+                    picked.append({"idea": lay.idea, "mood": lay.mood, "surface": lay.surface,
+                                   "pattern": lay.pattern, "twist": lay.twist, "source": "ai"})  # fmt: skip
+            for name in designs.pick_ideas(ranked, VARIANTS, seed):
+                if len(picked) >= VARIANTS:
+                    break
+                if name not in seen:
+                    seen.add(name)
+                    picked.append({"idea": name, "source": "code"})
+            return picked[:VARIANTS]
+        except AppError as e:
+            log.info("design ideas: AI unavailable (%s), using the code's ideas", e.code)
+    return [{"idea": n, "source": "code"} for n in designs.pick_ideas(ranked, VARIANTS, seed)]
+
+
+def quick(db: Session, ctx, product_id: str, body: ProductAdIn, lang: str = "ar") -> dict:
+    """The design engine: 4 complete ads drawn in code around the real product, in the brand's colors, on the
+    scene the old designs showed. Free, no model call for the pictures."""
+    product = prod.product_row(db, ctx.wid, product_id)
+    kit = db.query(BrandKit).filter(BrandKit.workspace_id == ctx.wid).one_or_none()
+    profile = kit.style_profile if kit else None
+    photo = _pick_photo(db, ctx.wid, product.id, body.photoId, profile)
+    pixels, warnings = _product_pixels(db, ctx.wid, photo)
+    templates = list((profile or {}).get("templates") or [])
+    brand, logo = images._context(db, ctx.wid)
+    logo = logo if body.logo else None
+    palette = _palette(brand, profile)
+    kind = kinds.infer(brand.get("business_type"), product.category, product.name, photo.angle)
+    spec = designs.scene_from(scenes(db, ctx.wid, templates), brand.get("business_type"), kind)
+    roles = designs.roles_from(palette)
+    t = text_for(body, product, brand, lang)
+    cta = (body.text.ctaText or "").strip() or None if body.text.cta else None
+    text = designs.DesignText(headline=t.headline, tagline=t.tagline, cta=cta, price=t.price)
+    if body.text.price and product.price is None:
+        warnings.append("price_omitted")
+    layout = (((profile or {}).get("fields") or {}).get("layout") or {}).get("value") or {}
+    logo_pos = layout.get("logo_position") if layout.get("logo_position") not in (None, "none", "center") else "top_end"
+    usual = [t["value"].get("format") for t in templates if t["value"].get("format") in pa.FORMAT_SIZE]
+    fmt = body.format or (max(set(usual), key=usual.count) if usual else None)
+    fmt = fmt if fmt in pa.FORMAT_SIZE else "4:5"
+    seed0 = random.randrange(1, 10_000)  # noqa: S311
+    ideas = _ideas(db, ctx, profile, templates, kind, seed0)
+    gen_id = new_id("ign")
+    rows, extra, made = [], [], []
+    try:
+        for i, idea in enumerate(ideas):
+            sp = spec
+            if idea.get("source") == "ai":
+                sp = designs.SceneSpec(**{**spec.__dict__, "surface": idea["surface"], "pattern": idea["pattern"],
+                                          "force_mood": idea["mood"]})  # fmt: skip
+            res = designs.render(designs.DesignInput(
+                product=pixels, roles=roles, idea=idea["idea"], fmt=fmt, text=text, logo=logo,
+                logo_position=logo_pos, scene=sp, font=t.font, seed=seed0 + 53 * i, kind=kind,
+            ))  # fmt: skip
+            final_file = images._store(db, ctx.wid, ctx.user.id, to_jpeg(res.image), "jpg", f"nexa-design-{i + 1}.jpg")
+            made.append(final_file.id)
+            quality = {"coverage": res.coverage, "textContrast": res.text_contrast, "idea": res.idea,
+                       "ideaSource": idea.get("source"), "twist": idea.get("twist"), "kind": kind.name,
+                       "scene": spec.source}  # fmt: skip
+            row = GeneratedImageRow(
+                id=new_id("img"), workspace_id=ctx.wid, source="real_photo",
+                request={"prompt": product.name[:300], "ratio": {"9:16": "story"}.get(fmt, "post"), "format": fmt,
+                         "style": "quick", "useBrand": True, "productId": product.id, "photoId": photo.id,
+                         "templateId": None, "quality": quality, "variant": i + 1, "logo": body.logo},
+                colors={"primary": palette[0], "secondary": palette[1 % len(palette)],
+                        "accent": palette[2 % len(palette)]},
+                seed=seed0 + 53 * i, provider="compositor", base_file_id=final_file.id, final_file_id=final_file.id,
+                overlay={"text": text.headline or "", "position": "design", "font": t.font},
+                generation_id=gen_id, created_by=ctx.user.id, created_at=utcnow(),
+            )  # fmt: skip
+            rows.append(row)
+            extra.append({"templateId": None, "quality": quality, "format": fmt, "idea": res.idea, "fallback": False,
+                          "approximateBackground": False})  # fmt: skip
+        db.add_all(rows)
+        db.commit()
+    except BaseException:
+        db.rollback()
+        images._retire(db, ctx.wid, *made)
+        db.commit()
+        raise
+    variants = [{**images.out(r, brand), **e, "source": "real_photo"} for r, e in zip(rows, extra, strict=True)]
+    return {"variants": variants, "credits": 0, "photoId": photo.id, "kind": kind.name,
+            "scene": spec.source, "warnings": sorted(set(warnings))}  # fmt: skip
