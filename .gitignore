@@ -40,3 +40,6 @@ Thumbs.db
 *.sqlite-wal
 *.sqlite3-shm
 *.sqlite3-wal
+
+# Rendered sample ads (uv run nexa-sample-ads)
+backend/samples/

@@ -319,5 +319,6 @@ The crops body also takes an optional `product: {x,y,w,h}` (inside the artwork; 
 | DELETE / POST restore | `/products/photos/{id}`, `/products/photos/{id}/restore` | | `ok` / photo |
 | POST | `/products/photos/{id}/cutout` | | photo (runs the cutout again in the background) |
 | POST | `/products/photos/{id}/refine` | `{feather 0..4, shrink -4..4, strokes: [{mode erase|restore, radius, points[[x,y]]}]}` | photo (no model call) |
+| POST | `/products/{id}/ads` | `{photoId?, format? 1:1/4:5/9:16, templateIds? (max 4), text: {headline, headlineText?, price, tagline, taglineText?} all off by default, mode real_photo/ai_scene}` | `{variants: [image + templateId, quality{score, gates, metrics, retries, fallback, similar}, format, approximateBackground, source "real_photo"], credits 0 or 1, photoId, warnings (no_templates, price_omitted, plate_failed, cutout_failed_used_original)}`; `ai_scene` → `409 product_ads_mode_b_unavailable`; no photo → `422 product_no_photos` |
 
 A photo has `originalUrl`, `cutoutUrl`, `cutoutStatus pending|ready|failed`, `cutoutProvider`, `cutoutConfidence`, `cutoutFlags`, `refine`, `useOriginal`, `quality {flags, tips, metrics}` (tips follow `Accept-Language`) and `light`.

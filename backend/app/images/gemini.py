@@ -2,8 +2,9 @@
 
 - Model id and key come from GEMINI_IMAGE_MODEL and GEMINI_IMAGE_API_KEY (a separate variable from the text
   key, even when it holds the same value). The key is never logged or put in an error.
-- Free tier: Google may use the inputs to improve its products, so demo prompts only. Cost is logged as 0 and
-  the price is marked unverified in registry.yaml.
+- Paid tier (gemini-3.1-flash-image has no free tier): the price per image comes from registry.yaml and is
+  logged in ai_calls.cost_usd and counted toward the caps. On a free-tier model Google may use the inputs, so
+  demo prompts only there.
 - The picture must have no text (the prompt ends with NO_TEXT_SUFFIX); the overlay adds the words in code.
 - The aspect ratio is asked for natively; if the model refuses that setting (or ignores it) the caller crops
   the result to the exact size (fit_to_ratio), so any close ratio works.
@@ -28,7 +29,7 @@ BLOCK_REASONS = ("SAFETY", "PROHIBITED", "BLOCKLIST", "IMAGE_SAFETY", "RECITATIO
 
 
 def price_per_image() -> float:
-    """From registry.yaml (0 on the free tier; marked unverified there)."""
+    """From registry.yaml (price_per_image_usd for the configured model)."""
     from app.ai import config as aicfg
 
     entry = (aicfg._raw()[0].get("image_models") or {}).get("gemini_image") or {}

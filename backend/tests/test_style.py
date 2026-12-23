@@ -375,7 +375,8 @@ def test_photographic_background_is_approximate_with_a_plate_prompt():
     t = build_template(shot, ai, photo, [{"hex": "#6B3E26", "ratio": 0.6}])
     bg = t["value"]["background"]
     assert bg["type"] == "photographic" and bg["approximate"] and "approximate_background" in t["warnings"]
-    assert "no text, no product, no logos" in bg["platePrompt"] and "#6B3E26" in bg["platePrompt"]
+    assert "no product" in bg["platePrompt"] and "no text" in bg["platePrompt"] and "#6B3E26" in bg["platePrompt"]
+    assert "Coffee" not in bg["platePrompt"]  # the subject never goes into the plate prompt
     assert t["source"]["productSlot"] == "ai"
     down = build_template(shot, None, photo, [])
     assert down["value"]["background"]["type"] == "not_analyzed" and down["value"]["productSlot"] is None

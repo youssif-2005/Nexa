@@ -125,3 +125,17 @@ def ai_smoke() -> None:
         print("reply:", r.data.reply)
     finally:
         gen.close()
+
+
+def sample_ads() -> None:
+    """Renders sample product ads into a folder, with synthetic inputs only (no keys, no database, no network).
+
+    Usage: uv run nexa-sample-ads [folder]   (default: samples/product_ads)
+    """
+    import sys
+
+    from app.images import samples
+
+    folder = sys.argv[1] if len(sys.argv) > 1 else "samples/product_ads"
+    for path in samples.render_all(folder):
+        print(path)

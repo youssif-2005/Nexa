@@ -38,3 +38,4 @@ tasks:
 # Image tasks go through IMAGE_PROVIDER (fake until the real provider is added, decision C18).
 image_tasks:
   image_ad: {credits: 2}   # one run of 4 images
+  product_ad_plate: {credits: 1}   # a generated background plate for a photographic ad template (code compositing is free)

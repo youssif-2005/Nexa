@@ -153,6 +153,18 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "We could not separate the product from the background. Shoot it on a plain surface of a different "
         "color, or use the original photo.",
     },
+    "product_no_photos": {
+        "ar": "ارفع صورة واحدة على الأقل للمنتج الأول.",
+        "en": "Upload at least one photo of the product first.",
+    },
+    "product_ads_mode_b_unavailable": {
+        "ar": "وضع المشهد بالذكاء الاصطناعي لسه تجريبي ومقفول. استخدم صورة منتجك الحقيقية.",
+        "en": "The AI scene mode is experimental and turned off. Use your real product photo.",
+    },
+    "product_ad_regenerate": {
+        "ar": "إعلانات المنتج بتتعمل تاني من صفحة المنتج أو استوديو الصور، مش من هنا.",
+        "en": "Product ads are made again from the product or Image Studio, not here.",
+    },
     "telegram_not_connected": {
         "ar": "اربط بوت تليجرام الأول من صفحة الربط.",
         "en": "Connect your Telegram bot first on the Integrations page.",

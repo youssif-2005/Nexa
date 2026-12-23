@@ -204,6 +204,21 @@ All three are logged in `ai_calls` and count toward the USD caps. Captions go to
 
 **Privacy:** the screenshots and crops are sent to the AI provider for analysis. With the Gemini free tier (dev profile) Google may use inputs to improve its products: use demo screenshots only there. **Known limits:** photo style is an approximation, OCR may contain errors (the owner corrects it), and the font is the nearest one the app ships.
 
+## 6c. Ads with the real product (Step C)
+
+`app/images/product_ad.py` is a pure pipeline (no model, no database); `app/services/product_ads.py` runs it 4 times per request.
+
+- The product photo is never redrawn. Its cutout (or the original, when the owner chose it or the cutout failed) is placed in the template's product slot: one scale for both sides, inside the safe margins, bottom-aligned for front shots.
+- Background from the template: solid and gradient are rebuilt in code; a pattern is redrawn in code (dots, lines or soft circles in the template colors); a photographic background comes from one generated plate (prompt describes only light, surfaces, mood and colors, never the subject) or, without a plate, a quiet scene from the brand colors marked "approximate".
+- Match: Reinhard transfer in Lab toward the area around the product at strength 0.22, mean change capped at ΔL 6 and Δa/Δb 4, contrast at ±10%. Shadows are the background darkened (never black): a contact ellipse, plus a cast shadow away from the light for front shots. Light wrap 0.22 on the edge; grain only when matching a photographic plate; a light vignette and sharpening.
+- Halo check: the edge ring's lightness against the inside and outside bands. Gates: coverage 6% to 62%, margins, halo ≤ 0.12, no stretch (±3%), color limits, text contrast ≥ 4.5 (a scrim is added when needed). A failing variant is retried twice (tighter edge, smaller), then the clean fallback design.
+- 4 variants differ by template, scale, position and background variant; each pair must be at least 6 dHash bits apart (re-rendered up to twice, else flagged `similar`). Each variant carries a 0 to 100 quality score.
+- Text is off by default. The headline comes from the product name or typed text, the price only from `product.price` (Western digits, "75 ج.م" / "EGP 75"), omitted when empty.
+- Credits: 0, or 1 for the one plate (task `product_ad_plate`). Mode B (AI scene) is off.
+- Privacy: product photos and cutouts stay in the workspace's storage; with the fake provider nothing leaves the machine; the cutout models run locally.
+- Known limits: small source photos look soft when enlarged; busy screenshots (hands, other dishes) need the brush; photographic backgrounds without a plate are only approximate; no perspective warp of the product (only placement and shadows follow the angle).
+- `uv run nexa-sample-ads [folder]` renders synthetic samples (default `backend/samples/product_ads/`, ignored by git) with no keys and no database.
+
 ## 7. Rough cost per action (Sonnet 5.5 at $2/$10, Haiku 5.5 at $0.10/$0.50)
 
 | Action | Tokens (in / out, estimate) | Cost |

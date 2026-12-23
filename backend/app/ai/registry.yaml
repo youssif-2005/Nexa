@@ -53,8 +53,8 @@ image_models:
     provider: gemini_image
     model_id_setting: gemini_image_model   # GEMINI_IMAGE_MODEL in backend/.env
     purpose: experimental base pictures (no text); demo prompts only, free-tier terms may use the inputs
-    price_per_image_usd: 0                  # free tier
-    price_verified: false                   # UNVERIFIED: set the paid price here before any paid use
+    price_per_image_usd: 0.067              # gemini-3.1-flash-image, paid tier, one 1K image (ai.google.dev pricing, 2026-12-23)
+    price_verified: true                    # 2K is $0.101, 4K $0.151; we ask for 1K. Input tokens add a little.
   cloudflare:
     provider: cloudflare
     model_id_setting: cloudflare_image_model  # CLOUDFLARE_IMAGE_MODEL in backend/.env

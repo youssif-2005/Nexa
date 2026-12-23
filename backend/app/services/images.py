@@ -267,6 +267,8 @@ def _active(db: Session, workspace_id: str, image_id: str) -> GeneratedImageRow:
 def regenerate(db: Session, ctx, image_id: str) -> dict:
     """A new picture with the same settings and the same overlay. Free, up to FREE_REGENERATIONS per image."""
     row = _active(db, ctx.wid, image_id)
+    if row.source == "real_photo":
+        raise AppError("product_ad_regenerate", 409)
     if row.regenerations >= FREE_REGENERATIONS:
         raise AppError("limit", 429, {"freeRegenerations": FREE_REGENERATIONS})
     credits.check_caps(db, ctx.wid)

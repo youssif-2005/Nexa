@@ -16,6 +16,7 @@ The original photo is never changed. Pixels are never logged.
 """
 
 import logging
+import os
 from dataclasses import dataclass, field
 from functools import lru_cache
 
@@ -76,13 +77,68 @@ def _rembg_session(model: str):
     return new_session(model)
 
 
-def _rembg_mask(rgb: np.ndarray) -> np.ndarray:
+AUTO_MODELS = ("birefnet-general-lite", "isnet-general-use")  # tried in this order by CUTOUT_MODEL=auto
+
+
+def _model_on_disk(model: str) -> bool:
+    """True when the model file was already downloaded (auto mode never starts a download by itself)."""
+    from rembg.sessions import sessions_class
+
+    for cls in sessions_class:
+        if cls.name() == model:
+            d = cls.model_dir()
+            return os.path.isdir(d) and any(f.endswith(".onnx") for f in os.listdir(d))
+    return False
+
+
+def _rembg_one(rgb: np.ndarray, model: str) -> np.ndarray:
     from PIL import Image
     from rembg import remove
 
-    session = _rembg_session(get_settings().cutout_model)
-    mask = remove(Image.fromarray(rgb), session=session, only_mask=True, post_process_mask=False)
+    mask = remove(Image.fromarray(rgb), session=_rembg_session(model), only_mask=True, post_process_mask=False)
     return np.asarray(mask.convert("L"), dtype=np.uint8)
+
+
+def mask_score(rgb: np.ndarray, raw: np.ndarray) -> float:
+    """How trustworthy a mask looks, without a model: a decisive mask (few unsure pixels), one main object,
+    not glued to the photo's frame (that usually means background things came along), and an outline that
+    sits on real edges of the photo. Higher is better (about 0..1)."""
+    hard = raw >= 128
+    area = float(hard.sum())
+    h, w = raw.shape
+    if area < 0.01 * h * w or area > 0.97 * h * w:
+        return 0.0
+    near = cv2.dilate(hard.astype(np.uint8), np.ones((9, 9), np.uint8)) > 0
+    soft = float(((raw > SOFT_LO) & (raw < SOFT_HI) & near).sum()) / area
+    n, _, stats, _ = cv2.connectedComponentsWithStats(hard.astype(np.uint8), connectivity=8)
+    areas = sorted(stats[1:, cv2.CC_STAT_AREA], reverse=True)
+    extra = sum(areas[1:]) / area if len(areas) > 1 else 0.0
+    b = max(2, min(h, w) // 100)
+    frame = np.zeros_like(hard)
+    frame[:b], frame[-b:], frame[:, :b], frame[:, -b:] = True, True, True, True
+    touch = float((hard & frame).sum()) / float(frame.sum())
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    grad = cv2.magnitude(cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3))
+    edge = hard.astype(np.uint8) - cv2.erode(hard.astype(np.uint8), np.ones((3, 3), np.uint8))
+    on_edges = float(np.mean(grad[edge > 0])) / (float(np.percentile(grad, 90)) + 1e-3) if edge.any() else 0.0
+    score = 0.45 * min(1.0, on_edges) + 0.25 * (1 - min(1.0, soft * 4)) + 0.15 * (1 - min(1.0, extra * 5))
+    score += 0.15 * (1 - min(1.0, touch * 3))
+    return round(score, 4)
+
+
+def _rembg_mask(rgb: np.ndarray) -> tuple[np.ndarray, str]:
+    model = get_settings().cutout_model
+    if model != "auto":
+        return _rembg_one(rgb, model), model
+    models = [m for m in AUTO_MODELS if _model_on_disk(m)] or [AUTO_MODELS[-1]]
+    best: tuple[float, np.ndarray, str] | None = None
+    for i, m in enumerate(models):
+        raw = _rembg_one(rgb, m)
+        score = mask_score(rgb, raw) + (0.02 if i == 0 else 0.0)  # a small tie-break for the stronger model
+        log.info("cutout: model %s scored %.3f", m, score)
+        if best is None or score > best[0]:
+            best = (score, raw, m)
+    return best[1], best[2]
 
 
 def provider_name() -> str:
@@ -99,7 +155,8 @@ def raw_mask(rgb: np.ndarray, provider: str | None = None) -> tuple[np.ndarray, 
     name = provider or provider_name()
     if name == "rembg":
         try:
-            return _rembg_mask(rgb), "rembg"
+            raw, model = _rembg_mask(rgb)
+            return raw, f"rembg:{model.split('-')[0]}"
         except CutoutUnavailable:
             log.info("cutout: rembg unavailable, using the basic cutout")
     return _basic_mask(rgb), "basic"

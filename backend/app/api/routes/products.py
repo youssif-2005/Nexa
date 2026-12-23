@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 from app.api.deps import Ctx, csrf_guard, current_ctx, editor
 from app.db.session import get_db
 from app.schemas import CamelModel
-from app.services import products
+from app.services import product_ads, products
+from app.services.product_ads import ProductAdIn
 from app.services.products import ProductIn, RefineIn
 
 router = APIRouter(prefix="/products", tags=["products"], dependencies=[Depends(csrf_guard)])
@@ -83,3 +84,9 @@ def recut(photo_id: str, ctx: Ctx = Depends(editor), db: Session = Depends(get_d
 @router.post("/photos/{photo_id}/refine")
 def refine(photo_id: str, body: RefineIn, ctx: Ctx = Depends(editor), db: Session = Depends(get_db)):
     return products.refine(db, ctx, photo_id, body)
+
+
+@router.post("/{pid}/ads")
+def make_ads(pid: str, body: ProductAdIn, request: Request, ctx: Ctx = Depends(editor), db: Session = Depends(get_db)):
+    """4 ad variants with the real product photo in the owner's style (0 credits, 1 if a plate was generated)."""
+    return product_ads.generate(db, ctx, pid, body, _lang(request))

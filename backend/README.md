@@ -22,6 +22,7 @@ Vite proxies `/api` to the backend, so cookies stay same-origin.
 | `uv run nexa-dev` | Apply migrations, run the API with reload |
 | `uv run nexa-migrate` | Apply migrations only |
 | `uv run nexa-seed` | Create the demo account (idempotent) |
+| `uv run nexa-sample-ads [folder]` | Renders sample product ads from synthetic inputs into `samples/product_ads/` (no keys, no database) |
 | `uv run nexa-ai-smoke` | One real call through the AI layer: prints the model chain, who answered, and the cost |
 | `uv run pytest` | Tests (each run uses a temporary database) |
 | `uv run ruff check app tests alembic` | Lint |

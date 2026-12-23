@@ -36,7 +36,9 @@ class Settings(BaseSettings):
     # Product cutout: "rembg" (local open-source model, install with `uv sync --extra cutout`) or "basic"
     # (code only: works for a product on a plain background; used in tests and when rembg is missing).
     cutout_provider: str = "rembg"
-    cutout_model: str = "isnet-general-use"
+    cutout_model: str = "auto"  # auto: every downloaded model in AUTO_MODELS, the best mask wins
+    # Product ads: Mode B (an AI scene around the product) is experimental, off unless a provider can edit images.
+    product_ads_mode_b: bool = False
     max_data_file_mb: int = 10
     # Data Analyst safety caps (decision P3C-CAPS): anything above fails with a clear reason.
     data_max_rows: int = 50_000

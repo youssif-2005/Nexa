@@ -503,18 +503,22 @@ class TemplateValue(BaseModel):
 
 
 def plate_prompt(photo: dict | None, colors: list[str]) -> str:
-    """Prompt for a generated background plate that resembles a photographic background (never extracted)."""
+    """Prompt for a generated background plate that resembles a photographic background (never extracted).
+    Only the scene's light, surfaces, mood and colors: never the subject, so the plate stays empty."""
     photo = photo or {}
-    bits = [photo.get("description") or "A product photo background"]
+    bits = ["An empty background scene for a product photo, nothing placed in it"]
+    surfaces = [x for x in photo.get("surfaces") or [] if x not in ("none", "plain")]
+    if surfaces:
+        bits.append("surface: " + ", ".join(surfaces))
     if photo.get("lighting"):
-        bits.append(f"{photo['lighting']} light from the {photo.get('light_direction', 'side')}")
-    if photo.get("surfaces"):
-        bits.append("surface: " + ", ".join(x for x in photo["surfaces"] if x != "none"))
+        bits.append(f"{photo['lighting']} light from the {photo.get('light_direction') or 'side'}")
+    if photo.get("background") in ("outdoor", "lifestyle", "studio", "textured"):
+        bits.append(f"{photo['background']} setting, softly out of focus")
     if photo.get("mood"):
         bits.append("mood: " + ", ".join(photo["mood"]))
     if colors:
         bits.append("colors close to " + ", ".join(colors[:3]))
-    bits.append("an empty scene with free space in the middle for a product; no text, no product, no logos, no people")
+    bits.append("free space in the middle; no food, no product, no objects, no text, no logos, no people")
     return ". ".join(bits)[:600]
 
 
