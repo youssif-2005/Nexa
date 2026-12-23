@@ -183,6 +183,22 @@ Re-editing the overlay text is free (no model call).
 - **Path A (`brand_kit_extract`):** dominant colors are computed **in code** from the logo pixels (Pillow, k-means on a small thumbnail), which also works with no API key. Sonnet vision then gets the logo + computed colors and returns style tags, tone and a confidence. Low confidence → `lowConfidence: true` and the UI asks for manual colors (already built).
 - **Path B (`brand_kit_build`):** Sonnet gets the questionnaire and returns 2 to 3 palettes (checked in code for AA contrast), a font pairing chosen **only from the allowed list**, tone, style tags. Logos stay the existing in-browser placeholders, labeled as a preliminary suggestion.
 
+## 6b. Style learning from previous posts (Step A)
+
+The owner uploads 3 to 5 screenshots of their own posts and marks two rectangles on each (artwork and caption; no automatic detection). Only the two crops are stored (re-encoded PNG, no metadata); the original screenshot is deleted when the owner confirms the caption, unless they chose to keep it. Code (`app/services/style_measure.py`) measures what it can from the **artwork crops only**, so the app frame of Facebook or Instagram never becomes a brand color: main colors with their share, AA-readable text pairs, a flat color band at the top or bottom, and the usual format (1:1, 4:5, 9:16, other).
+
+| Task | Prompt | Models | Credits | What it does |
+| --- | --- | --- | --- | --- |
+| `caption_ocr` | `caption_ocr/v1` | haiku, sonnet, gemini_dev | 0 | Reads the caption crop. The text is shown to the owner in an editable field; the corrected caption is the one stored and analyzed. |
+| `style_analysis` | `style_analysis/v1` | sonnet, gemini_dev | 0 | Vision on the artwork crops plus the corrected captions: layout, photo style (controlled tags + one sentence), nearest font from the app's fonts, writing style with up to 5 short phrases (6 words at most, never a whole caption). |
+| `style_sample` | `style_sample/v1` | sonnet, haiku, gemini_dev | 2 | A comparison post (caption + one image) built from the profile. |
+
+All three are logged in `ai_calls` and count toward the USD caps. Captions go to the model inside `<data>` tags (they may contain text that looks like instructions). Output is validated against the Pydantic schemas with one repair retry.
+
+**Style Profile** (`brand_kits.style_profile`, a new `brand_kit_versions` row on every analysis, edit or restore): groups `palette`, `layout` (includes the measured `band`), `photoStyle`, `format`, `nearestFont`, `writingStyle`. Each group is `{value, confidence, source: code|ai|owner|not_analyzed, locked}`; values use snake_case keys like the model schemas. A group the owner edits or confirms is locked and later analyses never change it. With the AI down only `palette` and `format` are filled (and the band is kept under `layout.measured`); the rest stays `not_analyzed`. Warnings: `few_screenshots` (under 3 confirmed), `low_confidence` (an unlocked group under 0.5), `not_analyzed`.
+
+**Privacy:** the screenshots and crops are sent to the AI provider for analysis. With the Gemini free tier (dev profile) Google may use inputs to improve its products: use demo screenshots only there. **Known limits:** photo style is an approximation, OCR may contain errors (the owner corrects it), and the font is the nearest one the app ships.
+
 ## 7. Rough cost per action (Sonnet 5.5 at $2/$10, Haiku 5.5 at $0.10/$0.50)
 
 | Action | Tokens (in / out, estimate) | Cost |

@@ -333,3 +333,11 @@ Prompts and outputs are **not** stored here (privacy and size); the business row
 
 ### notification_prefs
 `user_id, workspace_id, data JSON (NotificationPrefs), PK (user_id, workspace_id)`.
+
+## Style learning from previous posts
+
+### style_screenshots
+`id, workspace_id, original_file_id null (deleted after confirm unless keep_original), width, height, status (uploaded|cropped|confirmed), rects JSON {artwork, caption} normalized, artwork_file_id, caption_file_id (files with purpose style_crop), ocr_text, caption (owner-corrected), keep_original, created_by, created_at, confirmed_at, deleted_at`.
+
+### brand_kits.style_profile and brand_kit_versions.style_profile
+The Style Profile JSON (see AI-LAYER.md 6b), copied into every Brand Kit version so a version can be restored.

@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.core.brand_config import STYLE_TAG_IDS
+from app.core.brand_config import ALLOWED_FONTS, STYLE_TAG_IDS
 
 HEX = r"^#[0-9A-Fa-f]{6}$"
 Tone = Literal["friendly", "formal", "youthful", "premium"]
@@ -218,6 +218,71 @@ class ChatbotReplyOut(Strict):
     reply: str = Field(default="", max_length=900, description="empty when answered is false")
 
 
+# ---------- Style learning from previous posts ----------
+
+Font = Literal[tuple(sorted(ALLOWED_FONTS))]  # type: ignore[valid-type]  (only fonts the app ships)
+Mood = Literal["warm", "cozy", "fresh", "energetic", "calm", "luxurious", "playful", "minimal"]
+
+
+class CaptionOcrOut(Strict):
+    readable: bool = Field(description="false when the image has no readable caption text")
+    text: str = Field(default="", max_length=3000, description="the caption exactly as written, line breaks kept")
+    confidence: float = Field(ge=0, le=1)
+
+
+class LayoutOut(Strict):
+    text_position: Literal["top", "center", "bottom", "none", "mixed"]
+    alignment: Literal["start", "center", "end", "mixed"]
+    text_weight: Literal["light", "regular", "bold", "heavy"]
+    text_style: Literal["plain", "outlined", "shadow", "boxed", "handwritten"]
+    text_color: str | None = Field(default=None, pattern=HEX, description="the usual headline color, if any")
+    band_shape: Literal["none", "straight", "rounded", "diagonal", "wave"]
+    logo_position: Literal["top_start", "top_end", "bottom_start", "bottom_end", "center", "none"]
+    logo_size: Literal["small", "medium", "large", "none"]
+    margins: Literal["tight", "normal", "wide"]
+
+
+class PhotoStyleOut(Strict):
+    lighting: Literal["bright", "soft", "natural", "dim", "dramatic", "studio"]
+    angle: Literal["top_down", "eye_level", "close_up", "wide", "angled", "mixed"]
+    saturation: Literal["muted", "natural", "vivid"]
+    contrast: Literal["low", "medium", "high"]
+    background: Literal["plain", "textured", "lifestyle", "outdoor", "studio", "graphic"]
+    mood: list[Mood] = Field(min_length=1, max_length=3)
+    subject: Literal["product", "food", "drink", "people", "place", "graphic", "text_only", "mixed"]
+    description: str = Field(max_length=240, description="one English sentence describing the usual pictures")
+
+
+class WritingStyleOut(Strict):
+    language: Literal["egyptian", "msa", "english", "mixed"]
+    formality: Literal["casual", "friendly", "formal"]
+    sentence_length: Literal["short", "medium", "long"]
+    emoji_use: Literal["none", "few", "many"]
+    hashtag_habit: Literal["none", "few", "many"]
+    hashtag_position: Literal["end", "inline", "none"]
+    cta_style: Literal["none", "soft", "direct", "question"]
+    example_phrasings: list[str] = Field(
+        default_factory=list, max_length=5, description="short typical phrases (6 words at most), never a caption"
+    )
+
+
+class StyleAnalysisOut(Strict):
+    layout: LayoutOut
+    layout_confidence: float = Field(ge=0, le=1)
+    photo_style: PhotoStyleOut
+    photo_style_confidence: float = Field(ge=0, le=1)
+    nearest_font: Font
+    nearest_font_confidence: float = Field(ge=0, le=1)
+    writing_style: WritingStyleOut
+    writing_style_confidence: float = Field(ge=0, le=1)
+
+
+class StyleSampleOut(Strict):
+    caption: str = Field(max_length=1200)
+    headline: str = Field(max_length=60, description="2 to 5 words for the image")
+    image_prompt: str = Field(max_length=300, description="English picture description, no text, letters or logos")
+
+
 SCHEMAS: dict[str, type[BaseModel]] = {
     "smoke": SmokeOut,
     "brand_kit_build": BrandBuildOut,
@@ -240,4 +305,7 @@ SCHEMAS: dict[str, type[BaseModel]] = {
     "occasion_campaign": OccasionCampaignOut,
     "chatbot_reply": ChatbotReplyOut,
     "chatbot_test": ChatbotReplyOut,
+    "caption_ocr": CaptionOcrOut,
+    "style_analysis": StyleAnalysisOut,
+    "style_sample": StyleSampleOut,
 }

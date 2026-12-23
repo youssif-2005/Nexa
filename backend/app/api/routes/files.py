@@ -40,7 +40,8 @@ def list_files(purpose: str | None = None, ctx: Ctx = Depends(current_ctx), db: 
     if purpose:
         q = q.where(File.purpose == purpose)
     else:
-        q = q.where(File.purpose != "generated_image")  # Image Studio files are listed by /images
+        # Image Studio files are listed by /images, style screenshots and crops by /brand/style
+        q = q.where(File.purpose.not_in(("generated_image", "style_screenshot", "style_crop")))
     return [out(f) for f in db.scalars(q)]
 
 

@@ -23,6 +23,7 @@ from app.api.routes import (
     onboarding,
     posts,
     public,
+    style,
     telegram,
 )
 from app.core.config import get_settings
@@ -108,6 +109,7 @@ def create_app() -> FastAPI:
         occasions.router,
         facebook.router,
         chatbot.router,
+        style.router,
     ):
         app.include_router(r, prefix="/api/v1")
     if not s.is_production:

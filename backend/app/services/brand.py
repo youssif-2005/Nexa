@@ -53,6 +53,7 @@ def save_brand_kit(db: Session, workspace_id: str, kit: BrandKitIn, user_id: str
             workspace_id=workspace_id,
             version=row.version,
             data=data,
+            style_profile=row.style_profile,
             changed_by=user_id,
             created_at=utcnow(),
         )

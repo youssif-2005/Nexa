@@ -79,6 +79,8 @@ class BrandKit(WorkspaceScoped, TimestampMixin, Base):
     source: Mapped[str] = mapped_column(String(20), default="manual")  # uploaded_logo | ai_built | manual
     logo_file_id: Mapped[str | None] = mapped_column(String(32), ForeignKey("files.id", ondelete="SET NULL"))
     version: Mapped[int] = mapped_column(Integer, default=1)
+    # The Style Profile learned from previous posts (app/services/style.py): saved with the Brand Kit.
+    style_profile: Mapped[dict | None] = mapped_column(JSON)
 
 
 class BrandKitVersion(WorkspaceScoped, Base):
@@ -86,6 +88,7 @@ class BrandKitVersion(WorkspaceScoped, Base):
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     version: Mapped[int] = mapped_column(Integer)
     data: Mapped[dict] = mapped_column(JSON)
+    style_profile: Mapped[dict | None] = mapped_column(JSON)
     changed_by: Mapped[str | None] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
@@ -609,3 +612,28 @@ class NotifyRequest(WorkspaceScoped, Base):
     channel: Mapped[str] = mapped_column(String(24))
     user_id: Mapped[str | None] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
+
+
+# ---------- Style learning from the owner's previous posts ----------
+
+
+class StyleScreenshot(WorkspaceScoped, Base):
+    """One screenshot of a previous post. Only the two crops are kept; the original is deleted on confirm
+    (unless the owner explicitly chose to keep it)."""
+
+    __tablename__ = "style_screenshots"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    original_file_id: Mapped[str | None] = mapped_column(String(32), ForeignKey("files.id", ondelete="SET NULL"))
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(12), default="uploaded")  # uploaded | cropped | confirmed
+    rects: Mapped[dict | None] = mapped_column(JSON)  # {"artwork": {x,y,w,h}, "caption": {...}} normalized 0..1
+    artwork_file_id: Mapped[str | None] = mapped_column(String(32), ForeignKey("files.id", ondelete="SET NULL"))
+    caption_file_id: Mapped[str | None] = mapped_column(String(32), ForeignKey("files.id", ondelete="SET NULL"))
+    ocr_text: Mapped[str | None] = mapped_column(Text)
+    caption: Mapped[str | None] = mapped_column(Text)  # the owner-corrected caption (the one analyzed)
+    keep_original: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_by: Mapped[str | None] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
+    confirmed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)

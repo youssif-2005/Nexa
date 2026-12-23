@@ -282,3 +282,22 @@ No new HTTP routes: it runs on the bot's updates (polling in dev, `POST /telegra
 - Waiting posts are sent to the owner chat with signed buttons (approve, reject) and an edit link to `/app/scheduler?tab=approvals&post=<id>`; the web app opens that post in the editor.
 - Owner commands in the bot's private chat: `/status`, `/pause`, `/resume` (the `paused` flag of `GET/PUT /autopilot`).
 - Details and the security rules: `docs/AUTOMATION.md` section 5.3.
+
+## Style learning from previous posts (Step A)
+
+All workspace-scoped, same error format. Values inside the profile use snake_case keys (like the AI schemas).
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/brand/style` | | `{profile \| null, screenshots[], confirmedCount, minScreenshots, maxScreenshots, warnings[]}` |
+| POST | `/brand/style/screenshots` | multipart `file` (png/jpg/webp by magic bytes, 8 MB, 300 px min side, 40 MP max, sides at most 4:1), `keep_original` | screenshot (`201`); max 5 (`style_too_many`) |
+| GET | `/brand/style/screenshots` | | screenshots |
+| DELETE | `/brand/style/screenshots/{id}` | | `ok` (removes the original and both crops) |
+| POST | `/brand/style/screenshots/{id}/crops` | `{artwork: {x,y,w,h}, caption: {x,y,w,h}}` normalized 0..1 | screenshot with `artworkUrl`, `captionImageUrl` (`style_rect_invalid`: outside, too_small, ratio, overlap) |
+| POST | `/brand/style/screenshots/{id}/ocr` | | `{text, readable, confidence, aiUnavailable}` (0 credits, 10 per minute) |
+| PUT | `/brand/style/screenshots/{id}/caption` | `{caption, keepOriginal?}` | screenshot, status `confirmed`; the original is deleted unless kept |
+| POST | `/brand/style/analyze` | | same as GET, with the new profile (0 credits) |
+| PATCH | `/brand/style` | `{edits: {group: value}, confirm: [group], unlock: [group]}` | same as GET (edits and confirmations lock the group) |
+| GET | `/brand/style/versions` | | `[{version, createdAt, change, screenshotCount}]` |
+| POST | `/brand/style/versions/{version}/restore` | | same as GET |
+| POST | `/brand/style/sample` | | `{caption, headline, image, imageError, references[], credits}` (2 credits) |

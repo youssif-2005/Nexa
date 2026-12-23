@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     storage_dir: Path = BACKEND_DIR / "storage"
     outbox_dir: Path = BACKEND_DIR / "outbox"
     max_image_mb: int = 5
+    style_screenshot_max_mb: int = 8  # phone screenshots are bigger than logos
     max_data_file_mb: int = 10
     # Data Analyst safety caps (decision P3C-CAPS): anything above fails with a clear reason.
     data_max_rows: int = 50_000

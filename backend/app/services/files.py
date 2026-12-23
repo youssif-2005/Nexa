@@ -20,6 +20,7 @@ PURPOSE_KINDS: dict[str, set[str]] = {
     "brand_material": IMAGE_KINDS | {"svg"},
     "image_upload": IMAGE_KINDS,
     "data": {"xlsx", "csv", "docx"},
+    "style_screenshot": IMAGE_KINDS,  # a screenshot of a previous post (deleted after the owner confirms)
 }
 MIME = {
     "png": "image/png",
@@ -72,7 +73,11 @@ def sniff_kind(head: bytes, data: bytes) -> str | None:
 
 def _max_bytes(purpose: str) -> int:
     s = get_settings()
-    return (s.max_data_file_mb if purpose == "data" else s.max_image_mb) * 1024 * 1024
+    if purpose == "data":
+        return s.max_data_file_mb * 1024 * 1024
+    if purpose == "style_screenshot":
+        return s.style_screenshot_max_mb * 1024 * 1024
+    return s.max_image_mb * 1024 * 1024
 
 
 async def save_upload(db: Session, upload: UploadFile, *, workspace_id: str, user_id: str, purpose: str) -> File:

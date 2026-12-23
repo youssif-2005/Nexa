@@ -241,7 +241,39 @@ def _chatbot(inputs):
     return {**no, "intent": "question"}
 
 
+def _ocr(inputs):
+    return {"readable": True, "text": "نص الكابشن التجريبي من الصورة. (نص تجريبي، عدّله)", "confidence": 0.6}
+
+
+def _style(inputs):
+    """A clearly generic profile (the fake provider cannot see the images); confidences stay low."""
+    return {
+        "layout": {"text_position": "bottom", "alignment": "center", "text_weight": "bold", "text_style": "plain",
+                   "text_color": None, "band_shape": "straight" if inputs.get("band_present") else "none",
+                   "logo_position": "top_end", "logo_size": "small", "margins": "normal"},
+        "layout_confidence": 0.4,
+        "photo_style": {"lighting": "natural", "angle": "eye_level", "saturation": "natural", "contrast": "medium",
+                        "background": "lifestyle", "mood": ["warm"], "subject": "product",
+                        "description": "Sample description (fake provider): a product photo in natural light."},
+        "photo_style_confidence": 0.4,
+        "nearest_font": "Readex Pro",
+        "nearest_font_confidence": 0.4,
+        "writing_style": {"language": "egyptian", "formality": "friendly", "sentence_length": "short",
+                          "emoji_use": "few", "hashtag_habit": "few", "hashtag_position": "end", "cta_style": "soft",
+                          "example_phrasings": ["مستنيينكم", "جرّبوا"]},
+        "writing_style_confidence": 0.4,
+    }  # fmt: skip
+
+
+def _style_sample(inputs):
+    return {"caption": "بوست تجريبي بأسلوبك: جرّبوا مشروبنا الجديد، ومستنيينكم ☕ (نص تجريبي)",
+            "headline": "جديدنا", "image_prompt": "A drink on a wooden table, natural light, eye level"}  # fmt: skip
+
+
 FAKE_CONTENT = {
+    "caption_ocr": _ocr,
+    "style_analysis": _style,
+    "style_sample": _style_sample,
     "chatbot_reply": _chatbot,
     "chatbot_test": _chatbot,
     "assistant": _assistant,

@@ -29,6 +29,10 @@ tasks:
   competitor_analysis:   {prompt: competitor_analysis, version: v1, models: [sonnet, haiku, gemini_dev], credits: 2, effort: medium}
   chatbot_reply:         {prompt: chatbot_reply, version: v1, models: [haiku, sonnet], credits: 0, effort: low}
   chatbot_test:          {prompt: chatbot_reply, version: v1, models: [haiku], credits: 0, effort: low}
+  # Style learning from previous posts: analysis is free (0 credits) but counts toward the USD cap.
+  caption_ocr:           {prompt: caption_ocr, version: v1, models: [haiku, sonnet, gemini_dev], credits: 0, effort: low}
+  style_analysis:        {prompt: style_analysis, version: v1, models: [sonnet, gemini_dev], credits: 0, effort: medium}
+  style_sample:          {prompt: style_sample, version: v1, models: [sonnet, haiku, gemini_dev], credits: 2}
 
 # Image tasks go through IMAGE_PROVIDER (fake until the real provider is added, decision C18).
 image_tasks:

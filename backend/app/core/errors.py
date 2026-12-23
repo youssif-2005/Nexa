@@ -110,6 +110,29 @@ MESSAGES: dict[str, dict[str, str]] = {
         "ar": "الحملة دي اتجدولت خلاص.",
         "en": "This campaign is already scheduled.",
     },
+    "style_too_many": {
+        "ar": "أقصى عدد 5 صور. امسح صورة الأول لو عايز تضيف غيرها.",
+        "en": "Up to 5 screenshots. Delete one first to add another.",
+    },
+    "style_image_invalid": {
+        "ar": "الصورة دي مش مناسبة: لازم تكون سكرين شوت واضحة لبوست (مش صغيرة أوي ولا طويلة أوي).",
+        "en": "This image does not work: use a clear screenshot of one post (not tiny, not extremely long).",
+    },
+    "style_rect_invalid": {
+        "ar": "ظبط المربعين: لازم يكونوا جوه الصورة، ومش صغيرين أوي، ومش فوق بعض.",
+        "en": "Adjust the two boxes: inside the image, not too small, and not on top of each other.",
+    },
+    "style_original_gone": {
+        "ar": "الصورة الأصلية اتمسحت بعد التأكيد. ارفعها تاني لو عايز تقصها من جديد.",
+        "en": "The original screenshot was deleted after you confirmed. Upload it again to crop it again.",
+    },
+    "style_crop_first": {"ar": "حدد المربعين الأول.", "en": "Mark the two boxes first."},
+    "style_no_screenshots": {
+        "ar": "أكّد صورة واحدة على الأقل (والأفضل من 3 لـ 5) قبل التحليل.",
+        "en": "Confirm at least one screenshot (3 to 5 is best) before the analysis.",
+    },
+    "style_not_analyzed": {"ar": "حلّل البوستات الأول.", "en": "Analyze your posts first."},
+    "style_needs_brand_kit": {"ar": "احفظ هوية البراند الأول.", "en": "Save your Brand Kit first."},
     "telegram_not_connected": {
         "ar": "اربط بوت تليجرام الأول من صفحة الربط.",
         "en": "Connect your Telegram bot first on the Integrations page.",
