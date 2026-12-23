@@ -7,7 +7,12 @@ Providers (CUTOUT_PROVIDER):
 - "basic": code only. Estimates the background color from the photo's border and keys it out. Good for a
   product on a plain, evenly lit background; used in tests and as the fallback when rembg is not installed.
 
-Refinement (always, whatever the provider): small-island removal, small-hole filling, edge smoothing,
+Before the model: a screenshot (a post with its header text, flat bars around the photo) is trimmed to the
+photo itself, so the model never sees the page around it (photo_area). When the product is small in the photo,
+the model runs a second time on a box around it, so it sees the product big.
+
+Refinement (always, whatever the provider): thin-sliver removal (a hand edge, a strap, a streak of another
+object glued to the outline), small-island removal, small-hole filling, edge smoothing,
 a 1 to 2 px feather, color decontamination of the old background at the edge (no colored fringe), and a
 conservative path for semi-transparent parts (steam, glass, sauces): where the raw mask is soft over a
 large area the raw alpha is kept and the cutout is flagged low confidence.
@@ -126,8 +131,8 @@ def mask_score(rgb: np.ndarray, raw: np.ndarray) -> float:
     return round(score, 4)
 
 
-def _rembg_mask(rgb: np.ndarray) -> tuple[np.ndarray, str]:
-    model = get_settings().cutout_model
+def _rembg_mask(rgb: np.ndarray, only: str | None = None) -> tuple[np.ndarray, str]:
+    model = only or get_settings().cutout_model
     if model != "auto":
         return _rembg_one(rgb, model), model
     models = [m for m in AUTO_MODELS if _model_on_disk(m)] or [AUTO_MODELS[-1]]
@@ -151,11 +156,133 @@ def provider_name() -> str:
     return name if name in ("rembg", "basic") else "basic"
 
 
+def _flat_share(lines: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """For each row of pixels: the share close to that row's median color (1.0 = one flat color), and that color."""
+    med = np.median(lines, axis=1, keepdims=True)
+    share = (np.abs(lines.astype(np.int16) - med.astype(np.int16)).max(axis=2) <= 10).mean(axis=1)
+    return share, med[:, 0, :].astype(np.int16)
+
+
+def photo_area(rgb: np.ndarray) -> tuple[int, int, int, int]:
+    """The photo inside a screenshot: rows and columns at the edges that are mostly one flat color (a post's
+    header with its text, letterbox bars) are trimmed. Never more than 40% from one side; a product's own rows
+    are never flat, so the product is never cut. Returns (x0, y0, x1, y1)."""
+    h, w = rgb.shape[:2]
+    small = max(1, max(h, w) // 600)
+    view = rgb[::small, ::small]
+
+    def ends(lines: np.ndarray) -> tuple[int, int]:
+        share, color = _flat_share(lines)
+        n = len(share)
+
+        def bar(i: int, prev: int, edge: int) -> bool:
+            # Mostly flat and the same color as the line before (one bar, not the product); a thin border line
+            # (1 to 3 px at the very edge, any color) is allowed.
+            if share[i] <= 0.6:
+                return False
+            return abs(i - edge) < 3 or int(np.abs(color[i] - color[prev]).max()) <= 18
+
+        a = 0
+        while a < n * 0.4 and bar(a, max(0, a - 1), 0):
+            a += 1
+        b = n
+        while b > n * 0.6 and bar(b - 1, min(n - 1, b), n - 1):
+            b -= 1
+        ref_a, ref_b = max(0, a - 1), min(n - 1, b)
+
+        def photo_starts(i0: int, i1: int, edge: int) -> bool:
+            # Right after a real bar the photo starts: busy (not one flat color) and not the bar's color. A product
+            # on a plain background fails this (the background goes on past the "bar"), so it is never trimmed.
+            band = lines[i0:i1].reshape(-1, 3).astype(np.int16)
+            same = float((np.abs(band - color[edge]).max(axis=1) <= 18).mean())
+            return same < 0.35 and float(share[i0:i1].mean()) < 0.45
+
+        step = max(2, n // 80)
+        if a and not photo_starts(a, min(n, a + step), ref_a):
+            a = 0
+        if b < n and not photo_starts(max(0, b - step), b, ref_b):
+            b = n
+        return a, b
+
+    y0, y1 = ends(view)
+    x0, x1 = ends(view.transpose(1, 0, 2))
+    x0, x1, y0, y1 = x0 * small, min(w, x1 * small), y0 * small, min(h, y1 * small)
+    if (x1 - x0) * (y1 - y0) < 0.3 * h * w:  # trimming that much means the photo itself is plain: keep it all
+        return 0, 0, w, h
+    return x0, y0, x1, y1
+
+
+def _in_frame(rgb: np.ndarray, x0: int, y0: int, x1: int, y1: int, provider: str | None,
+              only: str | None = None) -> tuple[np.ndarray, str]:  # fmt: skip
+    h, w = rgb.shape[:2]
+    part, name = _raw_mask_whole(np.ascontiguousarray(rgb[y0:y1, x0:x1]), provider, only)
+    raw = np.zeros((h, w), np.uint8)
+    raw[y0:y1, x0:x1] = part
+    return raw, name
+
+
 def raw_mask(rgb: np.ndarray, provider: str | None = None) -> tuple[np.ndarray, str]:
+    """The model's mask, looking only at the photo (not the page around it); when the product turns out small,
+    once more on a box around it."""
+    h, w = rgb.shape[:2]
+    x0, y0, x1, y1 = photo_area(rgb)
+    raw, name = _in_frame(rgb, x0, y0, x1, y1, provider)
+    if (x0, y0, x1, y1) != (0, 0, w, h) and _touches_trim(raw >= 128, x0, y0, x1, y1, w, h):
+        # The product runs into a trimmed side (a bottle's cap on a white page): the trim was wrong, use it all.
+        raw, name = _in_frame(rgb, 0, 0, w, h, provider)
+    core = _core(raw >= 128)
+    if core is not None and name != "basic":
+        bx0, by0, bx1, by1 = core
+        if (bx1 - bx0) * (by1 - by0) < 0.3 * (x1 - x0) * (y1 - y0):
+            mx, my = int((bx1 - bx0) * 0.12), int((by1 - by0) * 0.12)
+            box = max(x0, bx0 - mx), max(y0, by0 - my), min(x1, bx1 + mx), min(y1, by1 + my)
+            if box[2] - box[0] >= 32 and box[3] - box[1] >= 32:
+                # Only the model that won the first pass runs again (half the time and memory).
+                try:
+                    again, _ = _in_frame(rgb, *box, provider, only=_model_of(name))
+                except Exception:  # noqa: BLE001 - the first pass is still a good mask
+                    log.info("cutout: the second, closer pass failed; keeping the first")
+                    again = np.zeros_like(raw)
+                if (again >= 128).sum() > 0.5 * (raw >= 128).sum():
+                    raw = again
+    return raw, name
+
+
+def _touches_trim(hard: np.ndarray, x0: int, y0: int, x1: int, y1: int, w: int, h: int) -> bool:
+    edges = []
+    if y0 > 0:
+        edges.append(hard[y0 : y0 + 2, x0:x1])
+    if y1 < h:
+        edges.append(hard[y1 - 2 : y1, x0:x1])
+    if x0 > 0:
+        edges.append(hard[y0:y1, x0 : x0 + 2])
+    if x1 < w:
+        edges.append(hard[y0:y1, x1 - 2 : x1])
+    return any(int(e.sum()) > 6 for e in edges)
+
+
+def _core(hard: np.ndarray) -> tuple[int, int, int, int] | None:
+    """Bounding box of the main object (thin parts removed), or None when there is none."""
+    if hard.sum() < 64:
+        return None
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(hard.astype(np.uint8), connectivity=8)
+    if n <= 1:
+        return None
+    i = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+    x, y, bw, bh, _ = stats[i]
+    return int(x), int(y), int(x + bw), int(y + bh)
+
+
+def _model_of(name: str) -> str | None:
+    short = name.split(":", 1)[1] if ":" in name else ""
+    return next((m for m in AUTO_MODELS if m.split("-")[0] == short), None)
+
+
+def _raw_mask_whole(rgb: np.ndarray, provider: str | None = None, only: str | None = None) -> tuple[np.ndarray, str]:
     name = provider or provider_name()
     if name == "rembg":
         try:
-            raw, model = _rembg_mask(rgb)
+            raw, model = _rembg_mask(rgb, only)
             return raw, f"rembg:{model.split('-')[0]}"
         except CutoutUnavailable:
             log.info("cutout: rembg unavailable, using the basic cutout")
@@ -173,6 +300,21 @@ def _largest_components(binary: np.ndarray) -> np.ndarray:
     main = areas.max()
     keep = [i + 1 for i, a in enumerate(areas) if a >= max(main * ISLAND_KEEP, 16)]
     return np.isin(labels, keep)
+
+
+def _drop_slivers(binary: np.ndarray) -> np.ndarray:
+    """Thin parts glued to the product's outline (the edge of a hand, a strap, a streak of another object, a
+    shadow line) go: an opening sized to the object finds the solid body, and only what lies close to that body
+    is kept, so the product's own outline detail stays."""
+    area = float(binary.sum())
+    r = max(2, round(0.012 * area**0.5))
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
+    body = cv2.morphologyEx(binary.astype(np.uint8), cv2.MORPH_OPEN, k) > 0
+    if body.sum() < 0.6 * area:  # a thin product (a pen, a necklace): leave it alone
+        return binary
+    body = _largest_components(body)
+    near = cv2.dilate(body.astype(np.uint8), k) > 0
+    return binary & near
 
 
 def _fill_small_holes(binary: np.ndarray) -> np.ndarray:
@@ -247,8 +389,9 @@ def refine(
     if hard.sum() < 16:
         return np.zeros_like(raw), 0.0, ["empty"]
     hard = _largest_components(hard)
+    hard = _drop_slivers(hard)
     hard = _fill_small_holes(hard)
-    radius = max(1, round(min(h, w) / 700))
+    radius = max(1, round(min(h, w) / 700), round(float(hard.sum()) ** 0.5 / 250))
     hard = _smooth(hard, radius)
     if shrink_px:
         k = np.ones((2 * abs(shrink_px) + 1,) * 2, np.uint8)
@@ -324,9 +467,7 @@ def cut_in_box(rgb: np.ndarray, box: dict, provider: str | None = None, feather_
     x1, y1 = min(w, int((box["x"] + box["w"] + mx) * w) + 1), min(h, int((box["y"] + box["h"] + my) * h) + 1)
     if x1 - x0 < 16 or y1 - y0 < 16:
         return cut(rgb, provider, feather_px=feather_px)
-    part, name = raw_mask(np.ascontiguousarray(rgb[y0:y1, x0:x1]), provider)
-    raw = np.zeros((h, w), np.uint8)
-    raw[y0:y1, x0:x1] = part
+    raw, name = _in_frame(rgb, x0, y0, x1, y1, provider)
     out = cut(rgb, provider, raw=raw, feather_px=feather_px)
     out.provider = name
     out.flags = [*out.flags, "boxed"]

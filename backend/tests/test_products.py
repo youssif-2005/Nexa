@@ -237,3 +237,40 @@ def test_cutout_job_skips_a_deleted_photo(owner):
     db = next(gen)
     assert db.get(ProductPhoto, ph).cutout_status == "pending"
     gen.close()
+
+
+def _screenshot_of_a_post() -> np.ndarray:
+    """A post screenshot: a dark header with text lines, flat orange bars, a busy photo with a box in it."""
+    rng = np.random.default_rng(5)
+    img = np.zeros((900, 700, 3), np.uint8)
+    img[:] = (36, 37, 38)
+    for i in range(3):
+        cv2.putText(img, "post text " * 4, (30, 40 + 30 * i), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (230, 230, 230), 1)
+    img[140:, :] = (200, 90, 20)
+    photo = cv2.GaussianBlur(rng.normal(140, 60, (760, 560, 3)).clip(0, 255).astype(np.uint8), (0, 0), 1.5)
+    img[140:, 70:630] = photo
+    cv2.rectangle(img, (250, 350), (480, 720), (240, 240, 235), -1)
+    return img
+
+
+def test_screenshot_is_trimmed_to_the_photo_but_a_plain_background_is_not():
+    assert cutout.photo_area(_screenshot_of_a_post()) == (70, 140, 630, 900)
+    # A product on a plain white page (a jar with a narrow cap): nothing is trimmed, so the cap is never cut.
+    jar = np.full((900, 800, 3), 250, np.uint8)
+    cv2.rectangle(jar, (340, 60), (460, 200), (30, 90, 170), -1)
+    cv2.rectangle(jar, (120, 190), (680, 860), (225, 200, 150), -1)
+    assert cutout.photo_area(jar) == (0, 0, 800, 900)
+
+
+def test_basic_cutout_never_sees_the_page_around_the_photo():
+    out = cutout.cut(_screenshot_of_a_post(), provider="basic")
+    alpha = out.rgba[..., 3]
+    assert alpha[:140].max() == 0 and alpha[:, :70].max() == 0 and alpha[:, 630:].max() == 0
+
+
+def test_thin_slivers_glued_to_the_product_are_dropped():
+    mask = np.zeros((400, 400), bool)
+    mask[100:300, 100:300] = True  # the product
+    mask[195:199, 300:390] = True  # a thin streak (a strap, a hand edge) glued to its side
+    out = cutout._drop_slivers(mask)
+    assert out[150:250, 110:290].all() and not out[195:199, 330:390].any()
