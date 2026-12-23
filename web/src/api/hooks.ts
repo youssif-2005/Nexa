@@ -66,3 +66,12 @@ export const useNotificationPrefs = () => useQuery({ queryKey: ['notification-pr
 export const useTeam = () => useQuery({ queryKey: ['team'], queryFn: api.team.list });
 export const useTeamLimit = () => useQuery({ queryKey: ['team-limit'], queryFn: api.team.limit });
 export const useInvoices = () => useQuery({ queryKey: ['invoices'], queryFn: api.billing.invoices });
+
+export const useProducts = () => useQuery({ queryKey: ['products'], queryFn: api.products.list });
+/** Polls while a cutout is still running in the background. */
+export const useProduct = (id: string) =>
+  useQuery({
+    queryKey: ['products', id],
+    queryFn: () => api.products.get(id),
+    refetchInterval: (q) => (q.state.data?.photos.some((p) => p.cutoutStatus === 'pending') ? 2500 : false),
+  });

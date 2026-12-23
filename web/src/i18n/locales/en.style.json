@@ -6,10 +6,11 @@
     "tabs": {
       "posts": "Posts",
       "review": "Review",
+      "templates": "Templates",
       "compare": "Compare",
       "versions": "Versions"
     },
-    "privacy": "We keep only the artwork and caption parts you mark. The original screenshot is deleted as soon as you confirm the caption, unless you choose to keep it. These images are used only to understand your style.",
+    "privacy": "Upload only your own posts. We keep only the parts you mark; the original screenshot is deleted once you confirm (unless you choose to keep it). Images are sent to the AI provider for analysis.",
     "errors": {
       "generic": "Something went wrong, try again",
       "invalidValue": "A value is not valid, check the fields",
@@ -72,7 +73,14 @@
       "artworkOk": "The artwork is marked correctly",
       "captionOk": "The caption is marked correctly",
       "save": "Crop and read the caption",
-      "checkBoth": "Confirm both boxes first."
+      "checkBoth": "Confirm every box first.",
+      "product": "Product",
+      "productHelp": "Where the product sits inside the artwork. It tells us where and how big to place your product photo.",
+      "productOk": "The product is marked correctly",
+      "productOptional": "Product area (optional)",
+      "productWhy": "If you mark the product inside the artwork, new ads put your real product in the same place at the same size.",
+      "addProduct": "Mark the product",
+      "removeProduct": "Remove the product box"
     },
     "caption": {
       "title": "Check the caption",
@@ -390,6 +398,66 @@
       "posts": "{{n}} posts",
       "current": "Current",
       "restore": "Restore this version"
+    },
+    "templates": {
+      "emptyTitle": "No templates yet",
+      "emptyBody": "Upload and analyze your old posts, and we make one template from each ad.",
+      "rerunBody": "This style was analyzed before templates existed. Press \"Re-run analysis\" in Review to get one template per ad.",
+      "help": "Each old ad is now a template: where the product sits, the background, and where the text and logo go. New ads follow these templates with your real product. Pin the ones you like so we use them first.",
+      "title": "Ad template {{n}}",
+      "artworkAlt": "The old design",
+      "pinned": "Favorite",
+      "confidence": "Confidence",
+      "format": "Format",
+      "background": "Background",
+      "product": "Product",
+      "noProduct": "Not marked",
+      "texts": "Text",
+      "none": "None",
+      "frame": "Frame",
+      "margins": "Margins",
+      "color": "Color",
+      "colorN": "Color {{n}}",
+      "shadowLabel": "Product shadow",
+      "moveHint": "To move the product, edit the product box on the post itself.",
+      "pin": "Pin as favorite",
+      "unpin": "Unpin",
+      "pinnedDone": "Template pinned",
+      "unpinned": "Template unpinned",
+      "slot": {
+        "product": "Product",
+        "headline": "Headline",
+        "price": "Price",
+        "tagline": "Tagline",
+        "logo": "Logo"
+      },
+      "bg": {
+        "solid": "One color",
+        "gradient": "Gradient",
+        "pattern": "Pattern",
+        "photographic": "Real photo",
+        "not_analyzed": "Not analyzed"
+      },
+      "shadow": {
+        "none": "No shadow",
+        "soft": "Soft shadow",
+        "contact": "Shadow under the product",
+        "hard": "Hard shadow"
+      },
+      "frames": {
+        "none": "None",
+        "border": "Border",
+        "rounded_border": "Rounded border",
+        "corner_shapes": "Corner shapes",
+        "circle_behind_product": "Circle behind the product",
+        "brush_stroke": "Brush stroke"
+      },
+      "warn": {
+        "approximate_background": "We don't take this background (a pattern or photo) from your old ad. We make a similar, approximate one, or use your brand colors.",
+        "not_analyzed": "Some parts were not analyzed (the AI was unavailable). Fill them in yourself or analyze again.",
+        "low_confidence": "We are not sure about this template. Check it and fix anything.",
+        "no_product_slot": "The product area is not marked. Mark it on the post so the product goes in the right place."
+      }
     }
   }
 }

@@ -664,7 +664,7 @@ export interface StyleScreenshot {
   status: 'uploaded' | 'cropped' | 'confirmed';
   width: number;
   height: number;
-  rects: { artwork: StyleRect; caption: StyleRect } | null;
+  rects: { artwork: StyleRect; caption: StyleRect; product?: StyleRect } | null;
   /** Null once the owner confirmed (the original is deleted), unless they chose to keep it. */
   originalUrl: string | null;
   artworkUrl: string | null;
@@ -755,6 +755,46 @@ export interface StyleProfile {
   aiUnavailable?: boolean;
   restoredFrom?: number;
   fields: { [G in StyleGroup]: StyleField<G> };
+  /** One Ad Template per old ad (missing on profiles analyzed before templates existed). */
+  templates?: AdTemplate[];
+}
+
+/** Normalized 0..1 on the artwork. */
+export interface SlotBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export type TemplateBackgroundType = 'solid' | 'gradient' | 'pattern' | 'photographic' | 'not_analyzed';
+export type TemplateFrame = 'none' | 'border' | 'rounded_border' | 'corner_shapes' | 'circle_behind_product' | 'brush_stroke';
+export type TemplateShadow = 'none' | 'soft' | 'contact' | 'hard';
+export type TemplatePart = 'format' | 'bands' | 'productSlot' | 'background' | 'textSlots' | 'logoSlot' | 'frame';
+
+export interface AdTemplateValue {
+  format: StyleFormat;
+  productSlot: (SlotBox & { rotation: number; shadow: TemplateShadow }) | null;
+  background: { type: TemplateBackgroundType; colors: string[]; angle: number | null; approximate: boolean; platePrompt: string | null };
+  textSlots: (SlotBox & { role: 'headline' | 'price' | 'tagline'; align: 'start' | 'center' | 'end'; sizeRatio: number; weight: 'regular' | 'bold' | 'heavy'; color: string | null })[];
+  bands: { position: 'top' | 'bottom'; shape: 'straight' | 'rounded' | 'diagonal' | 'wave'; color: string; heightRatio: number }[];
+  logoSlot: SlotBox | null;
+  frame: TemplateFrame;
+  margins: 'tight' | 'normal' | 'wide';
+}
+
+export interface AdTemplate {
+  id: string;
+  screenshotId: string;
+  artworkFileId: string;
+  aspect: number;
+  value: AdTemplateValue;
+  confidence: Partial<Record<TemplatePart, number | null>>;
+  overallConfidence: number | null;
+  source: Partial<Record<TemplatePart, 'code' | 'ai' | 'owner' | 'not_analyzed'>>;
+  warnings: ('approximate_background' | 'not_analyzed' | 'low_confidence' | 'no_product_slot')[];
+  locked: boolean;
+  pinned: boolean;
 }
 
 export type StyleWarning = 'few_screenshots' | 'low_confidence' | 'not_analyzed';
@@ -783,3 +823,59 @@ export interface StyleSample {
   references: string[];
   credits: number;
 }
+
+// ---------- Product library (real product photos) ----------
+
+export type ProductAngle = 'top' | 'front' | 'side' | 'detail' | 'packaged' | 'other';
+export type PhotoQualityFlag = 'low_resolution' | 'blurry' | 'too_dark' | 'too_bright' | 'low_contrast' | 'clipped' | 'cluttered';
+export type CutoutFlag = 'unstable_mask' | 'too_small' | 'background_not_found' | 'fragmented' | 'low_confidence' | 'manually_refined';
+
+export interface ProductPhoto {
+  id: string;
+  productId: string;
+  angle: ProductAngle;
+  width: number;
+  height: number;
+  originalUrl: string | null;
+  cutoutUrl: string | null;
+  cutoutStatus: 'pending' | 'ready' | 'failed';
+  cutoutProvider: string | null;
+  cutoutConfidence: number | null;
+  cutoutFlags: CutoutFlag[];
+  refine: { feather: number; shrink: number; strokes: number };
+  useOriginal: boolean;
+  /** Tips come in the request's language; never blocking. */
+  quality: { flags: PhotoQualityFlag[]; tips: string[]; metrics: Record<string, number> };
+  light: { direction: string; temperature: 'warm' | 'neutral' | 'cool'; contrast: number; brightness: number; averageColor: string } | null;
+  createdAt: string;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  description: string;
+  /** Null when the owner did not enter one (never invented). */
+  price: number | null;
+  category: string;
+  notes: string;
+  photos: ProductPhoto[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProductInput {
+  name: string;
+  description?: string;
+  price?: number | null;
+  category?: string;
+  notes?: string;
+}
+
+export interface CutoutStroke {
+  mode: 'erase' | 'restore';
+  /** Brush radius as a share of the photo's longer side. */
+  radius: number;
+  /** Normalized 0..1 points on the photo. */
+  points: [number, number][];
+}
+

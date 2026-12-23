@@ -287,7 +287,7 @@ function GroupCard({ group, field }: { group: StyleGroup; field: StyleField }) {
 
 // ---------- read-only summaries ----------
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+export function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-border py-1.5 text-sm last:border-0">
       <dt className="text-muted-foreground">{label}</dt>
@@ -296,7 +296,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Swatch({ hex, className }: { hex: string; className?: string }) {
+export function Swatch({ hex, className }: { hex: string; className?: string }) {
   return <BrandSurface colors={{ primary: hex }} className={cn('size-8 shrink-0 rounded-md border border-border', className)} style={{ background: 'var(--brand-primary)' }} aria-hidden />;
 }
 
@@ -433,7 +433,7 @@ function Editor({ group, value, onChange }: { group: StyleGroup; value: unknown;
   );
 }
 
-function HexField({ label, value, onChange, optional }: { label: string; value: string; onChange: (v: string) => void; optional?: boolean }) {
+export function HexField({ label, value, onChange, optional }: { label: string; value: string; onChange: (v: string) => void; optional?: boolean }) {
   const { t } = useTranslation();
   const bad = value !== '' && !HEX.test(value);
   return (

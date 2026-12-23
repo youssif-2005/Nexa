@@ -273,31 +273,40 @@ class WritingStyleOut(Strict):
     )
 
 
-Slot = tuple[float, float, float, float]  # x, y, w, h normalized 0..1 on the artwork
+class Slot(Strict):
+    """A box normalized 0..1 on the artwork. Plain numbers without bounds: the code clamps them (bounds and
+    fixed-length arrays make the schema too complex for some providers)."""
+
+    x: float
+    y: float
+    w: float
+    h: float
 
 
 class TextSlotOut(Strict):
     role: Literal["headline", "price", "tagline"]
     box: Slot
     align: Literal["start", "center", "end"]
-    size_ratio: float = Field(ge=0.02, le=0.3, description="letter height / artwork height")
+    size_ratio: float = Field(description="letter height / artwork height")
     weight: Literal["regular", "bold", "heavy"]
-    color: str | None = Field(default=None, pattern=HEX)
 
 
 class AdTemplateOut(Strict):
     """How one old ad is built (one per image, in the same order)."""
 
     product_box: Slot | None = Field(default=None, description="where the product sits; null when there is none")
-    product_rotation: int = Field(default=0, ge=-45, le=45)
+    product_rotation: float = 0
     shadow: Literal["none", "soft", "contact", "hard"]
     background_type: Literal["solid", "gradient", "pattern", "photographic"]
-    background_note: str = Field(default="", max_length=160, description="short English description")
     text_slots: list[TextSlotOut] = Field(default_factory=list, max_length=3)
     logo_box: Slot | None = None
     frame: Literal["none", "border", "rounded_border", "corner_shapes", "circle_behind_product", "brush_stroke"]
     margins: Literal["tight", "normal", "wide"]
-    confidence: float = Field(ge=0, le=1)
+    confidence: float
+
+
+class StyleTemplatesOut(Strict):
+    templates: list[AdTemplateOut]
 
 
 class StyleAnalysisOut(Strict):
@@ -309,7 +318,6 @@ class StyleAnalysisOut(Strict):
     nearest_font_confidence: float = Field(ge=0, le=1)
     writing_style: WritingStyleOut
     writing_style_confidence: float = Field(ge=0, le=1)
-    templates: list[AdTemplateOut] = Field(default_factory=list, max_length=5)
 
 
 class StyleSampleOut(Strict):
@@ -342,5 +350,6 @@ SCHEMAS: dict[str, type[BaseModel]] = {
     "chatbot_test": ChatbotReplyOut,
     "caption_ocr": CaptionOcrOut,
     "style_analysis": StyleAnalysisOut,
+    "style_templates": StyleTemplatesOut,
     "style_sample": StyleSampleOut,
 }

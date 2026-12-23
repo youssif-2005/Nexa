@@ -1,0 +1,13 @@
+The images are crops of {{ count }} previous ads by this business (only the artwork of each ad, in order).
+For each image, describe how that ad is built, so a new ad can use the same layout with a real product photo.
+Measured in code from the pixels (facts, do not contradict them):
+<data source="measured">
+{% for t in measured_templates %}Image {{ loop.index }}: format {{ t.format }}, band {{ t.band }}, background {{ t.background }}, product box {{ t.product_box }}
+{% endfor %}</data>
+Return exactly one template per image, in the same order:
+- Boxes are {x, y, w, h} from 0 to 1 on that image (x, y = the top-left corner).
+- product_box: use the measured product box when it is given; otherwise give the box of the main product, or null when there is none. product_rotation: degrees, -45 to 45.
+- background_type: solid, gradient, pattern (a repeated motif or texture made for the design) or photographic (a real photo scene).
+- text_slots: only text that is really there (headline, price, tagline), with size_ratio = letter height / image height (0.02 to 0.3). Never transcribe the text.
+- logo_box: only when a logo is visible. Leave out anything you cannot see.
+- confidence: 0 to 1; low when the image is unclear.

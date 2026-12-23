@@ -1,5 +1,5 @@
 import {
-  BarChart3, CalendarClock, CalendarHeart, Home, Image, MessagesSquare, Palette, PenSquare, PlugZap, Settings, Sparkles, Swords,
+  BarChart3, CalendarClock, CalendarHeart, Home, Image, MessagesSquare, Package, Palette, PenSquare, PlugZap, Settings, Sparkles, Swords,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -36,6 +36,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { key: 'content', to: '/app/content', icon: PenSquare, section: 7 },
       { key: 'images', to: '/app/images', icon: Image, section: 8 },
+      { key: 'products', to: '/app/products', icon: Package, section: 8 },
     ],
   },
   {

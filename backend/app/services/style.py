@@ -521,7 +521,7 @@ def plate_prompt(photo: dict | None, colors: list[str]) -> str:
 def _box(t) -> dict | None:
     if t is None:
         return None
-    x, y, w, h = (min(1.0, max(0.0, float(v))) for v in t)
+    x, y, w, h = (min(1.0, max(0.0, float(getattr(t, k)))) for k in ("x", "y", "w", "h"))
     w, h = min(w, 1 - x), min(h, 1 - y)
     return {"x": round(x, 4), "y": round(y, 4), "w": round(w, 4), "h": round(h, 4)} if w > 0.01 and h > 0.01 else None
 
@@ -545,11 +545,12 @@ def build_template(shot: dict, ai, photo: dict | None, palette: list[dict], band
         conf["productSlot"], source["productSlot"] = 1.0, "owner"
     elif ai is not None and _box(ai.product_box):
         product = {**_box(ai.product_box), "rotation": 0, "shadow": ai.shadow}
-        conf["productSlot"], source["productSlot"] = ai.confidence, "ai"
+        conf["productSlot"], source["productSlot"] = max(0.0, min(1.0, ai.confidence)), "ai"
     else:
-        source["productSlot"] = "not_analyzed"
+        # With the model: it found no product in this ad (not an AI failure). Without it: not analyzed.
+        source["productSlot"] = "ai" if ai is not None else "not_analyzed"
     if product is not None and ai is not None:
-        product["rotation"], product["shadow"] = ai.product_rotation, ai.shadow
+        product["rotation"], product["shadow"] = int(max(-45, min(45, round(ai.product_rotation)))), ai.shadow
 
     background = {"type": "not_analyzed", "colors": bg.get("colors", []), "angle": bg.get("angle"),
                   "approximate": False, "platePrompt": None}  # fmt: skip
@@ -563,7 +564,7 @@ def build_template(shot: dict, ai, photo: dict | None, palette: list[dict], band
         background["approximate"] = True
         if kind == "photographic":
             background["platePrompt"] = plate_prompt(photo, [c["hex"] for c in palette] or bg.get("colors", []))
-        conf["background"], source["background"] = ai.confidence, "ai"
+        conf["background"], source["background"] = max(0.0, min(1.0, ai.confidence)), "ai"
     else:
         source["background"] = "not_analyzed"
 
@@ -572,12 +573,13 @@ def build_template(shot: dict, ai, photo: dict | None, palette: list[dict], band
         for t in ai.text_slots:
             box = _box(t.box)
             if box:
-                text_slots.append({**box, "role": t.role, "align": t.align, "sizeRatio": t.size_ratio,
-                                   "weight": t.weight, "color": t.color})  # fmt: skip
+                text_slots.append({**box, "role": t.role, "align": t.align,
+                                   "sizeRatio": round(max(0.02, min(0.3, t.size_ratio)), 3),
+                                   "weight": t.weight, "color": None})  # fmt: skip
         logo = _box(ai.logo_box)
         frame, margins = ai.frame, ai.margins
         for k in ("textSlots", "logoSlot", "frame"):
-            conf[k], source[k] = ai.confidence, "ai"
+            conf[k], source[k] = max(0.0, min(1.0, ai.confidence)), "ai"
     else:
         for k in ("textSlots", "logoSlot", "frame"):
             source[k] = "not_analyzed"
@@ -692,6 +694,16 @@ def analyze(db: Session, ctx) -> dict:
             raise
         ai_error = e.code
         log.info("style analysis: AI unavailable (%s), keeping the measured parts only", e.code)
+    # The templates are their own small call (one big schema is too complex for some providers).
+    ai_templates = []
+    if ai is not None:
+        try:
+            ai_templates = run_text(db, task="style_templates", workspace_id=ctx.wid, user_id=ctx.user.id,
+                                    inputs=inputs, images=images).data.templates  # fmt: skip
+        except AppError as e:
+            if e.code not in AI_DOWN:
+                raise
+            log.info("style templates: AI unavailable (%s), keeping the measured parts only", e.code)
 
     if ai is not None:
         layout = {**ai.layout.model_dump(), "band": m["band"]}
@@ -711,7 +723,6 @@ def analyze(db: Session, ctx) -> dict:
 
     photo = (fields["photoStyle"].get("value") or {}) if fields["photoStyle"].get("value") else None
     old_templates = {t["id"]: t for t in (kit.style_profile or {}).get("templates", [])}
-    ai_templates = ai.templates if ai is not None else []
     templates = []
     for i, shot in enumerate(m["shots"]):
         tid = f"tpl_{shot['screenshotId']}"

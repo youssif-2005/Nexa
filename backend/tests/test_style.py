@@ -367,8 +367,9 @@ def test_photographic_background_is_approximate_with_a_plate_prompt():
     shot = {"screenshotId": "s1", "artworkFileId": "f1", "format": "1:1", "aspect": 1.0,
             "band": {"present": False}, "productBox": None,
             "background": {"type": "textured", "colors": ["#806040"], "angle": None}}  # fmt: skip
-    ai = AdTemplateOut(product_box=(0.2, 0.3, 0.5, 0.5), shadow="soft", background_type="photographic",
-                       frame="none", margins="normal", confidence=0.7)  # fmt: skip
+    box = {"x": 0.2, "y": 0.3, "w": 0.5, "h": 0.5}
+    ai = AdTemplateOut(product_box=box, shadow="soft", background_type="photographic", frame="none",
+                       margins="normal", confidence=0.7)  # fmt: skip
     photo = {"description": "Coffee on a wooden table", "lighting": "natural", "light_direction": "left",
              "surfaces": ["wood"], "mood": ["warm"]}  # fmt: skip
     t = build_template(shot, ai, photo, [{"hex": "#6B3E26", "ratio": 0.6}])

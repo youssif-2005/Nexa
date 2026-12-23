@@ -32,6 +32,7 @@ tasks:
   # Style learning from previous posts: analysis is free (0 credits) but counts toward the USD cap.
   caption_ocr:           {prompt: caption_ocr, version: v1, models: [haiku, sonnet, gemini_dev], credits: 0, effort: low}
   style_analysis:        {prompt: style_analysis, version: v2, models: [sonnet, gemini_dev], credits: 0, effort: medium}
+  style_templates:       {prompt: style_templates, version: v1, models: [sonnet, gemini_dev], credits: 0, effort: medium}
   style_sample:          {prompt: style_sample, version: v1, models: [sonnet, haiku, gemini_dev], credits: 2}
 
 # Image tasks go through IMAGE_PROVIDER (fake until the real provider is added, decision C18).

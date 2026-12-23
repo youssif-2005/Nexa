@@ -262,13 +262,16 @@ def _style(inputs):
                           "emoji_use": "few", "hashtag_habit": "few", "hashtag_position": "end", "cta_style": "soft",
                           "example_phrasings": ["مستنيينكم", "جرّبوا"]},
         "writing_style_confidence": 0.4,
-        "templates": [
-            {"product_box": None, "product_rotation": 0, "shadow": "soft", "background_type": "solid",
-             "background_note": "Sample (fake provider)", "text_slots": [], "logo_box": None, "frame": "none",
-             "margins": "normal", "confidence": 0.3}
-            for _ in range(int(inputs.get("count") or 0))
-        ],
     }  # fmt: skip
+
+
+def _style_templates(inputs):
+    """Generic templates (the fake provider cannot see the images): no text slots, low confidence."""
+    return {"templates": [
+        {"product_box": None, "product_rotation": 0, "shadow": "soft", "background_type": "solid", "text_slots": [],
+         "logo_box": None, "frame": "none", "margins": "normal", "confidence": 0.3}
+        for _ in range(int(inputs.get("count") or 0))
+    ]}  # fmt: skip
 
 
 def _style_sample(inputs):
@@ -279,6 +282,7 @@ def _style_sample(inputs):
 FAKE_CONTENT = {
     "caption_ocr": _ocr,
     "style_analysis": _style,
+    "style_templates": _style_templates,
     "style_sample": _style_sample,
     "chatbot_reply": _chatbot,
     "chatbot_test": _chatbot,

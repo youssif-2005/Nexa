@@ -3,8 +3,21 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import type { StyleRect } from '@/api/types';
 
-export type BoxKind = 'artwork' | 'caption';
-export type Boxes = Record<BoxKind, StyleRect>;
+export type BoxKind = 'artwork' | 'caption' | 'product';
+/** The product box is optional: it marks where the product sits inside the artwork. */
+export type Boxes = { artwork: StyleRect; caption: StyleRect; product?: StyleRect };
+
+const TONE: Record<BoxKind, { border: string; chip: string; dot: string }> = {
+  artwork: { border: 'border-primary', chip: 'bg-primary text-on-primary', dot: 'bg-primary' },
+  caption: { border: 'border-accent', chip: 'bg-accent text-on-accent', dot: 'bg-accent' },
+  product: { border: 'border-success', chip: 'bg-success-soft text-on-success-soft', dot: 'bg-success' },
+};
+export const boxDot = (kind: BoxKind) => TONE[kind].dot;
+
+/** A first product box: the middle of the artwork. */
+export function defaultProductBox(art: StyleRect): StyleRect {
+  return { x: art.x + art.w * 0.25, y: art.y + art.h * 0.25, w: art.w * 0.5, h: art.h * 0.5 };
+}
 
 const MIN = 0.05; // smallest box side, as a share of the screenshot
 const STEP = 0.01;
@@ -48,13 +61,14 @@ export function CropEditor({ src, boxes, onChange }: { src: string; boxes: Boxes
   const { t } = useTranslation();
   const surface = useRef<HTMLDivElement>(null);
   const drag = useRef<{ kind: BoxKind; handle: Handle; x: number; y: number; start: StyleRect } | null>(null);
+  const kinds = (['artwork', 'caption', 'product'] as BoxKind[]).filter((k) => boxes[k]);
   const [active, setActive] = useState<BoxKind | null>(null);
 
   const begin = (e: ReactPointerEvent, kind: BoxKind, handle: Handle) => {
     e.preventDefault();
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    drag.current = { kind, handle, x: e.clientX, y: e.clientY, start: boxes[kind] };
+    drag.current = { kind, handle, x: e.clientX, y: e.clientY, start: boxes[kind]! };
     setActive(kind);
   };
   const move = (e: ReactPointerEvent) => {
@@ -75,16 +89,16 @@ export function CropEditor({ src, boxes, onChange }: { src: string; boxes: Boxes
     const d = dirs[e.key];
     if (!d) return;
     e.preventDefault();
-    onChange({ ...boxes, [kind]: apply(boxes[kind], e.shiftKey ? 'se' : 'move', d[0], d[1]) });
+    onChange({ ...boxes, [kind]: apply(boxes[kind]!, e.shiftKey ? 'se' : 'move', d[0], d[1]) });
   };
 
   return (
     <div ref={surface} dir="ltr" className="relative w-full touch-none select-none overflow-hidden rounded-lg border border-border bg-surface-2" onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
       <img src={src} alt={t('stylePage.crop.screenshotAlt')} className="block h-auto w-full" draggable={false} />
-      {(['artwork', 'caption'] as BoxKind[]).map((kind) => {
-        const r = boxes[kind];
-        const tone = kind === 'artwork' ? 'border-primary' : 'border-accent';
-        const chip = kind === 'artwork' ? 'bg-primary text-on-primary' : 'bg-accent text-on-accent';
+      {kinds.map((kind) => {
+        const r = boxes[kind]!;
+        const tone = TONE[kind].border;
+        const chip = TONE[kind].chip;
         return (
           <div
             key={kind}

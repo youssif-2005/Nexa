@@ -24,14 +24,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { toast } from '@/stores/toast';
 import { useLang } from '@/features/analyst/AnalysisView';
 import { BrandLogo } from '@/features/onboarding/BrandLogo';
-import { CropEditor, CropPreview, defaultBoxes, type BoxKind, type Boxes } from './CropEditor';
+import { TemplatesView } from './StyleTemplates';
+import { CropEditor, CropPreview, boxDot, defaultBoxes, defaultProductBox, type BoxKind, type Boxes } from './CropEditor';
 import { CompareView, ReviewView, VersionsView } from './StyleReview';
 
 const TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const MAX_MB = 8;
 const LOGO_MAX_MB = 2;
 
-const TABS = ['posts', 'review', 'compare', 'versions'] as const;
+const TABS = ['posts', 'review', 'templates', 'compare', 'versions'] as const;
 type Tab = (typeof TABS)[number];
 
 export function StylePage() {
@@ -73,6 +74,9 @@ export function StylePage() {
           </TabsContent>
           <TabsContent value="review" className="mt-6">
             <ReviewView state={style.data} onUploadMore={() => go('posts')} onCompare={() => go('compare')} />
+          </TabsContent>
+          <TabsContent value="templates" className="mt-6">
+            <TemplatesView state={style.data} onUploadMore={() => go('posts')} />
           </TabsContent>
           <TabsContent value="compare" className="mt-6">
             <CompareView state={style.data} onAdjust={() => go('review')} onUploadMore={() => go('posts')} />
@@ -330,14 +334,20 @@ function ShotEditor({ shot, onDone }: { shot: StyleScreenshot; onDone: () => voi
 function BoxesStep({ shot, onCropped }: { shot: StyleScreenshot; onCropped: (s: StyleScreenshot) => void }) {
   const { t } = useTranslation();
   const [boxes, setBoxes] = useState<Boxes>(() => shot.rects ?? defaultBoxes(shot.width, shot.height));
-  const [checked, setChecked] = useState<Record<BoxKind, boolean>>({ artwork: false, caption: false });
+  const [checked, setChecked] = useState<Record<BoxKind, boolean>>({ artwork: false, caption: false, product: false });
+  const kinds = (['artwork', 'caption', 'product'] as BoxKind[]).filter((k) => boxes[k]);
+  const allChecked = kinds.every((k) => checked[k]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const src = shot.originalUrl!;
 
   // Any change to a box means it has to be checked again (the default boxes are never trusted).
   const change = (next: Boxes) => {
-    setChecked((c) => ({ artwork: c.artwork && next.artwork === boxes.artwork, caption: c.caption && next.caption === boxes.caption }));
+    setChecked((c) => ({
+      artwork: c.artwork && next.artwork === boxes.artwork,
+      caption: c.caption && next.caption === boxes.caption,
+      product: c.product && next.product === boxes.product,
+    }));
     setBoxes(next);
     setError(null);
   };
@@ -346,7 +356,7 @@ function BoxesStep({ shot, onCropped }: { shot: StyleScreenshot; onCropped: (s: 
     setBusy(true);
     setError(null);
     try {
-      onCropped(await api.style.crop(shot.id, boxes.artwork, boxes.caption));
+      onCropped(await api.style.crop(shot.id, boxes.artwork, boxes.caption, boxes.product));
     } catch (e) {
       setError(errorText(e, t('stylePage.errors.generic')));
     } finally {
@@ -363,27 +373,41 @@ function BoxesStep({ shot, onCropped }: { shot: StyleScreenshot; onCropped: (s: 
         </p>
       </div>
       <div className="flex flex-col gap-4">
-        {(['artwork', 'caption'] as BoxKind[]).map((kind) => (
+        {kinds.map((kind) => (
           <Card key={kind} className="flex flex-col gap-3 p-4">
             <p className="flex items-center gap-2 font-semibold text-foreground">
-              <span className={cn('size-3 rounded-full', kind === 'artwork' ? 'bg-primary' : 'bg-accent')} aria-hidden />
+              <span className={cn('size-3 rounded-full', boxDot(kind))} aria-hidden />
               {t(`stylePage.crop.${kind}`)}
             </p>
             <p className="text-sm text-muted-foreground">{t(`stylePage.crop.${kind}Help`)}</p>
-            <CropPreview src={src} rect={boxes[kind]} width={shot.width} height={shot.height} label={t('stylePage.crop.previewOf', { box: t(`stylePage.crop.${kind}`) })} />
+            <CropPreview src={src} rect={boxes[kind]!} width={shot.width} height={shot.height} label={t('stylePage.crop.previewOf', { box: t(`stylePage.crop.${kind}`) })} />
             <Checkbox label={t(`stylePage.crop.${kind}Ok`)} checked={checked[kind]} onCheckedChange={(v) => setChecked((c) => ({ ...c, [kind]: v }))} />
+            {kind === 'product' && (
+              <Button variant="ghost" size="sm" onClick={() => change({ artwork: boxes.artwork, caption: boxes.caption })}>
+                {t('stylePage.crop.removeProduct')}
+              </Button>
+            )}
           </Card>
         ))}
+        {!boxes.product && (
+          <Card className="flex flex-col gap-2 p-4">
+            <p className="font-semibold text-foreground">{t('stylePage.crop.productOptional')}</p>
+            <p className="text-sm text-muted-foreground">{t('stylePage.crop.productWhy')}</p>
+            <Button variant="secondary" size="sm" onClick={() => change({ ...boxes, product: defaultProductBox(boxes.artwork) })}>
+              {t('stylePage.crop.addProduct')}
+            </Button>
+          </Card>
+        )}
         {error && (
           <p role="alert" className="text-sm text-danger">
             {error}
           </p>
         )}
-        <Button loading={busy} disabled={!checked.artwork || !checked.caption} onClick={() => void save()}>
+        <Button loading={busy} disabled={!allChecked} onClick={() => void save()}>
           <ScanText className="size-4" aria-hidden />
           {t('stylePage.crop.save')}
         </Button>
-        {(!checked.artwork || !checked.caption) && <p className="text-sm text-muted-foreground">{t('stylePage.crop.checkBoth')}</p>}
+        {!allChecked && <p className="text-sm text-muted-foreground">{t('stylePage.crop.checkBoth')}</p>}
       </div>
     </div>
   );
