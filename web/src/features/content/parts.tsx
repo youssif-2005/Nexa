@@ -6,8 +6,9 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { formatNumber } from '@/lib/format';
 import { api } from '@/api/client';
-import { queryKeys, useCanSchedule } from '@/api/hooks';
-import type { ContentVariant } from '@/api/types';
+import { queryKeys, useCanSchedule, useFacebook, useTelegramConnected } from '@/api/hooks';
+import type { ContentPlatform, ContentVariant } from '@/api/types';
+import { ChoiceGroup } from '@/components/ui/ChoiceGroup';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Field } from '@/components/ui/Field';
@@ -197,6 +198,15 @@ export function ScheduleDialog({ open, onOpenChange, caption, image, imagePrevie
   const [time, setTime] = useState('19:00');
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  // Where it goes: every connected platform is ticked by default (Telegram channel, Facebook Page).
+  const tgReady = useTelegramConnected().data === true;
+  const fbReady = !!useFacebook().data?.ready;
+  const ready: ContentPlatform[] = [...(tgReady ? ['telegram' as const] : []), ...(fbReady ? ['facebook' as const] : [])];
+  const [platforms, setPlatforms] = useState<ContentPlatform[]>([]);
+  const [platformError, setPlatformError] = useState<string>();
+  useEffect(() => {
+    if (open) setPlatforms(ready);
+  }, [open, tgReady, fbReady]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -209,9 +219,15 @@ export function ScheduleDialog({ open, onOpenChange, caption, image, imagePrevie
       setError(t('content.schedule.pastError'));
       return;
     }
+    if (ready.length > 1 && !platforms.length) {
+      setPlatformError(t('content.schedule.platformsRequired'));
+      return;
+    }
     setBusy(true);
     try {
-      const post = await api.posts.schedule({ caption: text.trim(), scheduledAt: at.toISOString(), imageUrl: image });
+      const targets = ready.length > 1 ? platforms : ready.length ? ready : (['telegram'] as ContentPlatform[]);
+      const made = await Promise.all(targets.map((platform) => api.posts.schedule({ caption: text.trim(), scheduledAt: at.toISOString(), imageUrl: image, platform })));
+      const post = made[0];
       void queryClient.invalidateQueries({ queryKey: queryKeys.posts });
       void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
       onOpenChange(false);
@@ -294,6 +310,19 @@ export function ScheduleDialog({ open, onOpenChange, caption, image, imagePrevie
             <Clock className="size-4" aria-hidden />
             {t('content.schedule.bestTime')}
           </p>
+          {ready.length > 1 && (
+            <ChoiceGroup
+              multiple
+              legend={t('content.schedule.platforms')}
+              options={ready.map((p) => ({ value: p, label: t(`platforms.${p}`) }))}
+              value={platforms}
+              onChange={(v) => {
+                setPlatforms(v as ContentPlatform[]);
+                setPlatformError(undefined);
+              }}
+              error={platformError}
+            />
+          )}
           <div className="mt-2 flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
               {t('common.cancel')}

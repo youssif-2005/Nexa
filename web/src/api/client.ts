@@ -2,7 +2,7 @@ import * as mock from './mock/data';
 import * as chatbotMock from './mock/chatbot';
 import i18n from '@/i18n';
 import { ApiError, atLeast, dataUrlToFile, http } from './http';
-import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, DataInsight, Conversation, ConversationSummary, TelegramConnection, FacebookConnection, TelegramLinkCode, TelegramTestResult, ChatbotSettings, InboxConversation, InboxChannel, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
+import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, DataInsight, Conversation, ConversationSummary, TelegramConnection, FacebookConnection, ContentPlatform, TelegramLinkCode, TelegramTestResult, ChatbotSettings, InboxConversation, InboxChannel, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
 
 /**
  * API client. Every screen calls these functions (through the hooks in
@@ -379,9 +379,9 @@ export const api = {
     retry: (id: string) => http<ScheduledPost>('POST', `/posts/${id}/retry`).then(() => ({ ok: true as const })),
     /** Move a post earlier or later in the queue: it swaps times with its neighbour. */
     move: (id: string, dir: -1 | 1) => http<{ ok: true }>('POST', `/posts/${id}/move`, { body: { direction: dir } }),
-    /** Schedule owner-written content on Telegram (the owner already reviewed it, so it is not pending). */
-    schedule: (input: { caption: string; scheduledAt: string; imageUrl?: string }) =>
-      http<ScheduledPost>('POST', '/posts', { body: { caption: input.caption, scheduledAt: input.scheduledAt, imageUrl: input.imageUrl, platform: 'telegram' } }),
+    /** Schedule owner-written content (already reviewed, so not pending) on one platform: Telegram or the Facebook Page. */
+    schedule: (input: { caption: string; scheduledAt: string; imageUrl?: string; platform?: ContentPlatform }) =>
+      http<ScheduledPost>('POST', '/posts', { body: { caption: input.caption, scheduledAt: input.scheduledAt, imageUrl: input.imageUrl, platform: input.platform ?? 'telegram' } }),
     updateCaption: (id: string, caption: string) => http<ScheduledPost>('PATCH', `/posts/${id}`, { body: { caption } }).then(() => ({ ok: true as const })),
   },
   dashboard: {

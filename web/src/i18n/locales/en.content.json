@@ -81,7 +81,7 @@
     },
     "schedule": {
       "title": "Schedule post",
-      "description": "It will be published on Telegram at the time you pick.",
+      "description": "It will be published at the time you pick on your connected platforms.",
       "date": "Day",
       "time": "Time",
       "bestTime": "Suggested time: Thursday at 7 PM (a general suggestion, not your audience data)",
@@ -92,7 +92,9 @@
       "openScheduler": "Open schedule",
       "notConnectedTitle": "Connect Telegram first",
       "notConnectedBody": "To let NEXA publish for you, connect a Telegram bot on the Integrations page.",
-      "connect": "Connect Telegram"
+      "connect": "Connect Telegram",
+      "platforms": "Publish on",
+      "platformsRequired": "Pick at least one platform."
     },
     "library": {
       "title": "Saved content",

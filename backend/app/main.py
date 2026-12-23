@@ -42,6 +42,19 @@ async def lifespan(app: FastAPI):
         stop.set()
 
 
+class _RedactOAuth(logging.Filter):
+    """The Facebook callback carries a one-time login code in its query: keep it out of the access log."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) >= 3 and isinstance(args[2], str) and "/facebook/callback" in args[2]:
+            record.args = (*args[:2], args[2].split("?", 1)[0] + "?<redacted>", *args[3:])
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(_RedactOAuth())
+
+
 def create_app() -> FastAPI:
     s = get_settings()
     app = FastAPI(
