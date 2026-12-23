@@ -139,7 +139,8 @@
       "draftSaved": "Saved as draft",
       "updated": "Changes saved",
       "platformSoon": "Facebook is available once you connect your Page in Integrations. Instagram soon.",
-      "bestTimeMeasured": "Best time for your audience: {{day}} {{time}}"
+      "bestTimeMeasured": "Best time for your audience: {{day}} {{time}}",
+      "postAgain": "Post it again (another platform or time)"
     }
   }
 }

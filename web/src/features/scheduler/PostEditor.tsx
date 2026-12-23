@@ -39,7 +39,7 @@ export function useInvalidatePosts() {
  * and suggested hashtags. A post that already happened opens read-only.
  */
 /** initialCaption fills a new post (for example a caption drafted by the assistant). */
-export function PostEditor({ open, onOpenChange, post, initialCaption }: { open: boolean; onOpenChange: (o: boolean) => void; post?: ScheduledPost; initialCaption?: string }) {
+export function PostEditor({ open, onOpenChange, post: given, initialCaption }: { open: boolean; onOpenChange: (o: boolean) => void; post?: ScheduledPost; initialCaption?: string }) {
   const { t } = useTranslation();
   const when = useWhen();
   const dayName = useDayName();
@@ -47,6 +47,9 @@ export function PostEditor({ open, onOpenChange, post, initialCaption }: { open:
   const invalidate = useInvalidatePosts();
   const images = useImages();
   const best = useBestTime();
+  // "Post it again": a published post becomes a new post with the same text and image (another platform or time).
+  const [copy, setCopy] = useState(false);
+  const post = copy ? undefined : given;
   const readOnly = !!post && post.status === 'published';
 
   const [caption, setCaption] = useState('');
@@ -63,13 +66,14 @@ export function PostEditor({ open, onOpenChange, post, initialCaption }: { open:
   useEffect(() => {
     if (!open) return;
     setErrors({});
-    if (post) {
-      const d = new Date(post.scheduledAt);
-      setCaption(post.caption);
-      setImage(post.imageUrl ?? 'none');
+    setCopy(false);
+    if (given) {
+      const d = new Date(given.scheduledAt);
+      setCaption(given.caption);
+      setImage(given.imageUrl ?? 'none');
       setDate(toDateValue(d));
       setTime(toTimeValue(d));
-      setPlatform(post.platform === 'facebook' ? 'facebook' : 'telegram');
+      setPlatform(given.platform === 'facebook' ? 'facebook' : 'telegram');
     } else {
       setCaption(initialCaption ?? '');
       setImage('none');
@@ -77,7 +81,15 @@ export function PostEditor({ open, onOpenChange, post, initialCaption }: { open:
       setTime(best.data?.time ?? '19:00');
       setPlatform('telegram');
     }
-  }, [open, post, best.data, initialCaption]);
+  }, [open, given, best.data, initialCaption]);
+
+  const postAgain = () => {
+    const soon = new Date(Date.now() + 10 * 60000);
+    setCopy(true);
+    setPlatform(platform === 'telegram' && facebookReady ? 'facebook' : 'telegram');
+    setDate(toDateValue(soon));
+    setTime(toTimeValue(soon));
+  };
 
   const applyBest = () => {
     if (!best.data) return;
@@ -218,6 +230,11 @@ export function PostEditor({ open, onOpenChange, post, initialCaption }: { open:
           <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
             {readOnly ? t('common.close') : t('common.cancel')}
           </Button>
+          {readOnly && (
+            <Button type="button" onClick={postAgain}>
+              {t('scheduler.editor.postAgain')}
+            </Button>
+          )}
           {!readOnly && !post && (
             <Button type="button" variant="secondary" loading={busy === 'draft'} disabled={!!busy} onClick={(e) => void submit(e, 'draft')}>
               {t('scheduler.editor.saveDraft')}
