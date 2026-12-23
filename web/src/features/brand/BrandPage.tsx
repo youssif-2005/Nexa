@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bot, Calendar, CalendarHeart, Check, ImageIcon, PenLine, Sparkles, Trash2, Upload } from 'lucide-react';
+import { Bot, Calendar, CalendarHeart, Check, ImageIcon, PenLine, Sparkles, Trash2, Upload, Wand2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { api } from '@/api/client';
-import { queryKeys, useBrandKit } from '@/api/hooks';
+import { queryKeys, useBrandKit, useStyle } from '@/api/hooks';
 import type { BrandColors, BrandKit } from '@/api/types';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { BrandSurface } from '@/components/ui/BrandSurface';
@@ -151,6 +151,8 @@ export function BrandPage() {
             />
             <StyleEditor value={draft.style} tags={options?.styleTags ?? []} onChange={(style) => patch({ style })} />
           </Card>
+
+          <StyleLink />
 
           <UsedBy />
 
@@ -411,5 +413,27 @@ function SampleAd({ kit }: { kit: BrandKit }) {
         </span>
       </div>
     </BrandSurface>
+  );
+}
+
+/** Entry to style learning: what NEXA learned from the owner's previous posts, or an invitation to start. */
+function StyleLink() {
+  const { t } = useTranslation();
+  const style = useStyle();
+  const profile = style.data?.profile;
+  const locked = profile ? Object.values(profile.fields).filter((f) => f.locked).length : 0;
+  return (
+    <Card className="flex flex-wrap items-center gap-4">
+      <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-text" aria-hidden>
+        <Wand2 className="size-5" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 className="font-semibold text-foreground">{t('brandPage.styleLearn.title')}</h2>
+        <p className="text-sm text-muted-foreground">{profile ? t('brandPage.styleLearn.have', { n: profile.screenshotCount, locked }) : t('brandPage.styleLearn.none')}</p>
+      </div>
+      <Button variant={profile ? 'secondary' : 'primary'} asChild>
+        <Link to="/app/brand/style">{profile ? t('brandPage.styleLearn.open') : t('brandPage.styleLearn.start')}</Link>
+      </Button>
+    </Card>
   );
 }

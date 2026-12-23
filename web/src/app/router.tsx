@@ -80,6 +80,7 @@ export const router = createBrowserRouter([
                   { path: 'settings', lazy: async () => ({ Component: (await import('@/features/settings/SettingsPage')).SettingsPage }) },
                   { path: 'integrations', lazy: async () => ({ Component: (await import('@/features/integrations/IntegrationsPage')).IntegrationsPage }) },
                   { path: 'brand', lazy: async () => ({ Component: (await import('@/features/brand/BrandPage')).BrandPage }) },
+                  { path: 'brand/style', lazy: async () => ({ Component: (await import('@/features/style/StylePage')).StylePage }) },
                   { path: 'inbox', lazy: async () => ({ Component: (await import('@/features/inbox/InboxPage')).InboxPage }) },
                   { path: 'assistant', lazy: async () => ({ Component: (await import('@/features/assistant/AssistantPage')).AssistantPage }) },
                   { path: 'competitors', lazy: async () => ({ Component: (await import('@/features/competitors/CompetitorsPage')).CompetitorsPage }) },

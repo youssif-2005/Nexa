@@ -1,0 +1,395 @@
+{
+  "stylePage": {
+    "title": "Your post style",
+    "description": "Upload screenshots of previous posts and NEXA learns your design and how you write, so what it makes next looks like you.",
+    "backToBrand": "Back to Brand Kit",
+    "tabs": {
+      "posts": "Posts",
+      "review": "Review",
+      "compare": "Compare",
+      "versions": "Versions"
+    },
+    "privacy": "We keep only the artwork and caption parts you mark. The original screenshot is deleted as soon as you confirm the caption, unless you choose to keep it. These images are used only to understand your style.",
+    "errors": {
+      "generic": "Something went wrong, try again",
+      "invalidValue": "A value is not valid, check the fields",
+      "hex": "Write the color like #A1B2C3"
+    },
+    "posts": {
+      "emptyTitle": "No posts yet",
+      "emptyBody": "Upload {{min}} to {{max}} screenshots of posts you published. The more varied they are, the better we understand your style.",
+      "list": "Your screenshots",
+      "progressTitle": "Progress",
+      "progress": "{{done}} of {{max}} confirmed (at least {{min}})",
+      "next": "Analyze my style",
+      "thumbAlt": "Artwork of post {{n}}",
+      "item": "Post {{n}}",
+      "status": {
+        "uploaded": "Needs cropping",
+        "cropped": "Confirm the caption",
+        "confirmed": "Ready"
+      },
+      "edit": "Edit",
+      "continue": "Continue",
+      "remove": "Delete post {{n}}",
+      "removeTitle": "Delete this post?",
+      "removeBody": "Its images and caption are deleted and it is left out of the next analysis.",
+      "removeConfirm": "Delete post"
+    },
+    "warnings": {
+      "few_screenshots": "The analysis is based on fewer than {{min}} posts, so it may be off. Add more if you can.",
+      "low_confidence": "Some parts have low confidence. Review and adjust them yourself.",
+      "not_analyzed": "Some parts were not analyzed (the AI was unavailable). Fill them in yourself or re-run later."
+    },
+    "upload": {
+      "tooMany": "{{max}} screenshots at most",
+      "badType": "The file must be a PNG, JPG or WEBP image",
+      "tooLarge": "The image is larger than {{size}} MB",
+      "title": "Upload screenshots of your posts",
+      "hint": "PNG, JPG or WEBP, up to {{size}} MB each, up to {{max}} images.",
+      "button": "Choose images",
+      "full": "{{max}} images uploaded"
+    },
+    "logo": {
+      "saved": "Logo saved to your Brand Kit",
+      "current": "Current logo",
+      "title": "Logo",
+      "help": "If you have the logo as a file, upload it here: the logo inside a screenshot is too small.",
+      "replace": "Replace logo",
+      "upload": "Upload logo"
+    },
+    "crop": {
+      "screenshotAlt": "Screenshot",
+      "boxLabel": "{{box}} box. Move it with the arrow keys; Shift with the arrows resizes it",
+      "artwork": "Artwork",
+      "caption": "Caption",
+      "title": "Mark the artwork and the caption",
+      "backToList": "Back to posts",
+      "help": "Drag each box or its corners. Keyboard: arrows move, Shift + arrows resize.",
+      "artworkHelp": "Only the post's picture or design, without the page name and buttons.",
+      "captionHelp": "The text you wrote above or below the post.",
+      "previewOf": "{{box}} preview",
+      "artworkOk": "The artwork is marked correctly",
+      "captionOk": "The caption is marked correctly",
+      "save": "Crop and read the caption",
+      "checkBoth": "Confirm both boxes first."
+    },
+    "caption": {
+      "title": "Check the caption",
+      "aiDown": "We could not read the caption right now. Type or paste it yourself.",
+      "unreadable": "The caption is not clear in the image. Type it yourself.",
+      "checkIt": "This is what we read. Fix any mistake before you confirm.",
+      "confirmed": "Post ready",
+      "originalDeleted": "The original screenshot was deleted; only the two parts are kept.",
+      "recrop": "Adjust the boxes",
+      "label": "Caption",
+      "reading": "Reading the caption...",
+      "help": "The version you confirm is the one we learn from.",
+      "keepOriginal": "Keep the original screenshot",
+      "originalGone": "The original screenshot was deleted",
+      "confirm": "Confirm caption"
+    },
+    "review": {
+      "aiDownTitle": "Saved the measured parts only; the AI was unavailable",
+      "analyzed": "Analysis done, review it",
+      "analyzing": "Analyzing your style",
+      "stages": [
+        "Measuring colors",
+        "Checking the band and size",
+        "Understanding your pictures",
+        "Understanding how you write"
+      ],
+      "emptyTitle": "Not analyzed yet",
+      "emptyBody": "You have {{n}} ready posts. Analyze them and review the result.",
+      "needPosts": "Upload and confirm posts first.",
+      "analyze": "Analyze my style",
+      "goUpload": "Upload posts",
+      "basedOn": "Based on {{n}} posts",
+      "rerun": "Re-run analysis",
+      "toCompare": "Compare by eye",
+      "lockHelp": "Any part you confirm or edit is locked, and the next analysis does not change it.",
+      "addPosts": "Add posts",
+      "locked": "Locked",
+      "onlyBand": "Only the band was measured; the rest was not analyzed.",
+      "notAnalyzedBody": "This part was not analyzed. You can fill it in yourself.",
+      "savedLocked": "Saved and locked",
+      "saveLock": "Save and lock",
+      "confirmedLocked": "Confirmed and locked",
+      "confirm": "This is right",
+      "fillIn": "Fill it in",
+      "edit": "Edit",
+      "unlocked": "Unlocked; the next analysis may change it",
+      "unlock": "Unlock",
+      "fontSample": "Your coffee is ready",
+      "moodHelp": "1 to 3",
+      "descriptionHelp": "One short English sentence describing your usual pictures.",
+      "colorN": "Color {{n}}",
+      "removeColor": "Remove color {{n}}",
+      "addColor": "Add color",
+      "phrasesHelp": "Short phrases you use often (6 words at most).",
+      "phraseN": "Phrase {{n}}",
+      "removePhrase": "Remove phrase {{n}}",
+      "addPhrase": "Add phrase"
+    },
+    "source": {
+      "code": "Measured in code",
+      "ai": "From AI analysis",
+      "owner": "Set by you",
+      "not_analyzed": "Not analyzed"
+    },
+    "confidence": {
+      "high": "High confidence",
+      "medium": "Medium confidence",
+      "low": "Low confidence"
+    },
+    "groups": {
+      "palette": {
+        "title": "Colors",
+        "help": "Colors that repeat in your artwork, measured from the artwork only."
+      },
+      "layout": {
+        "title": "Layout",
+        "help": "Where the text, band and logo go."
+      },
+      "photoStyle": {
+        "title": "Photo style",
+        "help": "Lighting, angle and mood."
+      },
+      "writingStyle": {
+        "title": "Writing style",
+        "help": "How you write captions."
+      },
+      "nearestFont": {
+        "title": "Nearest font",
+        "help": "Our closest font to the one in your artwork."
+      },
+      "format": {
+        "title": "Usual size",
+        "help": "The post size you use most."
+      }
+    },
+    "fields": {
+      "text_position": "Text position",
+      "alignment": "Text alignment",
+      "text_weight": "Font weight",
+      "text_style": "Text style",
+      "band_shape": "Band shape",
+      "logo_position": "Logo position",
+      "logo_size": "Logo size",
+      "margins": "Margins",
+      "band": "Band",
+      "text_color": "Text color",
+      "lighting": "Lighting",
+      "angle": "Angle",
+      "saturation": "Saturation",
+      "contrast": "Contrast",
+      "background": "Background",
+      "subject": "Subject",
+      "mood": "Mood",
+      "description": "Picture description",
+      "language": "Language",
+      "formality": "Formality",
+      "sentence_length": "Sentence length",
+      "emoji_use": "Emoji",
+      "hashtag_habit": "Hashtags",
+      "hashtag_position": "Hashtag position",
+      "cta_style": "Call to action",
+      "example_phrasings": "Phrases you use often"
+    },
+    "values": {
+      "text_position": {
+        "top": "Top",
+        "center": "Center",
+        "bottom": "Bottom",
+        "none": "No text",
+        "mixed": "Varies"
+      },
+      "alignment": {
+        "start": "Start",
+        "center": "Center",
+        "end": "End",
+        "mixed": "Varies"
+      },
+      "text_weight": {
+        "light": "Light",
+        "regular": "Regular",
+        "bold": "Bold",
+        "heavy": "Heavy"
+      },
+      "text_style": {
+        "plain": "Plain",
+        "outlined": "Outlined",
+        "shadow": "Shadow",
+        "boxed": "Boxed",
+        "handwritten": "Handwritten"
+      },
+      "band_shape": {
+        "none": "None",
+        "straight": "Straight",
+        "rounded": "Rounded",
+        "diagonal": "Diagonal",
+        "wave": "Wave"
+      },
+      "logo_position": {
+        "top_start": "Top start",
+        "top_end": "Top end",
+        "bottom_start": "Bottom start",
+        "bottom_end": "Bottom end",
+        "center": "Center",
+        "none": "No logo"
+      },
+      "logo_size": {
+        "small": "Small",
+        "medium": "Medium",
+        "large": "Large",
+        "none": "None"
+      },
+      "margins": {
+        "tight": "Tight",
+        "normal": "Normal",
+        "wide": "Wide"
+      },
+      "band": {
+        "top": "Top band",
+        "bottom": "Bottom band",
+        "none": "No band"
+      },
+      "lighting": {
+        "bright": "Bright",
+        "soft": "Soft",
+        "natural": "Natural",
+        "dim": "Dim",
+        "dramatic": "Dramatic",
+        "studio": "Studio"
+      },
+      "angle": {
+        "top_down": "Top down",
+        "eye_level": "Eye level",
+        "close_up": "Close up",
+        "wide": "Wide",
+        "angled": "Angled",
+        "mixed": "Varies"
+      },
+      "saturation": {
+        "muted": "Muted",
+        "natural": "Natural",
+        "vivid": "Vivid"
+      },
+      "contrast": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High"
+      },
+      "background": {
+        "plain": "Plain",
+        "textured": "Textured",
+        "lifestyle": "Lifestyle",
+        "outdoor": "Outdoor",
+        "studio": "Studio",
+        "graphic": "Graphic"
+      },
+      "subject": {
+        "product": "Product",
+        "food": "Food",
+        "drink": "Drink",
+        "people": "People",
+        "place": "Place",
+        "graphic": "Graphic",
+        "text_only": "Text only",
+        "mixed": "Mixed"
+      },
+      "mood": {
+        "warm": "Warm",
+        "cozy": "Cozy",
+        "fresh": "Fresh",
+        "energetic": "Energetic",
+        "calm": "Calm",
+        "luxurious": "Luxurious",
+        "playful": "Playful",
+        "minimal": "Minimal"
+      },
+      "language": {
+        "egyptian": "Egyptian",
+        "msa": "MSA",
+        "english": "English",
+        "mixed": "Mixed"
+      },
+      "formality": {
+        "casual": "Casual",
+        "friendly": "Friendly",
+        "formal": "Formal"
+      },
+      "sentence_length": {
+        "short": "Short",
+        "medium": "Medium",
+        "long": "Long"
+      },
+      "emoji_use": {
+        "none": "None",
+        "few": "A few",
+        "many": "Many"
+      },
+      "hashtag_habit": {
+        "none": "None",
+        "few": "A few",
+        "many": "Many"
+      },
+      "hashtag_position": {
+        "end": "At the end",
+        "inline": "Inline",
+        "none": "None"
+      },
+      "cta_style": {
+        "none": "None",
+        "soft": "Soft",
+        "direct": "Direct",
+        "question": "Question"
+      },
+      "format": {
+        "other": "Other size"
+      }
+    },
+    "compare": {
+      "needProfileTitle": "Analyze your style first",
+      "needProfileBody": "Comparing needs a finished analysis.",
+      "toReview": "Go to review",
+      "failed": "We could not make the sample post, try again",
+      "lockedAll": "Done, your style is locked",
+      "lockedAllBody": "NEXA uses it in your next posts and images.",
+      "oldTitle": "Your previous artwork",
+      "noOld": "No confirmed artwork.",
+      "newTitle": "New sample post",
+      "aiLabel": "AI-made",
+      "making": "Making a sample post",
+      "stages": [
+        "Writing the caption your way",
+        "Preparing the picture in your colors",
+        "Adding the text and band"
+      ],
+      "noImage": "We could not make the image right now, but the caption is ready.",
+      "sampleNote": "This is a sample for comparison only; it is not published anywhere.",
+      "intro": "Make a sample post from this style and compare it with your previous artwork. It costs 2 credits.",
+      "again": "Make another",
+      "make": "Make a sample post",
+      "question": "Does it look like you?",
+      "itsMe": "This looks like me",
+      "adjust": "I want to adjust",
+      "different": "Upload different posts",
+      "itsMeHelp": "\"This looks like me\" locks every part, so the next analysis will not change them unless you unlock them."
+    },
+    "versions": {
+      "emptyTitle": "No versions yet",
+      "emptyBody": "Every analysis or edit makes a new version you can go back to.",
+      "restored": "Restored version {{v}}",
+      "version": "Version {{v}}",
+      "change": {
+        "analysis": "Analysis",
+        "edit": "Edit",
+        "restore": "Restore"
+      },
+      "posts": "{{n}} posts",
+      "current": "Current",
+      "restore": "Restore this version"
+    }
+  }
+}

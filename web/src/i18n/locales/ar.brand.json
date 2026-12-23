@@ -84,6 +84,13 @@
           "premium": "A new experience, crafted with care. Discover it at {{name}}."
         }
       }
+    },
+    "styleLearn": {
+      "title": "ستايل بوستاتك",
+      "none": "ارفع سكرين شوت من بوستات قديمة، وNEXA يتعلم منها شكل تصميمك وطريقة كلامك.",
+      "have": "متعلّم من {{n}} بوست، و{{locked}} من 6 أجزاء متقفلين.",
+      "start": "ابدأ",
+      "open": "افتح"
     }
   }
 }

@@ -648,3 +648,138 @@ export interface Invoice {
   amount: number;
   status: 'paid';
 }
+
+// ---------- Style learning from previous posts ----------
+
+export interface StyleRect {
+  /** Normalized 0..1 on the full screenshot. */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface StyleScreenshot {
+  id: string;
+  status: 'uploaded' | 'cropped' | 'confirmed';
+  width: number;
+  height: number;
+  rects: { artwork: StyleRect; caption: StyleRect } | null;
+  /** Null once the owner confirmed (the original is deleted), unless they chose to keep it. */
+  originalUrl: string | null;
+  artworkUrl: string | null;
+  captionImageUrl: string | null;
+  ocrText: string | null;
+  caption: string | null;
+  keepOriginal: boolean;
+  createdAt: string;
+}
+
+export type StyleGroup = 'palette' | 'layout' | 'photoStyle' | 'format' | 'nearestFont' | 'writingStyle';
+
+export interface StyleBand {
+  present: boolean;
+  position: 'top' | 'bottom' | null;
+  color: string | null;
+  height_ratio: number;
+  seen_in: number;
+}
+
+export interface StyleLayout {
+  text_position: 'top' | 'center' | 'bottom' | 'none' | 'mixed';
+  alignment: 'start' | 'center' | 'end' | 'mixed';
+  text_weight: 'light' | 'regular' | 'bold' | 'heavy';
+  text_style: 'plain' | 'outlined' | 'shadow' | 'boxed' | 'handwritten';
+  text_color: string | null;
+  band_shape: 'none' | 'straight' | 'rounded' | 'diagonal' | 'wave';
+  logo_position: 'top_start' | 'top_end' | 'bottom_start' | 'bottom_end' | 'center' | 'none';
+  logo_size: 'small' | 'medium' | 'large' | 'none';
+  margins: 'tight' | 'normal' | 'wide';
+  band: StyleBand;
+}
+
+export interface StylePhoto {
+  lighting: 'bright' | 'soft' | 'natural' | 'dim' | 'dramatic' | 'studio';
+  angle: 'top_down' | 'eye_level' | 'close_up' | 'wide' | 'angled' | 'mixed';
+  saturation: 'muted' | 'natural' | 'vivid';
+  contrast: 'low' | 'medium' | 'high';
+  background: 'plain' | 'textured' | 'lifestyle' | 'outdoor' | 'studio' | 'graphic';
+  mood: ('warm' | 'cozy' | 'fresh' | 'energetic' | 'calm' | 'luxurious' | 'playful' | 'minimal')[];
+  subject: 'product' | 'food' | 'drink' | 'people' | 'place' | 'graphic' | 'text_only' | 'mixed';
+  description: string;
+}
+
+export interface StyleWriting {
+  language: 'egyptian' | 'msa' | 'english' | 'mixed';
+  formality: 'casual' | 'friendly' | 'formal';
+  sentence_length: 'short' | 'medium' | 'long';
+  emoji_use: 'none' | 'few' | 'many';
+  hashtag_habit: 'none' | 'few' | 'many';
+  hashtag_position: 'end' | 'inline' | 'none';
+  cta_style: 'none' | 'soft' | 'direct' | 'question';
+  example_phrasings: string[];
+}
+
+export interface StylePalette {
+  colors: { hex: string; ratio: number }[];
+  pairs: { background: string; text: string; contrast: number }[];
+}
+
+export type StyleFormat = '1:1' | '4:5' | '9:16' | 'other';
+
+export interface StyleValues {
+  palette: StylePalette;
+  layout: StyleLayout;
+  photoStyle: StylePhoto;
+  format: StyleFormat;
+  nearestFont: string;
+  writingStyle: StyleWriting;
+}
+
+export interface StyleField<G extends StyleGroup = StyleGroup> {
+  value: StyleValues[G] | null;
+  confidence: number | null;
+  source: 'code' | 'ai' | 'owner' | 'not_analyzed';
+  locked: boolean;
+  /** AI was down: what code measured anyway (the band). */
+  measured?: { band: StyleBand };
+}
+
+export interface StyleProfile {
+  version: number;
+  updatedAt: string;
+  analyzedAt: string | null;
+  change: 'analysis' | 'edit' | 'restore';
+  screenshotCount: number;
+  referenceCropIds: string[];
+  aiUnavailable?: boolean;
+  restoredFrom?: number;
+  fields: { [G in StyleGroup]: StyleField<G> };
+}
+
+export type StyleWarning = 'few_screenshots' | 'low_confidence' | 'not_analyzed';
+
+export interface StyleState {
+  profile: StyleProfile | null;
+  screenshots: StyleScreenshot[];
+  confirmedCount: number;
+  minScreenshots: number;
+  maxScreenshots: number;
+  warnings: StyleWarning[];
+}
+
+export interface StyleVersion {
+  version: number;
+  createdAt: string;
+  change: StyleProfile['change'] | null;
+  screenshotCount: number | null;
+}
+
+export interface StyleSample {
+  caption: string;
+  headline: string;
+  image: GeneratedImage | null;
+  imageError: string | null;
+  references: string[];
+  credits: number;
+}

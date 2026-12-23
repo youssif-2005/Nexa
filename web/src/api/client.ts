@@ -1,7 +1,7 @@
 import * as mock from './mock/data';
 import i18n from '@/i18n';
 import { ApiError, atLeast, dataUrlToFile, http } from './http';
-import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, DataInsight, Conversation, ConversationSummary, TelegramConnection, FacebookConnection, ContentPlatform, TelegramLinkCode, TelegramTestResult, ChatbotSettings, BotAnswer, InboxConversation, InboxChannel, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
+import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, DataInsight, Conversation, ConversationSummary, TelegramConnection, FacebookConnection, ContentPlatform, TelegramLinkCode, TelegramTestResult, ChatbotSettings, BotAnswer, InboxConversation, InboxChannel, StyleState, StyleScreenshot, StyleRect, StyleGroup, StyleVersion, StyleSample, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
 
 /**
  * API client. Every screen calls these functions (through the hooks in
@@ -221,6 +221,29 @@ export const api = {
       mirror({ brand: saved });
       return saved;
     },
+  },
+  /** Real: learning the owner's style from screenshots of previous posts (saved with the Brand Kit). */
+  style: {
+    get: () => http<StyleState>('GET', '/brand/style'),
+    upload: (file: File, keepOriginal = false) => {
+      const form = new FormData();
+      form.append('file', file);
+      form.append('keep_original', keepOriginal ? 'true' : 'false');
+      return http<StyleScreenshot>('POST', '/brand/style/screenshots', { form });
+    },
+    remove: (id: string) => http<{ ok: true }>('DELETE', `/brand/style/screenshots/${id}`),
+    crop: (id: string, artwork: StyleRect, caption: StyleRect) => http<StyleScreenshot>('POST', `/brand/style/screenshots/${id}/crops`, { body: { artwork, caption } }),
+    /** Reads the caption crop (free). The owner corrects the text before confirming. */
+    ocr: (id: string) => http<{ text: string; readable: boolean; confidence?: number; aiUnavailable: boolean }>('POST', `/brand/style/screenshots/${id}/ocr`),
+    /** Confirms the crops and the corrected caption; the original screenshot is deleted unless kept. */
+    confirm: (id: string, caption: string, keepOriginal?: boolean) => http<StyleScreenshot>('PUT', `/brand/style/screenshots/${id}/caption`, { body: { caption, keepOriginal } }),
+    analyze: () => http<StyleState>('POST', '/brand/style/analyze'),
+    /** Edits and confirmations lock a group, so later analyses keep it. */
+    update: (change: { edits?: Partial<Record<StyleGroup, unknown>>; confirm?: StyleGroup[]; unlock?: StyleGroup[] }) => http<StyleState>('PATCH', '/brand/style', { body: { edits: {}, confirm: [], unlock: [], ...change } }),
+    versions: () => http<StyleVersion[]>('GET', '/brand/style/versions'),
+    restore: (version: number) => http<StyleState>('POST', `/brand/style/versions/${version}/restore`),
+    /** A new sample post from the profile, to compare with the old ones (2 credits). */
+    sample: () => http<StyleSample>('POST', '/brand/style/sample'),
   },
   plans: {
     list: () => http<Plan[]>('GET', '/plans'),

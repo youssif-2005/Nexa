@@ -114,7 +114,11 @@ def validate_value(group: str, value):
             return value
         if group == "nearestFont":
             return FontValue(font=value).font
-        return VALUE_MODELS[group].model_validate(value).model_dump()
+        out = VALUE_MODELS[group].model_validate(value).model_dump()
+        if group == "palette":  # readable pairs are always computed, never taken from the client
+            out["colors"] = [{**c, "hex": c["hex"].upper()} for c in out["colors"]]
+            out["pairs"] = measure.readable_pairs(out["colors"])
+        return out
     except (ValidationError, ValueError, TypeError):
         raise AppError("validation", 422, {"fields": {group: "invalid"}}) from None
 

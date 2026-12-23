@@ -56,6 +56,8 @@ export const useConversations = () => useQuery({ queryKey: queryKeys.assistant, 
 export const useTelegram = () => useQuery({ queryKey: queryKeys.telegram, queryFn: api.telegram.get });
 export const useFacebook = () => useQuery({ queryKey: ['facebook'], queryFn: api.facebook.get });
 export const useChatbot = () => useQuery({ queryKey: queryKeys.chatbot, queryFn: api.chatbot.get });
+export const useStyle = () => useQuery({ queryKey: ['style'], queryFn: api.style.get });
+export const useStyleVersions = () => useQuery({ queryKey: ['style', 'versions'], queryFn: api.style.versions });
 export const useInbox = () => useQuery({ queryKey: ['inbox'], queryFn: api.inbox.list, refetchInterval: 15_000 });
 export const useNotifyList = () => useQuery({ queryKey: ['notify-me'], queryFn: api.inbox.notifyList });
 

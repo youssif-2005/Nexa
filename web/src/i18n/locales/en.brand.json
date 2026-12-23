@@ -84,6 +84,13 @@
           "premium": "A new experience, crafted with care. Discover it at {{name}}."
         }
       }
+    },
+    "styleLearn": {
+      "title": "Your post style",
+      "none": "Upload screenshots of previous posts and NEXA learns your design and how you write.",
+      "have": "Learned from {{n}} posts; {{locked}} of 6 parts are locked.",
+      "start": "Start",
+      "open": "Open"
     }
   }
 }
