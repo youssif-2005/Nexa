@@ -23,6 +23,7 @@ from app.core.errors import AppError
 from app.core.ids import new_id
 from app.db.scoped import get_scoped, scoped
 from app.models import AssistantConversation, AssistantMessage, CompetitorAnalysisRow, CompetitorRow, DataAnalysis, File
+from app.services import chatbot
 from app.services.analyst import WEEKDAYS, readable, safe_text
 from app.services.brand import get_brand_kit, get_business
 from app.services.posts import counts as post_counts
@@ -375,4 +376,5 @@ def dashboard_data(db: Session, wid: str) -> dict:
         "topProduct": insight["records"][0]["product"] if insight else None,
         "setup": {"dataFile": data_file is not None, "competitors": competitors is not None},
         "posts": post_counts(db, wid),
+        "newMessages": chatbot.new_messages(db, wid),
     }

@@ -246,10 +246,14 @@ Register `{FRONTEND_URL}/api/v1/integrations/facebook/callback` under Facebook L
 | --- | --- | --- | --- |
 | GET / POST | `/integrations/notify-me` | `{channel}` | `string[]` / `ok` |
 | GET / PUT | `/chatbot` | `ChatbotSettings` | same |
-| POST | `/chatbot/import` | | `Partial<ChatbotSettings>` from business profile and sales file |
-| POST | `/chatbot/test` | `{question, settings}` | `BotAnswer` (Haiku, free, rate-limited) |
-| GET | `/inbox` | | `InboxConversation[]` (real Telegram conversations) |
-| GET | `/inbox/{id}` | | `InboxConversation` |
+| POST | `/chatbot/import?lang=ar\|en` | | `Partial<ChatbotSettings>`: city from the business profile, prices from the latest sales file |
+| POST | `/chatbot/test` | `{question, settings}` | `BotAnswer` (Haiku, 0 credits, 10 per minute) |
+| GET | `/inbox` | | `InboxConversation[]` (real Telegram conversations, latest 30 messages each) |
+| GET | `/inbox/{id}` | | `InboxConversation` (marks it read) |
+| POST | `/inbox/{id}/reply` | `{text}` | `InboxConversation` (the owner's reply is sent by the bot on Telegram) |
+| POST | `/inbox/{id}/status` | `{status: bot\|needsYou\|done}` | `InboxConversation` (needsYou keeps the bot quiet in that chat) |
+
+Built in Phase 4e. Customer messages reach the bot through the same Telegram updates as owner approvals; the linked owner chat is never treated as a customer. `/dashboard/data` also returns `newMessages` (customer messages not opened yet).
 
 ## Credits, billing, notifications, dashboard
 

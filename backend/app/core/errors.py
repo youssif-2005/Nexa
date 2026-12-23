@@ -110,6 +110,14 @@ MESSAGES: dict[str, dict[str, str]] = {
         "ar": "الحملة دي اتجدولت خلاص.",
         "en": "This campaign is already scheduled.",
     },
+    "telegram_not_connected": {
+        "ar": "اربط بوت تليجرام الأول من صفحة الربط.",
+        "en": "Connect your Telegram bot first on the Integrations page.",
+    },
+    "reply_not_sent": {
+        "ar": "الرد ما اتبعتش للعميل. ممكن يكون قفل البوت، جرّب تاني بعد شوية.",
+        "en": "The reply was not sent. The customer may have blocked the bot; try again later.",
+    },
     "fb_not_configured": {
         "ar": "ربط فيسبوك لسه مش متظبط على السيرفر (بيانات تطبيق ميتا ناقصة).",
         "en": "Facebook is not set up on the server yet (the Meta app details are missing).",

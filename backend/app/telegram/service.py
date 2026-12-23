@@ -369,7 +369,14 @@ def _on_message(db: Session, conn: ChannelConnection, msg: dict, bot: Bot) -> No
     if str(chat.get("id")) == conn.owner_chat_id and origin.get("type") == "channel":
         c = origin.get("chat") or {}
         conn.detected_channel = {"id": str(c.get("id")), "title": c.get("title"), "username": c.get("username")}
-    # Customer messages are handled by the chatbot in Phase 4e.
+        return
+    from app.services import chatbot
+
+    if conn.owner_chat_id and str(chat.get("id")) == conn.owner_chat_id:
+        if text and not text.startswith("/"):
+            _reply(bot, chat["id"], chatbot.OWNER_HINT)
+        return
+    chatbot.on_customer_message(db, conn, msg, bot)
 
 
 def _on_member(conn: ChannelConnection, change: dict) -> None:
@@ -394,6 +401,7 @@ def _on_member(conn: ChannelConnection, change: dict) -> None:
 def poll_once(db: Session) -> int:
     """Dev mode: fetch pending updates for every connected bot (non-blocking getUpdates). Returns the count."""
     handled = 0
+    db.expire_all()  # act on what the app changed meanwhile (e.g. the owner marked a chat done)
     conns = db.scalars(select(ChannelConnection).where(ChannelConnection.platform == "telegram",
                                                        ChannelConnection.status == "connected")).all()  # fmt: skip
     for conn in conns:

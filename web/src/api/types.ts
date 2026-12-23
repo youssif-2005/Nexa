@@ -85,7 +85,7 @@ export interface Credits {
   renewsAt: string;
 }
 
-export type NotificationKind = 'approval' | 'occasion' | 'publish_failed' | 'credits_low' | 'autopilot_stopped';
+export type NotificationKind = 'approval' | 'occasion' | 'publish_failed' | 'credits_low' | 'autopilot_stopped' | 'message';
 
 export interface AppNotification {
   id: string;
@@ -581,6 +581,15 @@ export interface ChatbotSettings {
   handoverMessage: string;
 }
 
+/** What the test chat gets back. */
+export interface BotAnswer {
+  text: string;
+  /** The bot could not answer from the info and handed the chat to the owner. */
+  handedOver: boolean;
+  /** Which part of the info the answer came from (shown in the test chat). */
+  source?: 'hours' | 'location' | 'menu' | 'faq' | 'greeting';
+}
+
 export type InboxChannel = 'telegram' | 'instagram' | 'facebook' | 'whatsapp';
 
 export interface InboxMessage {
@@ -597,7 +606,8 @@ export interface InboxConversation {
   unread: number;
   status: 'bot' | 'needsYou' | 'done';
   tags: string[];
-  orders: number;
+  /** All messages in the chat (the list shows the latest ones). */
+  messageCount: number;
   firstSeen: string;
   messages: InboxMessage[];
 }

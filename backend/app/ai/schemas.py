@@ -211,6 +211,13 @@ class OccasionCampaignOut(Strict):
     image_prompt: str = Field(max_length=300, description="English picture description, no text in it")
 
 
+class ChatbotReplyOut(Strict):
+    intent: Literal["greeting", "question", "order", "complaint", "other"]
+    answered: bool = Field(description="true only when the reply comes from the business info given")
+    source: Literal["hours", "location", "menu", "faq", "greeting", "none"] = "none"
+    reply: str = Field(default="", max_length=900, description="empty when answered is false")
+
+
 SCHEMAS: dict[str, type[BaseModel]] = {
     "smoke": SmokeOut,
     "brand_kit_build": BrandBuildOut,
@@ -231,4 +238,6 @@ SCHEMAS: dict[str, type[BaseModel]] = {
     "assistant": AssistantReplyOut,
     "autopilot_post": AutopilotPlanOut,
     "occasion_campaign": OccasionCampaignOut,
+    "chatbot_reply": ChatbotReplyOut,
+    "chatbot_test": ChatbotReplyOut,
 }

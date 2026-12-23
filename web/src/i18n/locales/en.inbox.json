@@ -2,7 +2,10 @@
   "inboxPage": {
     "title": "Chatbot and Inbox",
     "description": "A bot that answers your customers on Telegram from your business info, and hands you the questions it isn't sure about.",
-    "tabs": { "bot": "Bot setup", "inbox": "Inbox" },
+    "tabs": {
+      "bot": "Bot setup",
+      "inbox": "Inbox"
+    },
     "telegram": {
       "connectTitle": "Connect a Telegram bot",
       "connectBody": "The same bot publishes your posts and answers your customers.",
@@ -61,27 +64,51 @@
       "body": "Ask like a customer. The bot answers from the settings on screen, even before saving.",
       "placeholder": "Type a question like a customer...",
       "clear": "Clear",
-      "suggestions": ["بتفتحوا الساعة كام؟", "فين مكانكم؟", "اللاتيه بكام؟", "فيه واي فاي؟", "ينفع أجيب تورتة؟"],
+      "suggestions": [
+        "بتفتحوا الساعة كام؟",
+        "فين مكانكم؟",
+        "اللاتيه بكام؟",
+        "فيه واي فاي؟",
+        "ينفع أجيب تورتة؟"
+      ],
       "handedOver": "Handed over to the owner",
       "source": "Answered from: {{source}}",
-      "sources": { "hours": "Hours", "location": "Address", "menu": "Menu", "faq": "Frequent questions", "greeting": "Greeting" }
+      "sources": {
+        "hours": "Hours",
+        "location": "Address",
+        "menu": "Menu",
+        "faq": "Frequent questions",
+        "greeting": "Greeting"
+      }
     },
     "preview": {
-      "label": "Preview of an upcoming feature:",
-      "body": "One inbox for every platform. This is how it will look; replying from here is coming soon.",
+      "label": "Real Telegram messages:",
+      "body": "Customers who message your bot show up here. The bot answers from your info; anything it cannot answer is marked \"needs you\" so you can reply yourself.",
       "emptyTitle": "No messages yet",
       "emptyBody": "When customers message the bot, conversations will show up here.",
       "list": "Conversations",
       "unread_one": "{{count}} unread message",
       "unread_other": "{{count}} unread messages",
       "conversation": "Conversation with {{name}}",
-      "status": { "bot": "Bot is answering", "needsYou": "Needs you", "done": "Done" },
-      "from": { "bot": "Bot", "owner": "You" },
-      "replySoon": "Replying from here is coming soon",
+      "status": {
+        "bot": "Bot is answering",
+        "needsYou": "Needs you",
+        "done": "Done"
+      },
+      "from": {
+        "bot": "Bot",
+        "owner": "You"
+      },
       "customer": "Customer details",
-      "orders": "Orders",
       "firstSeen": "First contact",
-      "tags": "Tags"
+      "tags": "Tags",
+      "replyPlaceholder": "Write your reply…",
+      "replySent": "Reply sent on Telegram",
+      "replyNeedsTelegram": "Connect your Telegram bot to reply from here",
+      "messages": "Messages",
+      "markDone": "Done, let the bot reply again",
+      "markNeedsYou": "I'll reply (pause the bot here)",
+      "loadError": "Could not load the messages"
     },
     "roadmap": {
       "title": "Coming platforms",

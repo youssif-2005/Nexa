@@ -115,7 +115,8 @@
     "occasion": "{{occasion}} campaign is ready for review, {{days}} days left",
     "publish_failed": "A post failed to publish on {{platform}}. Open it and try again",
     "credits_low": "Credits running low: {{left}} left",
-    "autopilot_stopped": "Next week's plan was not made. Open Autopilot to see why"
+    "autopilot_stopped": "Next week's plan was not made. Open Autopilot to see why",
+    "message": "{{customer}} sent a message that needs your reply"
   },
   "assistant": {
     "title": "NEXA Assistant",

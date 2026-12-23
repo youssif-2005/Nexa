@@ -275,6 +275,7 @@ def test_dashboard_data_is_real(owner):
         "topProduct": None,
         "setup": {"dataFile": False, "competitors": False},
         "posts": {"scheduledPosts": 0, "pendingApprovals": 0},
+        "newMessages": 0,
     }
     fid = with_sales(owner)
     analysis = owner.get(f"/api/v1/analyst/files/{fid}/analysis").json()

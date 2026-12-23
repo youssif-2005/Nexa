@@ -48,6 +48,7 @@ class AiResult:
     provider: str
     cost_usd: float
     credits: int
+    call_id: str | None = None
 
 
 def render(task: aicfg.TaskSpec, inputs: dict) -> tuple[str, str]:
@@ -173,7 +174,7 @@ def run_text(
                 credits.commit(db, workspace_id, reserve_id, row.id)
                 return AiResult(
                     data=data, model=row.model, provider=spec.provider,
-                    cost_usd=row.cost_usd, credits=price,
+                    cost_usd=row.cost_usd, credits=price, call_id=row.id,
                 )  # fmt: skip
         raise AppError("ai_unavailable", 503, {"lastError": last_error})
     except BaseException:

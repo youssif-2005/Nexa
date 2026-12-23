@@ -211,6 +211,13 @@ flowchart LR
   F -- no --> I[fallback: handover message or ask for phone, status needsYou, notify owner]
 ```
 
+**Built in Phase 4e** (`app/services/chatbot.py`, decision P4E-CHATBOT):
+- One model call per message (`chatbot_reply`, Haiku, 0 credits, logged in `ai_calls`): the schema returns `intent`, `answered`, `source` and `reply`, so there is no separate `classify_message` call. The prompt gets the owner's info, the last 8 messages (300 chars each) and the new message, each inside `<data>` tags.
+- Not answered (orders, bookings, complaints, anything not in the info), or the AI is down: the fixed handover message (or "leave your phone" for `collect`), status `needsYou`, one notification a day per chat (`message`, also sent to the owner's Telegram). While a chat is `needsYou` the bot stays quiet; the owner replies from the inbox and marks it done.
+- Limits are counted from the stored messages (no counter table): more than 10 customer messages in 10 minutes or 50 in 24 hours, 30 AI replies per chat or 500 per workspace in 24 hours -> one fixed "the owner will reply" message (once a day), no model call, `needsYou`.
+- Bot off: messages are still stored and the owner is notified; nothing is sent. Photos, voice and files: one fixed reply ("I can read text only"), then the owner.
+- The linked owner chat gets a hint instead of bot answers (test from the chatbot page or another account).
+
 ---
 
 ## 6. Time and active hours

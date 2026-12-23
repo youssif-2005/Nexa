@@ -128,7 +128,18 @@ def autopilot_plan(db: Session, job: Job) -> None:
         log.info("autopilot plan %s for %s: %s", job.payload["week"], job.workspace_id, e.code)
 
 
+def chatbot_reply(db: Session, job: Job) -> None:
+    """Answers one customer message from the owner's info, or hands the chat to the owner (Phase 4e)."""
+    from app.services import chatbot
+
+    p = job.payload
+    err = chatbot.reply_job(db, p.get("conversation_id"), p.get("message_id"), job.workspace_id)
+    if err:
+        raise Retry(f"tg_{err}")
+
+
 HANDLERS = {
+    "chatbot_reply": chatbot_reply,
     "publish_post": publish_post,
     "mark_missed": mark_missed,
     "notify_owner": notify_owner,

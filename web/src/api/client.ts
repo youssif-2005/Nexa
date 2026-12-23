@@ -1,8 +1,7 @@
 import * as mock from './mock/data';
-import * as chatbotMock from './mock/chatbot';
 import i18n from '@/i18n';
 import { ApiError, atLeast, dataUrlToFile, http } from './http';
-import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, DataInsight, Conversation, ConversationSummary, TelegramConnection, FacebookConnection, ContentPlatform, TelegramLinkCode, TelegramTestResult, ChatbotSettings, InboxConversation, InboxChannel, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
+import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, DataInsight, Conversation, ConversationSummary, TelegramConnection, FacebookConnection, ContentPlatform, TelegramLinkCode, TelegramTestResult, ChatbotSettings, BotAnswer, InboxConversation, InboxChannel, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
 
 /**
  * API client. Every screen calls these functions (through the hooks in
@@ -96,8 +95,6 @@ interface MockDb {
   competitorAnalysis?: CompetitorAnalysis | null;
   assistant?: Conversation[];
   telegram?: TelegramConnection;
-  chatbot?: ChatbotSettings;
-  notifyMe?: string[];
   /** Set when the plan changes: a new billing cycle starts. */
   credits?: { used: number; renewsAt: string };
   notificationPrefs?: NotificationPrefs;
@@ -114,48 +111,11 @@ const readDb = (): MockDb => {
 
 const writeDb = (db: MockDb) => {
   localStorage.setItem(DB_KEY, JSON.stringify(db));
-  filesMem = null;
   creditsSpent = 0;
   spentBy = {};
 };
 
-/** In-memory file library for this page load. */
-let filesMem: UploadedFile[] | null = null;
-const files = () => {
-  if (!filesMem) {
-    const db = readDb();
-    filesMem = db.isNewAccount ? structuredClone(db.setup?.files ?? []) : structuredClone(mock.demoFiles);
-  }
-  return filesMem;
-};
 
-
-function salesAnalysis(fileId: string): FileAnalysis {
-  const byProduct = [...mock.demoSales].sort((a, b) => b.revenue - a.revenue);
-  const revenue = byProduct.reduce((sum, r) => sum + r.revenue, 0);
-  const orders = mock.demoWeekdays.reduce((sum, d) => sum + d.orders, 0);
-  const months = mock.demoMonthly;
-  const growth = (months[months.length - 1].revenue - months[months.length - 2].revenue) / months[months.length - 2].revenue;
-  const best = [...mock.demoWeekdays].sort((a, b) => b.orders - a.orders)[0];
-  const low = byProduct[byProduct.length - 1];
-  const top = byProduct[0];
-  return {
-    fileId,
-    kind: 'sales',
-    rows: orders,
-    period: { from: '2026-11-01', to: '2026-11-30' },
-    metrics: { revenue, orders, avgOrder: Math.round(revenue / orders), topProduct: top.product, growth },
-    byProduct,
-    byMonth: months,
-    byWeekday: mock.demoWeekdays,
-    insights: [
-      { kind: 'top_product', tone: 'positive', params: { product: top.product, share: top.revenue / revenue } },
-      { kind: 'growth', tone: 'positive', params: { growth } },
-      { kind: 'best_day', tone: 'positive', params: { day: best.day } },
-      { kind: 'low_product', tone: 'attention', params: { product: low.product, share: low.revenue / revenue } },
-    ],
-  };
-}
 
 
 
@@ -219,7 +179,6 @@ const chartTitle = (m: ChatMessage): ChatMessage =>
   m.card?.kind === 'chart' && m.card.source ? { ...m, card: { ...m.card, title: i18n.t(`assistantPage.cards.charts.${m.card.source}`) } } : m;
 
 const uiLang = (): 'ar' | 'en' => (i18n.language === 'en' ? 'en' : 'ar');
-const hasSales = () => files().some((f) => f.status === 'ready' && f.kind !== 'docx');
 
 
 const fileKind = (name: string): UploadedFile['kind'] => (name.toLowerCase().endsWith('.csv') ? 'csv' : name.toLowerCase().endsWith('.docx') ? 'docx' : 'xlsx');
@@ -395,10 +354,10 @@ export const api = {
         topProduct: string | null;
         setup: { dataFile: boolean; competitors: boolean };
         posts: { scheduledPosts: number; pendingApprovals: number };
+        newMessages: number;
       }>('GET', '/dashboard/data');
       const db = readDb();
-      // MOCK until Phase 4e: customer messages.
-      const stats = { ...real.posts, newMessages: db.isNewAccount ? 0 : mock.demoDashboard.newMessages };
+      const stats = { ...real.posts, newMessages: real.newMessages };
       const telegram = await telegramReady();
       const top: Suggestion[] = real.topProduct ? [{ id: 's0', kind: 'post_top_product', params: { product: real.topProduct }, href: '/app/content' }] : [];
       if (!db.isNewAccount) {
@@ -562,34 +521,24 @@ export const api = {
     /** Checks the bot and the channel, then sends a test message to the owner's Telegram. */
     test: () => http<TelegramTestResult>('POST', '/integrations/telegram/test'),
   },
+  /** Real (Phase 4e): the customer bot answers on Telegram from these settings (hard limits on the server). */
   chatbot: {
-    get: () => {
-      const db = readDb();
-      const brand = db.brand ?? mock.demoBrandKit;
-      return respond<ChatbotSettings>(db.chatbot ?? (db.isNewAccount ? chatbotMock.emptyChatbot(brand.tone) : chatbotMock.demoChatbot), 300);
-    },
-    save: (settings: ChatbotSettings) => {
-      writeDbField({ chatbot: settings });
-      return respond(settings, 600);
-    },
+    get: () => http<ChatbotSettings>('GET', '/chatbot'),
+    save: (settings: ChatbotSettings) => http<ChatbotSettings>('PUT', '/chatbot', { body: settings }),
     /** What the business profile and sales sheet already know (to fill the form in one click). */
-    importInfo: () => {
-      const db = readDb();
-      const business = db.business ?? mock.demoBusiness;
-      const products = hasSales() ? salesAnalysis('import').byProduct!.map((p) => `${p.product}: ${Math.round(p.revenue / p.units)} ${uiLang() === 'ar' ? 'ج.م' : 'EGP'}`) : [];
-      return respond(chatbotMock.importFromBusiness(business, products), 700);
-    },
-    /** The test chat answers from the settings on screen, saved or not. */
-    test: (question: string, settings: ChatbotSettings) => respond(chatbotMock.botReply(question, settings), 700),
+    importInfo: () => http<Partial<ChatbotSettings>>('POST', `/chatbot/import?lang=${uiLang()}`),
+    /** The test chat answers from the settings on screen, saved or not (free, rate-limited). */
+    test: (question: string, settings: ChatbotSettings) => http<BotAnswer>('POST', '/chatbot/test', { body: { question, settings } }),
   },
+  /** Real (Phase 4e): Telegram conversations with customers. */
   inbox: {
-    list: () => respond<InboxConversation[]>(readDb().isNewAccount ? [] : chatbotMock.demoInbox, 300),
-    notifyList: () => respond<string[]>(readDb().notifyMe ?? [], 100),
-    notifyMe: (channel: InboxChannel | string) => {
-      const list = readDb().notifyMe ?? [];
-      writeDbField({ notifyMe: list.includes(channel) ? list : [...list, channel] });
-      return respond({ ok: true as const }, 400);
-    },
+    list: () => http<InboxConversation[]>('GET', '/inbox'),
+    /** Opens a chat (marks it read). */
+    open: (id: string) => http<InboxConversation>('GET', `/inbox/${id}`),
+    reply: (id: string, text: string) => http<InboxConversation>('POST', `/inbox/${id}/reply`, { body: { text } }),
+    setStatus: (id: string, status: InboxConversation['status']) => http<InboxConversation>('POST', `/inbox/${id}/status`, { body: { status } }),
+    notifyList: () => http<string[]>('GET', '/integrations/notify-me'),
+    notifyMe: (channel: InboxChannel | string) => http<{ ok: true }>('POST', '/integrations/notify-me', { body: { channel } }),
   },
   autopilot: {
     /** Real: mode, preferences and the pause switch (the kill switch for all publishing). */

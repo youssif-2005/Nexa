@@ -541,3 +541,71 @@ class Notification(WorkspaceScoped, Base):
     dedupe_key: Mapped[str | None] = mapped_column(String(120), unique=True)
     read_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
+
+
+# ---------- Phase 4e: customer chatbot and inbox ----------
+
+
+class ChatbotSettingsRow(WorkspaceScoped, TimestampMixin, Base):
+    """What the customer bot may answer from (one row per workspace). Limits are hard caps (USD cost per reply)."""
+
+    __tablename__ = "chatbot_settings"
+    __table_args__ = (UniqueConstraint("workspace_id"),)
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    hours: Mapped[str] = mapped_column(Text, default="")
+    location: Mapped[str] = mapped_column(Text, default="")
+    menu: Mapped[str] = mapped_column(Text, default="")
+    faqs: Mapped[list] = mapped_column(JSON, default=list)
+    tone: Mapped[str] = mapped_column(String(16), default="friendly")
+    fallback: Mapped[str] = mapped_column(String(16), default="handover")
+    handover_message: Mapped[str] = mapped_column(Text, default="")
+    limits: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+class CustomerConversation(WorkspaceScoped, Base):
+    """One real customer chat (Telegram private chat with the business bot)."""
+
+    __tablename__ = "customer_conversations"
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "channel", "external_chat_id"),
+        Index("ix_customer_conversations_ws_time", "workspace_id", "last_message_at"),
+    )
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    channel: Mapped[str] = mapped_column(String(16), default="telegram")
+    external_chat_id: Mapped[str] = mapped_column(String(32))
+    customer_name: Mapped[str] = mapped_column(String(120), default="")
+    status: Mapped[str] = mapped_column(String(12), default="bot")  # bot | needsYou | done
+    tags: Mapped[list] = mapped_column(JSON, default=list)
+    owner_read_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    first_seen_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
+    last_message_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
+
+
+class CustomerMessage(WorkspaceScoped, Base):
+    __tablename__ = "customer_messages"
+    __table_args__ = (
+        UniqueConstraint("conversation_id", "external_message_id"),
+        Index("ix_customer_messages_conv_time", "conversation_id", "created_at"),
+    )
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    conversation_id: Mapped[str] = mapped_column(String(32), ForeignKey("customer_conversations.id"))
+    role: Mapped[str] = mapped_column(String(10))  # customer | bot | owner
+    text: Mapped[str] = mapped_column(Text)
+    # ai: a model wrote it (counts toward the AI reply limits). note: limit | handover | disabled | unsupported
+    ai: Mapped[bool] = mapped_column(Boolean, default=False)
+    note: Mapped[str | None] = mapped_column(String(16))
+    external_message_id: Mapped[str | None] = mapped_column(String(32))
+    ai_call_id: Mapped[str | None] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
+
+
+class NotifyRequest(WorkspaceScoped, Base):
+    """ "Tell me when this channel is ready" (coming-soon channels)."""
+
+    __tablename__ = "notify_requests"
+    __table_args__ = (UniqueConstraint("workspace_id", "channel"),)
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    channel: Mapped[str] = mapped_column(String(24))
+    user_id: Mapped[str | None] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)

@@ -11,6 +11,7 @@ from app.api.routes import (
     assistant,
     auth,
     brand,
+    chatbot,
     competitors,
     content,
     credits,
@@ -106,6 +107,7 @@ def create_app() -> FastAPI:
         telegram.router,
         occasions.router,
         facebook.router,
+        chatbot.router,
     ):
         app.include_router(r, prefix="/api/v1")
     if not s.is_production:

@@ -209,7 +209,41 @@ def _campaign(inputs):
     }
 
 
+def _norm(t: str) -> str:
+    for a, b in (("أ", "ا"), ("إ", "ا"), ("آ", "ا"), ("ة", "ه"), ("ى", "ي")):
+        t = t.replace(a, b)
+    return t.lower()
+
+
+def _chatbot(inputs):
+    """Keyword answers from the owner's info (the real bot uses a model); never anything that is not there."""
+    q = _norm(inputs.get("message", ""))
+    no = {"intent": "other", "answered": False, "source": "none", "reply": ""}
+    if any(w in q for w in ("اطلب", "اوردر", "طلب", "احجز", "شكوى", "order", "book")):
+        return {**no, "intent": "order"}
+    if q.strip().startswith(("اهلا", "هاي", "سلام", "صباح", "مساء", "hi", "hello")):
+        hi = "أهلاً بيك! تحب تعرف المواعيد ولا المكان ولا المنيو؟"
+        return {"intent": "greeting", "answered": True, "source": "greeting", "reply": hi}
+    for line in (inputs.get("menu") or "").splitlines():
+        name = _norm(line.split(":")[0]).strip()
+        if len(name) > 1 and name in q:
+            return {"intent": "question", "answered": True, "source": "menu", "reply": line.strip()}
+    for f in inputs.get("faqs") or []:
+        words = [w for w in _norm(f.get("q", "")).split() if len(w) > 2]
+        if words and sum(w in q for w in words) >= max(1, len(words) // 2) and f.get("a"):
+            return {"intent": "question", "answered": True, "source": "faq", "reply": f["a"]}
+    checks = (("hours", ("مواعيد", "ميعاد", "فاتحين", "بتفتحو", "بتقفلو", "hours", "open")),
+              ("location", ("فين", "عنوان", "مكان", "لوكيشن", "where", "address")),
+              ("menu", ("منيو", "اسعار", "سعر", "بكام", "menu", "price")))  # fmt: skip
+    for source, words in checks:
+        if any(w in q for w in words) and inputs.get(source):
+            return {"intent": "question", "answered": True, "source": source, "reply": inputs[source]}
+    return {**no, "intent": "question"}
+
+
 FAKE_CONTENT = {
+    "chatbot_reply": _chatbot,
+    "chatbot_test": _chatbot,
     "assistant": _assistant,
     "competitor_profile": _competitor_profile,
     "competitor_analysis": _competitor_analysis,

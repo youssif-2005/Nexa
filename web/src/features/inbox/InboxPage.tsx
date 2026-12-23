@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bell, Bot, Camera, CheckCircle2, Download, Eye, Hand, Inbox, Phone, Plus, Send, Trash2, Users } from 'lucide-react';
+import { Bell, Bot, Camera, CheckCircle2, Download, Hand, Inbox, MessageCircle, Phone, Plus, Send, Trash2, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { formatDate, formatNumber, formatTime } from '@/lib/format';
@@ -15,7 +15,7 @@ import { Card } from '@/components/ui/Card';
 import { ChatPanel } from '@/components/ui/ChatPanel';
 import { Switch } from '@/components/ui/Checkbox';
 import { ChoiceGroup } from '@/components/ui/ChoiceGroup';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { EmptyState, ErrorState } from '@/components/ui/EmptyState';
 import { Field } from '@/components/ui/Field';
 import { Input, Textarea } from '@/components/ui/Input';
 import { SkeletonCard } from '@/components/ui/Skeleton';
@@ -275,15 +275,30 @@ export function ChannelIcon({ channel, className }: { channel: InboxChannel; cla
 
 function InboxPreview() {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [params, setParams] = useSearchParams();
   const inbox = useInbox();
-  const [activeId, setActiveId] = useState<string>();
   const list = inbox.data ?? [];
+  const activeId = params.get('c') ?? undefined;
   const active = list.find((c) => c.id === activeId) ?? list[0];
+  const opened = useRef<string | undefined>(undefined);
+
+  // Opening a chat marks it read on the server (the dashboard count follows).
+  useEffect(() => {
+    if (!active || opened.current === active.id || !active.unread) return;
+    opened.current = active.id;
+    void api.inbox.open(active.id).then((c) => {
+      queryClient.setQueryData<InboxConversation[]>(['inbox'], (old) => old?.map((x) => (x.id === c.id ? { ...c, messages: x.messages.length > c.messages.length ? x.messages : c.messages } : x)));
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
+    });
+  }, [active, queryClient]);
+
+  const select = (id: string) => setParams({ tab: 'inbox', c: id }, { replace: true });
 
   return (
     <div className="flex flex-col gap-6">
       <div role="note" className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-info-soft p-4 text-on-info-soft">
-        <Eye className="size-5 shrink-0" aria-hidden />
+        <MessageCircle className="size-5 shrink-0" aria-hidden />
         <p className="flex-1">
           <span className="font-semibold">{t('inboxPage.preview.label')}</span> {t('inboxPage.preview.body')}
         </p>
@@ -291,11 +306,13 @@ function InboxPreview() {
 
       {inbox.isLoading ? (
         <SkeletonCard />
+      ) : inbox.isError ? (
+        <ErrorState onRetry={() => void inbox.refetch()} />
       ) : !list.length || !active ? (
         <EmptyState icon={<Inbox className="size-6" />} title={t('inboxPage.preview.emptyTitle')} description={t('inboxPage.preview.emptyBody')} />
       ) : (
         <div className="grid overflow-hidden rounded-lg border border-border bg-surface md:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[280px_minmax(0,1fr)_260px]">
-          <ConversationList list={list} activeId={active.id} onSelect={setActiveId} />
+          <ConversationList list={list} activeId={active.id} onSelect={select} />
           <ConversationView conv={active} />
           <CustomerDetails conv={active} />
         </div>
@@ -354,11 +371,56 @@ function ConversationList({ list, activeId, onSelect }: { list: InboxConversatio
 function ConversationView({ conv }: { conv: InboxConversation }) {
   const { t } = useTranslation();
   const lang = useLang();
+  const queryClient = useQueryClient();
+  const telegram = useTelegram();
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState<'reply' | 'status' | null>(null);
+  const canReply = !!telegram.data?.connected;
+
+  const put = (c: InboxConversation) => {
+    queryClient.setQueryData<InboxConversation[]>(['inbox'], (old) => old?.map((x) => (x.id === c.id ? c : x)));
+    void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
+  };
+
+  const send = async (e: FormEvent) => {
+    e.preventDefault();
+    const body = text.trim();
+    if (!body || busy) return;
+    setBusy('reply');
+    try {
+      put(await api.inbox.reply(conv.id, body));
+      setText('');
+      toast({ tone: 'success', title: t('inboxPage.preview.replySent') });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const setStatus = async (status: InboxConversation['status']) => {
+    setBusy('status');
+    try {
+      put(await api.inbox.setStatus(conv.id, status));
+    } finally {
+      setBusy(null);
+    }
+  };
+
   return (
     <section className="flex min-h-[420px] min-w-0 flex-col" aria-label={t('inboxPage.preview.conversation', { name: conv.customer })}>
       <header className="flex flex-wrap items-center gap-2 border-b border-border p-3">
         <bdi className="flex-1 font-semibold text-foreground">{conv.customer}</bdi>
         <StatusBadge status={conv.status} />
+        {conv.status === 'needsYou' ? (
+          <Button variant="secondary" size="sm" loading={busy === 'status'} disabled={!!busy} onClick={() => void setStatus('done')}>
+            <CheckCircle2 className="size-4" aria-hidden />
+            {t('inboxPage.preview.markDone')}
+          </Button>
+        ) : (
+          <Button variant="ghost" size="sm" loading={busy === 'status'} disabled={!!busy} onClick={() => void setStatus('needsYou')}>
+            <Hand className="size-4" aria-hidden />
+            {t('inboxPage.preview.markNeedsYou')}
+          </Button>
+        )}
       </header>
       <ol className="flex flex-1 flex-col gap-3 overflow-y-auto p-4">
         {conv.messages.map((m) => (
@@ -379,12 +441,20 @@ function ConversationView({ conv }: { conv: InboxConversation }) {
           </li>
         ))}
       </ol>
-      <div className="flex items-center gap-2 border-t border-border p-3">
-        <Input disabled placeholder={t('inboxPage.preview.replySoon')} aria-label={t('inboxPage.preview.replySoon')} />
-        <Button disabled size="icon" aria-label={t('a11y.sendMessage')}>
+      <form className="flex items-center gap-2 border-t border-border p-3" onSubmit={(e) => void send(e)}>
+        <Input
+          dir="auto"
+          value={text}
+          maxLength={2000}
+          disabled={!canReply}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={canReply ? t('inboxPage.preview.replyPlaceholder') : t('inboxPage.preview.replyNeedsTelegram')}
+          aria-label={canReply ? t('inboxPage.preview.replyPlaceholder') : t('inboxPage.preview.replyNeedsTelegram')}
+        />
+        <Button type="submit" size="icon" loading={busy === 'reply'} disabled={!canReply || !text.trim() || !!busy} aria-label={t('a11y.sendMessage')}>
           <Send className="rtl-flip size-4" aria-hidden />
         </Button>
-      </div>
+      </form>
     </section>
   );
 }
@@ -406,8 +476,8 @@ function CustomerDetails({ conv }: { conv: InboxConversation }) {
       </div>
       <dl className="flex flex-col gap-3 text-sm">
         <div className="flex justify-between gap-2">
-          <dt className="text-muted-foreground">{t('inboxPage.preview.orders')}</dt>
-          <dd className="tabular font-medium text-foreground">{formatNumber(conv.orders, lang)}</dd>
+          <dt className="text-muted-foreground">{t('inboxPage.preview.messages')}</dt>
+          <dd className="tabular font-medium text-foreground">{formatNumber(conv.messageCount, lang)}</dd>
         </div>
         <div className="flex justify-between gap-2">
           <dt className="text-muted-foreground">{t('inboxPage.preview.firstSeen')}</dt>

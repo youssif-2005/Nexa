@@ -29,7 +29,6 @@ tasks:
   competitor_analysis:   {prompt: competitor_analysis, version: v1, models: [sonnet, haiku, gemini_dev], credits: 2, effort: medium}
   chatbot_reply:         {prompt: chatbot_reply, version: v1, models: [haiku, sonnet], credits: 0, effort: low}
   chatbot_test:          {prompt: chatbot_reply, version: v1, models: [haiku], credits: 0, effort: low}
-  classify_message:      {prompt: classify_message, version: v1, models: [haiku], credits: 0, effort: low}
 
 # Image tasks go through IMAGE_PROVIDER (fake until the real provider is added, decision C18).
 image_tasks:

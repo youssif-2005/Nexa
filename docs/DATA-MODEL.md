@@ -270,6 +270,8 @@ Assistant chats and real customer chats share this table; `kind` separates them.
 ### messages
 `id, workspace_id, conversation_id, role (user|assistant|customer|bot|owner), text, card JSON null, follow_ups JSON null, external_message_id null, ai_call_id null, created_at`. Unique (conversation_id, external_message_id) so a Telegram update processed twice is stored once.
 
+> Built in Phase 4e as their own tables: `customer_conversations` (`channel, external_chat_id, customer_name, status, tags, owner_read_at, first_seen_at, last_message_at`) and `customer_messages` (`role customer|bot|owner, text, ai, note limit|handover|unsupported, external_message_id, ai_call_id`), because the assistant already has its own tables. `notify_requests` (`workspace_id, channel`) stores "notify me". Limits are counted from `customer_messages`, so `chatbot_usage` was not needed.
+
 ### chatbot_settings (one per workspace)
 `workspace_id PK, enabled, hours, location, menu, faqs JSON [{id,q,a}], tone, fallback (handover|collect), handover_message, limits JSON`.
 
