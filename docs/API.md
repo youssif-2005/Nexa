@@ -216,6 +216,18 @@ Pasted text max 6,000 characters per competitor (`validation` with `fields.paste
 
 0 credits, but counts toward the USD caps (`spend_cap` 402). 15 questions/min per workspace (`rate_limited`). Text max 1,000 characters (`validation`), 200 messages per chat (`limit`, `reason: conversation_full`). Chart cards are `{kind: "chart", source: sales_by_product | sales_by_month | sales_by_weekday, data}`, filled by the server from the analysis.
 
+## Facebook Page (META-FB, built)
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/integrations/facebook` | | `{configured, connected, ready, page: {id, name} \| null, choices, lastError, connectedAt, redirectUri}` (never a token) |
+| POST | `/integrations/facebook/connect` | `{consent: true}` | `{url}`: Facebook login with `config_id` and signed `state`; 503 `fb_not_configured` without the Meta app details |
+| GET | `/integrations/facebook/callback` | `code`, `state` (from Meta) | 303 to `/app/integrations?facebook=connected\|choose\|fb_cancelled\|fb_bad_state\|fb_no_pages\|fb_login_failed` |
+| POST | `/integrations/facebook/page` | `{pageId}` | connection (when several Pages were granted) |
+| DELETE | `/integrations/facebook` | | `ok` (the encrypted Page token is deleted) |
+
+Register `{FRONTEND_URL}/api/v1/integrations/facebook/callback` under Facebook Login for Business > Settings > Valid OAuth Redirect URIs.
+
 ## Telegram (Phase 4b, built)
 
 | Method | Path | Body | Returns |

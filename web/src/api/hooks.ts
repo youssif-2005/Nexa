@@ -54,6 +54,7 @@ export const useCompetitors = () => useQuery({ queryKey: queryKeys.competitors, 
 export const useCompetitorAnalysis = () => useQuery({ queryKey: [...queryKeys.competitors, 'analysis'], queryFn: api.competitors.analysis });
 export const useConversations = () => useQuery({ queryKey: queryKeys.assistant, queryFn: api.assistant.conversations });
 export const useTelegram = () => useQuery({ queryKey: queryKeys.telegram, queryFn: api.telegram.get });
+export const useFacebook = () => useQuery({ queryKey: ['facebook'], queryFn: api.facebook.get });
 export const useChatbot = () => useQuery({ queryKey: queryKeys.chatbot, queryFn: api.chatbot.get });
 export const useInbox = () => useQuery({ queryKey: ['inbox'], queryFn: api.inbox.list });
 export const useNotifyList = () => useQuery({ queryKey: ['notify-me'], queryFn: api.inbox.notifyList });

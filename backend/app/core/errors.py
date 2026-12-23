@@ -110,6 +110,10 @@ MESSAGES: dict[str, dict[str, str]] = {
         "ar": "الحملة دي اتجدولت خلاص.",
         "en": "This campaign is already scheduled.",
     },
+    "fb_not_configured": {
+        "ar": "ربط فيسبوك لسه مش متظبط على السيرفر (بيانات تطبيق ميتا ناقصة).",
+        "en": "Facebook is not set up on the server yet (the Meta app details are missing).",
+    },
     "auto_confirm_required": {
         "ar": "النشر التلقائي الكامل محتاج تأكيد صريح منك الأول.",
         "en": "Fully automatic publishing needs your explicit confirmation first.",

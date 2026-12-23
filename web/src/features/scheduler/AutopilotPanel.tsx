@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { formatNumber } from '@/lib/format';
 import { api, ApiError } from '@/api/client';
-import { queryKeys, useAutopilot, useCredits } from '@/api/hooks';
+import { queryKeys, useAutopilot, useCredits, useFacebook } from '@/api/hooks';
 import type { AutopilotMode, AutopilotSettings } from '@/api/types';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -29,6 +29,7 @@ export function AutopilotPanel({ onShowApprovals }: { onShowApprovals: () => voi
   const queryClient = useQueryClient();
   const saved = useAutopilot();
   const credits = useCredits();
+  const facebookReady = !!useFacebook().data?.ready;
   const dayName = useDayName();
   const clock = useClock();
   const id = useId();
@@ -211,8 +212,16 @@ export function AutopilotPanel({ onShowApprovals }: { onShowApprovals: () => voi
             <div className="flex flex-col gap-2">
               <span className="font-semibold text-foreground">{t('scheduler.autopilot.platforms')}</span>
               <div className="flex flex-wrap gap-x-5 gap-y-2">
-                <Checkbox label={t('platforms.telegram')} checked={draft.platforms.includes('telegram')} onCheckedChange={(v) => set({ platforms: v ? ['telegram'] : [] })} />
-                {(['instagram', 'facebook'] as const).map((p) => (
+                {(['telegram', 'facebook'] as const).map((p) => (
+                  <Checkbox
+                    key={p}
+                    label={t(`platforms.${p}`)}
+                    checked={draft.platforms.includes(p)}
+                    disabled={p === 'facebook' && !facebookReady && !draft.platforms.includes('facebook')}
+                    onCheckedChange={(v) => set({ platforms: v ? [...draft.platforms.filter((x) => x !== p), p] : draft.platforms.filter((x) => x !== p) })}
+                  />
+                ))}
+                {(['instagram'] as const).map((p) => (
                   <span key={p} className="inline-flex items-center gap-2">
                     <Checkbox label={t(`platforms.${p}`)} checked={false} disabled />
                     <Badge tone="neutral">{t('scheduler.autopilot.soon')}</Badge>

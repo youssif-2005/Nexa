@@ -2,7 +2,7 @@ import * as mock from './mock/data';
 import * as chatbotMock from './mock/chatbot';
 import i18n from '@/i18n';
 import { ApiError, atLeast, dataUrlToFile, http } from './http';
-import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, DataInsight, Conversation, ConversationSummary, TelegramConnection, TelegramLinkCode, TelegramTestResult, ChatbotSettings, InboxConversation, InboxChannel, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
+import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, DataInsight, Conversation, ConversationSummary, TelegramConnection, FacebookConnection, TelegramLinkCode, TelegramTestResult, ChatbotSettings, InboxConversation, InboxChannel, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
 
 /**
  * API client. Every screen calls these functions (through the hooks in
@@ -165,6 +165,12 @@ const telegramReady = () =>
   http<TelegramConnection>('GET', '/integrations/telegram')
     .then((c) => !!c.ready)
     .catch(() => false);
+const facebookReady = () =>
+  http<FacebookConnection>('GET', '/integrations/facebook')
+    .then((c) => !!c.ready)
+    .catch(() => false);
+/** Posts can go out somewhere (Telegram channel or Facebook Page). */
+const anyChannelReady = async () => (await Promise.all([telegramReady(), facebookReady()])).some(Boolean);
 
 
 const planCredits: Record<User['plan'], number> = { free: 30, pro: 400, business: 1500 };
@@ -539,6 +545,14 @@ export const api = {
     restore: (conv: Conversation) => http<ConversationSummary>('POST', `/assistant/conversations/${conv.id}/restore`).then(() => ({ ok: true as const })),
   },
   /** Real since Phase 4b. The token goes in once; only its mask ever comes back. */
+  /** Facebook Page publishing (real): login on Facebook, pick a page, publish through the same queue. */
+  facebook: {
+    get: () => http<FacebookConnection>('GET', '/integrations/facebook'),
+    /** The Facebook login address; the browser goes there and comes back to /app/integrations?facebook=... */
+    connect: () => http<{ url: string }>('POST', '/integrations/facebook/connect', { body: { consent: true } }),
+    choosePage: (pageId: string) => http<FacebookConnection>('POST', '/integrations/facebook/page', { body: { pageId } }),
+    disconnect: () => http<{ ok: true }>('DELETE', '/integrations/facebook'),
+  },
   telegram: {
     get: () => http<TelegramConnection>('GET', '/integrations/telegram'),
     connect: (token: string, consent: boolean) => http<TelegramConnection>('POST', '/integrations/telegram', { body: { token: token.trim(), consent } }),
@@ -616,7 +630,7 @@ export const api = {
     },
     ideas: () => http<string[]>('GET', '/content/ideas'),
     /** Real: whether scheduling can publish (Telegram bot and channel ready). */
-    canSchedule: telegramReady,
+    canSchedule: anyChannelReady,
   },
   images: {
     list: () => http<GeneratedImage[]>('GET', '/images'),

@@ -88,6 +88,8 @@ Guards (in `automation/state.py`, the only code allowed to change `posts.status`
 
 ## 4. Channel adapters
 
+Facebook Pages are real since decision META-FB (`app/facebook/service.py` `FacebookAdapter`): text to `/{page}/feed`, image upload to `/{page}/photos`. Meta transient errors and network failures before sending are retried; error 190 (expired or revoked token) marks the connection and stops; a timeout after sending is `unknown_outcome` (never resent).
+
 ```python
 class ChannelAdapter(Protocol):
     platform: str

@@ -333,10 +333,11 @@ def approve(db: Session, ctx, key: str, body: dict) -> list[dict]:
         ann = body.get("announcement") or {}
         pieces.append({"caption": ann.get("text", ""), "scheduledAt": ann.get("scheduledAt")})
     made = []
-    for p in pieces:
-        made.append(posts.create(db, ctx.wid, ctx.user.id, {
-            **p, "platform": "telegram", "source": "occasion", "sensitive": o.sensitive, "occasionId": o.key,
-        }))  # fmt: skip
+    for platform in posts.target_platforms(db, ctx.wid):
+        for p in pieces:
+            made.append(posts.create(db, ctx.wid, ctx.user.id, {
+                **p, "platform": platform, "source": "occasion", "sensitive": o.sensitive, "occasionId": o.key,
+            }))  # fmt: skip
     row.status = "scheduled"
     db.commit()
     return made

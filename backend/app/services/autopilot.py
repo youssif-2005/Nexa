@@ -30,6 +30,7 @@ from app.occasions.catalog import dates_for, relevant
 from app.services import credits
 from app.services.brand import get_brand_kit, get_business
 from app.services.notify import notify
+from app.services.posts import target_platforms
 
 log = logging.getLogger("nexa.autopilot")
 
@@ -187,7 +188,7 @@ def plan_week(db: Session, wid: str, week: str, *, trigger: str = "weekly", user
         brand = get_brand_kit(db, wid) or {}
         result = run_text(
             db, task=TASK, workspace_id=wid, user_id=user_id, charge=False,
-            inputs={"slots": slot_info, "recent": _recent(db, wid), "platform": "telegram",
+            inputs={"slots": slot_info, "recent": _recent(db, wid), "platform": " + ".join(target_platforms(db, wid)),
                     "brand": brand or None, "business": get_business(db, wid),
                     "language": brand.get("language", "egyptian")},
         )  # fmt: skip
@@ -196,13 +197,15 @@ def plan_week(db: Session, wid: str, week: str, *, trigger: str = "weekly", user
         if len(texts) != len(times) or len(set(texts)) != len(texts) or len(set(topics)) != len(topics):
             raise AppError("ai_unavailable", 503, {"lastError": "plan_incomplete"})
         made: list[Post] = []
+        targets = target_platforms(db, wid)  # the same post goes to every chosen platform (charged once)
         for at, d, text in zip(times, local_days, texts, strict=True):
             sensitive = d in occ and occ[d].sensitive
-            p = Post(id=new_id("pst"), workspace_id=wid, caption=text[:4000], platform="telegram", scheduled_at=at,
-                     source="autopilot", sensitive=sensitive, occasion_id=occ[d].key if d in occ else None,
-                     created_by=user_id, created_at=clock.now())  # fmt: skip
-            state.create(db, p, _status_for(settings, sensitive), "autopilot", reason=f"plan:{week}")
-            made.append(p)
+            for platform in targets:
+                p = Post(id=new_id("pst"), workspace_id=wid, caption=text[:4000], platform=platform, scheduled_at=at,
+                         source="autopilot", sensitive=sensitive, occasion_id=occ[d].key if d in occ else None,
+                         created_by=user_id, created_at=clock.now())  # fmt: skip
+                state.create(db, p, _status_for(settings, sensitive), "autopilot", reason=f"plan:{week}")
+                made.append(p)
         run.status, run.posts = "done", len(made)
         db.commit()  # the whole plan at once
         credits.commit(db, wid, reserve_id, None)

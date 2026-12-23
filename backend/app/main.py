@@ -15,6 +15,7 @@ from app.api.routes import (
     content,
     credits,
     dev,
+    facebook,
     files,
     images,
     occasions,
@@ -91,6 +92,7 @@ def create_app() -> FastAPI:
         posts.router,
         telegram.router,
         occasions.router,
+        facebook.router,
     ):
         app.include_router(r, prefix="/api/v1")
     if not s.is_production:

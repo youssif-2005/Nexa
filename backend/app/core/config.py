@@ -57,6 +57,14 @@ class Settings(BaseSettings):
     telegram_api_base: str = "https://api.telegram.org"
     telegram_mode: str = "polling"  # polling (dev, the worker calls getUpdates) | webhook (production)
     public_base_url: str = ""  # https URL of this API, needed for webhook mode
+    # Facebook Page publishing (Meta app with Facebook Login for Business). The secret never leaves the server;
+    # page tokens are stored encrypted with telegram_token_encryption_key.
+    meta_app_id: str = ""
+    meta_app_secret: str = Field(default="", repr=False)
+    meta_config_id: str = ""
+    meta_graph_version: str = "v27.0"
+    meta_graph_base: str = "https://graph.facebook.com"
+    meta_dialog_base: str = "https://www.facebook.com"
 
     # Plans (decision C10): switch off to let every plan use every feature.
     plan_limits_enforced: bool = True

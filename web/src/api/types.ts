@@ -535,6 +535,23 @@ export interface TelegramConnection {
   ready?: boolean;
 }
 
+/** Facebook Page connection (Meta app with Facebook Login for Business). Tokens never reach the browser. */
+export interface FacebookConnection {
+  /** The server has the Meta app details (META_APP_ID, META_APP_SECRET, META_CONFIG_ID). */
+  configured: boolean;
+  connected: boolean;
+  /** Posts can go out to the page. */
+  ready: boolean;
+  page: { id: string; name: string } | null;
+  /** Several pages were granted: the owner picks one. */
+  choices: { id: string; name: string }[] | null;
+  /** invalid_token (connect again), fb_permission... */
+  lastError: string | null;
+  connectedAt: string | null;
+  /** The exact Valid OAuth Redirect URI to register in Meta. */
+  redirectUri: string;
+}
+
 export interface TelegramLinkCode {
   code: string;
   /** Opens the bot in Telegram with the code filled in. */

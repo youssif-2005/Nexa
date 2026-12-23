@@ -12,9 +12,10 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { toast } from '@/stores/toast';
 import { ChannelIcon } from '@/features/inbox/InboxPage';
+import { FacebookSetup } from './FacebookSetup';
 import { TelegramSetup as TelegramCard } from './TelegramSetup';
 
-const soon: Exclude<InboxChannel, 'telegram'>[] = ['facebook', 'instagram', 'whatsapp'];
+const soon: Exclude<InboxChannel, 'telegram'>[] = ['instagram', 'whatsapp'];
 
 export function IntegrationsPage() {
   const { t } = useTranslation();
@@ -33,7 +34,10 @@ export function IntegrationsPage() {
           <Badge tone={connected ? 'success' : 'neutral'}>{t(connected ? 'integrationsPage.status.connected' : 'integrationsPage.status.notConnected')}</Badge>
         </div>
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-          <TelegramCard />
+          <div className="flex flex-col gap-6">
+            <TelegramCard />
+            <FacebookSetup />
+          </div>
           <Permissions />
         </div>
         {connected && (
@@ -124,7 +128,7 @@ function ComingSoon() {
         </h2>
         <p className="text-sm text-muted-foreground">{t('integrationsPage.soonBody')}</p>
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2">
         {soon.map((c) => {
           const asked = notify.data?.includes(c);
           return (

@@ -102,6 +102,32 @@
       "disconnectTitle": "Disconnect the Telegram bot?",
       "disconnectBody": "We delete the token. The bot stops answering customers, and scheduled posts will not go out until you connect it again.",
       "disconnected": "Bot disconnected and token deleted"
+    },
+    "facebook": {
+      "title": "Facebook Page",
+      "subtitle": "NEXA publishes your posts on your Page after your approval.",
+      "notConfigured": "Facebook is not set up on the server yet. Add META_APP_ID, META_APP_SECRET and META_CONFIG_ID to backend/.env and restart the server.",
+      "redirectHint": "Redirect URI to register in Meta:",
+      "consent": "I agree that NEXA may publish to the Page I choose. Nothing is published without my approval or Autopilot turned on.",
+      "connect": "Connect Facebook",
+      "connecting": "Opening Facebook...",
+      "chooseTitle": "Choose the Page your posts go to",
+      "choose": "Use this Page",
+      "connectedTo": "Connected to {{name}}",
+      "disconnect": "Disconnect Facebook",
+      "disconnectTitle": "Disconnect the Facebook Page?",
+      "disconnectBody": "Posts scheduled for Facebook will not be published until you connect again.",
+      "devNote": "The app is in development mode: posts are only visible to people with a role on the Meta app until Meta approves it.",
+      "reconnect": "The Facebook connection expired or was revoked. Connect again.",
+      "result": {
+        "connected": "Facebook Page connected",
+        "choose": "Choose the Page you want",
+        "fb_cancelled": "Facebook connection was cancelled",
+        "fb_bad_state": "The connection expired, try again",
+        "fb_no_pages": "No Page you can post on. Make sure you picked a Page you manage",
+        "fb_login_failed": "Facebook refused the connection. Check the app details and the redirect URI",
+        "fb_not_configured": "Facebook is not set up on the server"
+      }
     }
   }
 }

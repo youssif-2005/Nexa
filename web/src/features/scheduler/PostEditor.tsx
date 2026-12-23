@@ -3,8 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Clock, Hash } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
-import { queryKeys, useBestTime, useImages } from '@/api/hooks';
-import type { ScheduledPost } from '@/api/types';
+import { queryKeys, useBestTime, useFacebook, useImages } from '@/api/hooks';
+import type { ContentPlatform, ScheduledPost } from '@/api/types';
 import { Button } from '@/components/ui/Button';
 import { ChoiceGroup } from '@/components/ui/ChoiceGroup';
 import { Dialog } from '@/components/ui/Dialog';
@@ -53,6 +53,9 @@ export function PostEditor({ open, onOpenChange, post, initialCaption }: { open:
   const [image, setImage] = useState('none');
   const [date, setDate] = useState('');
   const [time, setTime] = useState('19:00');
+  const [platform, setPlatform] = useState<ContentPlatform>('telegram');
+  const facebook = useFacebook();
+  const facebookReady = !!facebook.data?.ready;
   const [errors, setErrors] = useState<{ caption?: string; when?: string }>({});
   const [busy, setBusy] = useState<'draft' | 'save' | null>(null);
   const [tagsBusy, setTagsBusy] = useState(false);
@@ -66,11 +69,13 @@ export function PostEditor({ open, onOpenChange, post, initialCaption }: { open:
       setImage(post.imageUrl ?? 'none');
       setDate(toDateValue(d));
       setTime(toTimeValue(d));
+      setPlatform(post.platform === 'facebook' ? 'facebook' : 'telegram');
     } else {
       setCaption(initialCaption ?? '');
       setImage('none');
       setDate(toDateValue(nextDay(best.data?.day ?? 4)));
       setTime(best.data?.time ?? '19:00');
+      setPlatform('telegram');
     }
   }, [open, post, best.data, initialCaption]);
 
@@ -109,10 +114,10 @@ export function PostEditor({ open, onOpenChange, post, initialCaption }: { open:
       if (post) {
         // A missed or failed post moved to a new time goes back into the queue, approved.
         const status = queueStatuses.includes(post.status) ? post.status : 'scheduled';
-        await api.posts.update(post.id, { caption: caption.trim(), imageUrl, scheduledAt: at.toISOString(), status });
+        await api.posts.update(post.id, { caption: caption.trim(), imageUrl, scheduledAt: at.toISOString(), status, platform });
         toast({ tone: 'success', title: t('scheduler.editor.updated') });
       } else {
-        const created = await api.posts.create({ caption: caption.trim(), imageUrl, platform: 'telegram', scheduledAt: at.toISOString(), draft: mode === 'draft' });
+        const created = await api.posts.create({ caption: caption.trim(), imageUrl, platform, scheduledAt: at.toISOString(), draft: mode === 'draft' });
         toast({ tone: 'success', title: mode === 'draft' ? t('scheduler.editor.draftSaved') : t('scheduler.editor.created', { when: when(created.scheduledAt) }) });
       }
       invalidate();
@@ -160,7 +165,13 @@ export function PostEditor({ open, onOpenChange, post, initialCaption }: { open:
           <PostThumb post={{ imageUrl: image === 'none' ? undefined : image }} className="mb-6 size-14" />
         </div>
 
-        <ChoiceGroup legend={t('scheduler.editor.platform')} options={[{ value: 'telegram', label: t('platforms.telegram') }]} value="telegram" onChange={() => undefined} help={t('scheduler.editor.platformSoon')} />
+        <ChoiceGroup
+          legend={t('scheduler.editor.platform')}
+          options={[{ value: 'telegram', label: t('platforms.telegram') }, ...(facebookReady || platform === 'facebook' ? [{ value: 'facebook', label: t('platforms.facebook') }] : [])]}
+          value={platform}
+          onChange={(v) => setPlatform(v as ContentPlatform)}
+          help={facebookReady ? undefined : t('scheduler.editor.platformSoon')}
+        />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t('scheduler.editor.date')} error={errors.when}>

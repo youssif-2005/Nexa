@@ -77,6 +77,17 @@ def _check_image(image: str | None) -> str | None:
     raise AppError("validation", 422, {"fields": {"imageUrl": "invalid"}})
 
 
+PUBLISHABLE = ("telegram", "facebook")
+
+
+def target_platforms(db: Session, wid: str) -> list[str]:
+    """Where Autopilot and occasion campaigns publish: the platforms ticked in the Autopilot settings that NEXA
+    can publish to (Telegram, Facebook Page), Telegram when none is ticked."""
+    s = db.get(AutomationSettings, wid)
+    chosen = [p for p in PUBLISHABLE if s is not None and p in (s.platforms or [])]
+    return chosen or ["telegram"]
+
+
 def list_posts(db: Session, wid: str) -> list[dict]:
     q = scoped(Post, wid).where(Post.deleted_at.is_(None), Post.status != "rejected")
     return [out(p) for p in db.scalars(q.order_by(Post.scheduled_at))]
@@ -307,7 +318,7 @@ def save_settings(db: Session, wid: str, body: dict) -> dict:
     s.posts_per_week = max(1, min(14, int(body.get("postsPerWeek", s.posts_per_week))))
     s.days = sorted({int(d) for d in body.get("days", s.days) if 0 <= int(d) <= 6})
     s.times = sorted({t for t in body.get("times", s.times) if _hhmm(t)})
-    s.platforms = [p for p in body.get("platforms", s.platforms) if p in {"telegram", "facebook", "instagram"}]
+    s.platforms = [p for p in body.get("platforms", s.platforms) if p in PUBLISHABLE]
     if "paused" in body:
         db.get(Workspace, wid).automation_paused = bool(body["paused"])
     db.commit()

@@ -1,4 +1,5 @@
-"""Channel adapters (AUTOMATION.md section 4). Telegram is real since Phase 4b (app.telegram.service); other
+"""Channel adapters (AUTOMATION.md section 4). Telegram is real since Phase 4b (app.telegram.service), Facebook
+Pages since decision META-FB (app.facebook.service); other
 platforms fail with `not_connected` (no retries). Tests can register a fake adapter with `set_adapter`."""
 
 from dataclasses import dataclass
@@ -55,4 +56,8 @@ def adapter_for(platform: str) -> ChannelAdapter:
         from app.telegram.service import TelegramAdapter
 
         return TelegramAdapter()
+    if platform == "facebook":
+        from app.facebook.service import FacebookAdapter
+
+        return FacebookAdapter()
     return NotConnected(platform)

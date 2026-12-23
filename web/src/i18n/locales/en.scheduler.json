@@ -138,7 +138,7 @@
       "created": "Post scheduled for {{when}}",
       "draftSaved": "Saved as draft",
       "updated": "Changes saved",
-      "platformSoon": "Instagram and Facebook are coming soon.",
+      "platformSoon": "Facebook is available once you connect your Page in Integrations. Instagram soon.",
       "bestTimeMeasured": "Best time for your audience: {{day}} {{time}}"
     }
   }
