@@ -263,11 +263,15 @@ def generate(db, ctx, product_id: str, body, lang: str = "ar") -> dict:
                 # Smart blend: when the model drew the real product faithfully (found by its own features and close
                 # to the photo) its drawing is kept, since its light and shadows already belong to the scene;
                 # otherwise the real cutout goes back in its place.
-                diff = blend.changed(pixels, pic, loc.box) if loc.method == "features" else 1.0
+                # When the model drew it from another angle (found only by color, or not found) a flat paste would
+                # look fake in its perspective: its drawing is kept and the owner is asked to check it.
+                diff = blend.changed(pixels, pic, loc.box) if loc.method == "features" else None
                 quality["productChange"] = diff
-                if diff <= FAITHFUL_LIMIT:
+                if diff is None or diff <= FAITHFUL_LIMIT:
                     out, box = pic, loc.box
                     quality["productSource"] = "model"
+                    if diff is None:
+                        flags = [f for f in flags if f != "product_position_guessed"] + ["check_product"]
                 else:
                     shadow = tuple(int(v * 0.35) for v in roles.deep)
                     out, box = blend.blend(pic, pixels, loc, shadow=shadow, recolor=kind.recolor)
