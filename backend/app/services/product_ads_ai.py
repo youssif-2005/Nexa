@@ -39,6 +39,13 @@ log = logging.getLogger("nexa.product_ads_ai")
 
 TASK = "product_ad_ai"
 CHANGED_LIMIT = 0.45  # above this the drawn product is too different from the real one
+FAITHFUL_LIMIT = 0.22  # at or below this (and found by its own features) the model's product is kept as drawn
+# The look every AI picture aims for: a real ad shoot, not a flat graphic.
+PHOTO_DIRECTION = (
+    "High-end advertising photograph shot by a professional studio: soft key light with a gentle rim light, "
+    "realistic shadows and reflections, rich true textures, shallow depth of field, crisp focus on the product, "
+    "refined color grading, premium and appetizing feel"
+)
 
 CLOSENESS_WORDS = {
     "close": "Follow the style of the reference design closely: the same kind of background, surfaces, decorations, "
@@ -101,7 +108,14 @@ def _requested(tpl: dict | None, w: int, h: int) -> blend.Box:
 
 
 def prompt_for(
-    mode: str, kind: kinds.Kind, recipe: str | None, closeness: str, twist: str, refs: int, redraw: bool
+    mode: str,
+    kind: kinds.Kind,
+    recipe: str | None,
+    closeness: str,
+    twist: str,
+    refs: int,
+    redraw: bool,
+    palette: list[str] | None = None,
 ) -> str:
     """The picture prompt. Reference 1..refs-1 are designs, the last reference is the product."""
     product_ref = f"image {refs}"
@@ -110,23 +124,26 @@ def prompt_for(
             "Recreate image 1 as a new, clean ad design. Keep its layout, background, surfaces, decorations, "
             "colors and lighting as they are",
             f"Replace the main product of image 1 with {kind.words} shown in {product_ref}, at the same place and "
-            "size, with natural light and a soft contact shadow",
+            "size, lit by the same light as the scene, with matching shadows and reflections so it truly sits in it",
             "Remove every text, number, price, phone number and logo from the design and leave those areas as "
             "clean background",
         ]
         if recipe:
             bits.append(f"The design: {recipe}")
+        bits.append(PHOTO_DIRECTION)
     else:
         bits = [CLOSENESS_WORDS.get(closeness, CLOSENESS_WORDS["balanced"])]
         if recipe:
             bits.append(f"The reference design: {recipe}")
         bits += [
             f"This picture: {twist}",
-            f"Place {kind.words} shown in {product_ref} in the lower middle, about 55% of the picture's width, "
-            "sharp and well lit, with a natural contact shadow",
+            f"The hero is {kind.words} shown in {product_ref}: in the lower middle, about 55% of the picture's width, "
+            "lit by the scene's light, with a natural contact shadow and reflections, its edges clean and believable",
             "Leave calm, empty space at the top for a headline added later",
-            "Professional commercial ad design and product photography",
+            PHOTO_DIRECTION,
         ]
+        if palette:
+            bits.append("Brand color palette for the scene and props: " + ", ".join(palette[:3]))
     bits.append(kind.prompt_care if not redraw else kind.prompt_care + " Draw it photorealistically")
     return (". ".join(bits) + f". {NO_TEXT_SUFFIX}")[:1800]
 
@@ -200,7 +217,14 @@ def generate(db, ctx, product_id: str, body, lang: str = "ar") -> dict:
         recipe = ((tpl or {}).get("recipe") or {}).get("prompt")
         job = ImageJob(
             prompt=prompt_for(
-                body.mode, kind, recipe, body.closeness, TWISTS[i % len(TWISTS)], len(refs), body.redrawProduct
+                body.mode,
+                kind,
+                recipe,
+                body.closeness,
+                TWISTS[i % len(TWISTS)],
+                len(refs),
+                body.redrawProduct,
+                palette,
             ),
             style="photo",
             width=w,
@@ -236,8 +260,18 @@ def generate(db, ctx, product_id: str, body, lang: str = "ar") -> dict:
                     flags.append("product_changed")
                 out, box = pic, loc.box
             else:
-                shadow = tuple(int(v * 0.35) for v in roles.deep)
-                out, box = blend.blend(pic, pixels, loc, shadow=shadow, recolor=kind.recolor)
+                # Smart blend: when the model drew the real product faithfully (found by its own features and close
+                # to the photo) its drawing is kept, since its light and shadows already belong to the scene;
+                # otherwise the real cutout goes back in its place.
+                diff = blend.changed(pixels, pic, loc.box) if loc.method == "features" else 1.0
+                quality["productChange"] = diff
+                if diff <= FAITHFUL_LIMIT:
+                    out, box = pic, loc.box
+                    quality["productSource"] = "model"
+                else:
+                    shadow = tuple(int(v * 0.35) for v in roles.deep)
+                    out, box = blend.blend(pic, pixels, loc, shadow=shadow, recolor=kind.recolor)
+                    quality["productSource"] = "real"
             if body.mode == "ai_scene" and design is not None:
                 c = blend.closeness(out, _cover(design, w, h), ignore=box)
                 quality["closenessCheck"] = c
