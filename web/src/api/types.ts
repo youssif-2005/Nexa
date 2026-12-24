@@ -389,6 +389,8 @@ export interface ProductAdRequest {
   /** AI path only: 1 to 4 pictures. */
   count: number;
   closeness: 'close' | 'balanced' | 'bold';
+  /** AI paths: an ad shoot, or a real-life photo like the owner's own posts. */
+  look: 'studio' | 'natural';
   /** AI path: keep the product as the model drew it (checked), instead of putting the real photo back. */
   redrawProduct: boolean;
 }

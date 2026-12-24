@@ -70,6 +70,9 @@ class ProductAdIn(BaseModel):
     count: int = Field(default=1, ge=1, le=4)
     closeness: Literal["close", "balanced", "bold"] = "balanced"
     redrawProduct: bool = False  # noqa: N815  True: keep the product as the model drew it (checked)
+    # AI paths: "studio" = an ad shoot; "natural" = a real-life photo (real place, daylight, hands if the old design
+    # has them), like the owner's own photos.
+    look: Literal["studio", "natural"] = "studio"
 
 
 def _price_credits() -> int:

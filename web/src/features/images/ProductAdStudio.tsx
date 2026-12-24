@@ -40,6 +40,7 @@ export function ProductAdStudio() {
   const [format, setFormat] = useState<ProductAdFormat>('4:5');
   const [count, setCount] = useState(1);
   const [closeness, setCloseness] = useState<ProductAdRequest['closeness']>('balanced');
+  const [look, setLook] = useState<ProductAdRequest['look']>('studio');
   const [redraw, setRedraw] = useState(false);
   const [logo, setLogo] = useState(false);
   const [text, setText] = useState<ProductAdRequest['text']>({ headline: true, price: false, tagline: false, cta: false });
@@ -77,7 +78,7 @@ export function ProductAdStudio() {
     if (!append) setResults([]);
     try {
       const body: ProductAdRequest = {
-        format, text, logo, closeness, redrawProduct: redraw,
+        format, text, logo, closeness, look, redrawProduct: redraw,
         mode: ai ? (path as 'ai_same' | 'ai_scene') : 'real_photo',
         style: path === 'template' ? 'template' : 'quick',
         count: ai ? n : 1,
@@ -119,6 +120,9 @@ export function ProductAdStudio() {
         onChange={(v) => setPath(v as Path)}
         options={(['quick', 'template', 'ai_same', 'ai_scene'] as const).map((p) => ({ value: p, label: t(`images.productAd.paths.${p}.label`), description: t(`images.productAd.paths.${p}.body`) }))}
       />
+      {ai && (
+        <ChoiceGroup legend={t('images.productAd.look')} value={look} onChange={(v) => setLook(v as ProductAdRequest['look'])} options={(['studio', 'natural'] as const).map((l) => ({ value: l, label: t(`images.productAd.looks.${l}`) }))} />
+      )}
       {path === 'ai_scene' && (
         <ChoiceGroup legend={t('images.productAd.closeness')} value={closeness} onChange={(v) => setCloseness(v as ProductAdRequest['closeness'])} options={(['close', 'balanced', 'bold'] as const).map((c) => ({ value: c, label: t(`images.productAd.closenessLevels.${c}`) }))} />
       )}

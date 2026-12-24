@@ -179,6 +179,11 @@
         "too_close": "This design is very close to your old design.",
         "too_far": "This design is a bit far from your brand's style.",
         "check_product": "The model drew your product from another angle, so we kept its drawing. Compare it with your real product before posting."
+      },
+      "look": "Photo look",
+      "looks": {
+        "studio": "Ad shoot (studio)",
+        "natural": "Natural, like your photos"
       }
     }
   }

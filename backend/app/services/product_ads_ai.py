@@ -30,7 +30,7 @@ from app.images import product_ad as pa
 from app.images.overlay import to_jpeg
 from app.images.providers import NO_TEXT_SUFFIX, ImageJob, get_image_provider
 from app.models import AiCall, BrandKit, GeneratedImageRow
-from app.services import credits, images
+from app.services import credits, cutout, images
 from app.services import product_ads as base
 from app.services import products as prod
 from app.services.files import storage_path
@@ -55,6 +55,12 @@ CLOSENESS_WORDS = {
     "bold": "Keep only the brand palette and mood of the reference design and invent a new, creative scene and "
     "layout around the product.",
 }
+# The real-life look (any business): a real place and real light, like a phone photo by a good photographer.
+LIFE_DIRECTION = (
+    "Authentic real-life photograph, not a studio shot: natural daylight, a real place that fits the business, "
+    "real hands or people only where the reference has them, true colors and textures, a slight natural depth of "
+    "field, sharp on the product, like a candid photo taken by a skilled photographer with a good phone camera"
+)
 # Different directions for each picture of one run, so the pictures are not alike.
 TWISTS = (
     "a warm, inviting scene",
@@ -116,21 +122,32 @@ def prompt_for(
     refs: int,
     redraw: bool,
     palette: list[str] | None = None,
+    look: str = "studio",
 ) -> str:
     """The picture prompt. Reference 1..refs-1 are designs, the last reference is the product."""
     product_ref = f"image {refs}"
     if mode == "ai_same":
         bits = [
-            "Recreate image 1 as a new, clean ad design. Keep its layout, background, surfaces, decorations, "
-            "colors and lighting as they are",
-            f"Replace the main product of image 1 with {kind.words} shown in {product_ref}, at the same place and "
-            "size, lit by the same light as the scene, with matching shadows and reflections so it truly sits in it",
+            (
+                "Recreate image 1 as a new real photo. Keep its place, people, framing, background, colors and "
+                "daylight as they are"
+                if look == "natural"
+                else "Recreate image 1 as a new, clean ad design. Keep its layout, background, surfaces, "
+                "decorations, colors and lighting as they are"
+            ),
+            f"Replace the main product of image 1 with {kind.words} shown in {product_ref}, at the same place, size "
+            "and angle (held the same way if it is held), lit by the same light as the scene, with matching shadows "
+            "and reflections so it truly sits in it",
             "Remove every text, number, price, phone number and logo from the design and leave those areas as "
             "clean background",
         ]
-        if recipe:
+        if recipe and look != "natural":
             bits.append(f"The design: {recipe}")
-        bits.append(PHOTO_DIRECTION)
+        bits.append(
+            "Keep the photographic look of image 1: its real place, people, light and camera feel"
+            if look == "natural"
+            else PHOTO_DIRECTION
+        )
     else:
         bits = [CLOSENESS_WORDS.get(closeness, CLOSENESS_WORDS["balanced"])]
         if recipe:
@@ -140,12 +157,12 @@ def prompt_for(
             f"The hero is {kind.words} shown in {product_ref}: in the lower middle, about 55% of the picture's width, "
             "lit by the scene's light, with a natural contact shadow and reflections, its edges clean and believable",
             "Leave calm, empty space at the top for a headline added later",
-            PHOTO_DIRECTION,
+            LIFE_DIRECTION if look == "natural" else PHOTO_DIRECTION,
         ]
         if palette:
             bits.append("Brand color palette for the scene and props: " + ", ".join(palette[:3]))
     bits.append(kind.prompt_care if not redraw else kind.prompt_care + " Draw it photorealistically")
-    return (". ".join(bits) + f". {NO_TEXT_SUFFIX}")[:1800]
+    return (". ".join(b.rstrip(". ") for b in bits) + f". {NO_TEXT_SUFFIX}")[:1800]
 
 
 def _call(db, ctx, job: ImageJob) -> tuple[Image.Image | None, AiCall]:
@@ -202,6 +219,8 @@ def generate(db, ctx, product_id: str, body, lang: str = "ar") -> dict:
         fmt = fmt if fmt in pa.FORMAT_SIZE else "4:5"
         w, h = pa.FORMAT_SIZE[fmt]
         design = _artwork(db, ctx.wid, tpl) if tpl else None
+        if design is not None:  # an old post screenshot: only its photo (no bars or header) goes to the model
+            design = design.crop(cutout.photo_area(np.asarray(design)))
         refs = (
             [
                 _png(
@@ -225,6 +244,7 @@ def generate(db, ctx, product_id: str, body, lang: str = "ar") -> dict:
                 len(refs),
                 body.redrawProduct,
                 palette,
+                body.look,
             ),
             style="photo",
             width=w,
