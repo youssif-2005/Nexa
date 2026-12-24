@@ -47,7 +47,7 @@ async function downloadUrl(url: string, fileName: string) {
 }
 
 export const OVERLAY_MAX = 80;
-const POSITIONS: OverlayPosition[] = ['top', 'center', 'bottom'];
+const POSITIONS: OverlayPosition[] = ['top', 'bottom'];
 
 /** Change the words on an image (and where they sit). Redraws the same picture: free, no new generation. */
 function OverlayDialog({ image, open, onOpenChange }: { image: GeneratedImage; open: boolean; onOpenChange: (o: boolean) => void }) {
@@ -55,13 +55,13 @@ function OverlayDialog({ image, open, onOpenChange }: { image: GeneratedImage; o
   const lang = useLang();
   const queryClient = useQueryClient();
   const [text, setText] = useState(image.overlay?.text ?? '');
-  const [position, setPosition] = useState<OverlayPosition>(image.overlay?.position ?? 'bottom');
+  const [position, setPosition] = useState<OverlayPosition>(image.overlay?.position ?? 'top');
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (open) {
       setText(image.overlay?.text ?? '');
-      setPosition(image.overlay?.position ?? 'bottom');
+      setPosition(image.overlay?.position ?? 'top');
       setError(undefined);
     }
   }, [open, image.overlay]);

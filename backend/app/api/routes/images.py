@@ -19,17 +19,24 @@ class ImageRequestIn(CamelModel):
     ratio: Literal["post", "story", "cover"]
     style: Literal["minimal", "bold", "photo", "illustration", "festive"]
     use_brand: bool = True
+    logo: bool = False  # the logo only when the owner turns it on (same rule as the product ads)
     overlay_text: str | None = Field(default=None, max_length=80)
 
 
 class OverlayIn(CamelModel):
     text: str = Field(default="", max_length=80)
-    position: Literal["top", "center", "bottom"] = "bottom"
+    position: Literal["top", "center", "bottom"] = "top"
 
 
 @router.post("/generate")
 def generate(body: ImageRequestIn, ctx: Ctx = Depends(editor), db: Session = Depends(get_db)):
-    req = {"prompt": body.prompt.strip(), "ratio": body.ratio, "style": body.style, "useBrand": body.use_brand}
+    req = {
+        "prompt": body.prompt.strip(),
+        "ratio": body.ratio,
+        "style": body.style,
+        "useBrand": body.use_brand,
+        "logo": body.logo,
+    }
     return images.generate(db, ctx, req, body.overlay_text)
 
 

@@ -21,7 +21,7 @@ from app.core.ids import new_id
 from app.core.security import utcnow
 from app.db.scoped import get_scoped, scoped
 from app.images import RATIO_SIZE
-from app.images.overlay import Overlay, compose, fit_to_ratio, to_jpeg
+from app.images.overlay import Overlay, fit_to_ratio, to_jpeg
 from app.images.providers import NO_TEXT_SUFFIX, ImageJob, get_image_provider
 from app.models import AiCall, File, GeneratedImageRow
 from app.services import credits
@@ -30,7 +30,9 @@ from app.services.files import file_url, storage_path
 
 IMAGES_PER_RUN = 4
 FREE_REGENERATIONS = 3  # per image; included in the run's cost
-DEFAULT_POSITION = "bottom"  # the bottom third, so the headline does not cover the subject; top/center stay editable
+DEFAULT_POSITION = "top"  # the same design as the product ads: headline in calm space at the top (editable)
+# Every picture NEXA makes follows the product ads' look: the scene leaves calm space at the top for the headline.
+HEADLINE_SPACE = "Leave calm, empty space at the top for a headline added later"
 TASK = "image_ad"
 
 
@@ -118,8 +120,13 @@ def _model_name() -> str:
 def _render(db, ctx, *, req: dict, colors: dict, seed: int, overlay: Overlay, brand: dict, logo) -> tuple[File, File]:
     """One base picture from the provider, then the overlay. Returns (base file, final file)."""
     w, h = RATIO_SIZE[req["ratio"]]
+    from app.services.product_ads_ai import PHOTO_DIRECTION
+
+    look = f"{PHOTO_DIRECTION}. " if req["style"] == "photo" else ""
+    palette = ", ".join(c for c in (colors.get("primary"), colors.get("secondary"), colors.get("accent")) if c)
     job = ImageJob(
-        prompt=f"{req['prompt']}. Style: {req['style']}. {NO_TEXT_SUFFIX}",
+        prompt=f"{req['prompt']}. Style: {req['style']}. {look}{HEADLINE_SPACE}. Brand color palette for the scene: "
+        f"{palette}. {NO_TEXT_SUFFIX}",
         style=req["style"], width=w, height=h, seed=seed, colors=colors,
     )  # fmt: skip
     started = time.monotonic()
@@ -142,11 +149,18 @@ def _render(db, ctx, *, req: dict, colors: dict, seed: int, overlay: Overlay, br
 
 
 def _final(db, ctx, base_img, *, req, colors, overlay: Overlay, brand: dict, logo) -> File:
-    composed = compose(
-        base_img, ratio=req["ratio"], overlay=overlay, colors=colors, brand_name=brand.get("brand_name", ""),
-        logo=logo, use_brand=bool(req.get("useBrand")),
+    """The same design as the product ads (designs.overlay_text): the headline drawn in code in calm space, a soft
+    scrim only when the picture is busy, and the logo only when the owner turned it on (off by default)."""
+    from app.images import designs
+
+    roles = designs.roles_from([c for c in (colors.get("primary"), colors.get("secondary"), colors.get("accent")) if c])
+    w, h = base_img.size
+    avoid = (0, 0, w, int(0.3 * h)) if overlay.position == "bottom" else None  # "bottom": keep the top clear
+    image, _ = designs.overlay_text(
+        base_img, roles, designs.DesignText(headline=overlay.text or None), overlay.font,
+        logo if req.get("logo") else None, "top_end", avoid=avoid,
     )  # fmt: skip
-    return _store(db, ctx.wid, ctx.user.id, to_jpeg(composed.image), "jpg", f"nexa-{req['ratio']}.jpg")
+    return _store(db, ctx.wid, ctx.user.id, to_jpeg(image), "jpg", f"nexa-{req['ratio']}.jpg")
 
 
 _AR_WORD = re.compile(r"[\u0621-\u064A]+")

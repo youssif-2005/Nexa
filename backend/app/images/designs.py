@@ -777,23 +777,33 @@ def overlay_text(
     w, h = c.size
     u = min(w, h) / 1080
     wr = Writer(family)
+    gray = c.convert("L")
+
+    def band_std(yc: float) -> float:
+        return float(np.asarray(gray.crop((0, int(yc - 0.09 * h), w, int(yc + 0.1 * h))), np.float32).std())
+
     top_free = avoid is None or avoid[1] > h * 0.24
+    if top_free and avoid is None and (text.headline or text.tagline):
+        # The headline goes where the picture is calmer (the top unless the bottom is clearly calmer).
+        top_free = band_std(0.11 * h) <= 1.15 * band_std(0.8 * h)
     y = 0.11 * h if top_free else h - 0.2 * h
     if text.headline or text.tagline:
-        g = np.asarray(c.convert("L").crop((0, int(y - 0.09 * h), w, int(y + 0.1 * h))), np.float32)
-        busy = g.std() > 38
+        g = np.asarray(gray.crop((0, int(y - 0.09 * h), w, int(y + 0.1 * h))), np.float32)
+        busy = g.std() > 24
         mean = float(g.mean())
-        fill = (255, 255, 255) if mean < 150 else (30, 12, 4)
+        # On a busy spot: white text on a soft dark scrim (the usual ad look); on a calm one, by its brightness.
+        fill = (255, 255, 255) if busy or mean < 150 else (30, 12, 4)
         if busy:
             band = Image.new("RGBA", c.size, (0, 0, 0, 0))
             shade = (0, 0, 0) if fill == (255, 255, 255) else (255, 255, 255)
-            y0, y1 = int(y - 0.1 * h), int(y + 0.11 * h)
+            # A soft gradient from the picture's edge (top or bottom) past the headline, the usual ad scrim.
+            y0, y1 = (0, int(y + 0.13 * h)) if top_free else (int(y - 0.13 * h), h)
             arr = np.zeros((h, w, 4), np.uint8)
             arr[..., :3] = shade
             ramp = np.zeros(h, np.float32)
-            ramp[max(0, y0) : min(h, y1)] = 0.55
+            ramp[max(0, y0) : min(h, y1)] = 0.62
             ramp = cv2.GaussianBlur(ramp.reshape(-1, 1), (1, 0), h * 0.03).ravel()
-            arr[..., 3] = (np.clip(ramp, 0, 0.6) * 255).astype(np.uint8)[:, None]
+            arr[..., 3] = (np.clip(ramp, 0, 0.62) * 255).astype(np.uint8)[:, None]
             band = Image.fromarray(arr)
             c.alpha_composite(band)
         wr.put(c, text.headline, w / 2, y, w * 0.86, 104 * u, fill, lines=2)

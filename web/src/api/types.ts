@@ -342,6 +342,8 @@ export interface ImageRequest {
   ratio: ImageRatio;
   style: ImageStyle;
   useBrand: boolean;
+  /** The logo on the picture: off by default (the same rule as the product ads). */
+  logo?: boolean;
 }
 
 export type OverlayPosition = 'top' | 'center' | 'bottom';

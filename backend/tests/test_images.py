@@ -164,14 +164,18 @@ def test_images_are_per_workspace(owner, make_client):
     assert other.delete(f"/api/v1/images/{img['id']}").status_code == 404
 
 
-def test_logo_is_drawn_when_brand_on(owner):
+def test_logo_only_when_turned_on(owner):
     r = owner.post("/api/v1/files", files={"file": ("logo.png", png_bytes((10, 200, 30)), "image/png")},
                    data={"purpose": "logo"})  # fmt: skip
     owner.put("/api/v1/brand-kit", json={**BRAND, "logo_url": r.json()["url"]})
-    img = owner.post("/api/v1/images/generate", json={**REQ, "style": "minimal"}).json()[0]
-    final = fetch(owner, img["url"]).convert("RGB")
-    greens = [p for p in final.getdata() if p[1] > 160 and p[0] < 60 and p[2] < 80]
-    assert len(greens) > 1000  # the logo's green square is on the image
+
+    def greens(body: dict) -> int:
+        img = owner.post("/api/v1/images/generate", json={**REQ, "style": "minimal", **body}).json()[0]
+        final = fetch(owner, img["url"]).convert("RGB")
+        return len([p for p in final.getdata() if p[1] > 160 and p[0] < 60 and p[2] < 80])
+
+    assert greens({}) < 200  # off by default, like the product ads
+    assert greens({"logo": True}) > 1000  # the logo's green square is on the image
 
 
 # ------------------------------------------------------------------ overlay
@@ -274,7 +278,7 @@ def test_run_headline_uses_the_caption_spelling(owner, monkeypatch):
     monkeypatch.setitem(fake_outputs.FAKE_CONTENT, "image_headline", lambda inputs: {"headline": "بسبوسه بالقشطه"})
     imgs = owner.post("/api/v1/images/generate", json={**REQ, "prompt": "طبق بسبوسة بالقشطة"}).json()
     assert {i["overlay"]["text"] for i in imgs} == {"بسبوسة بالقشطة"}
-    assert {i["overlay"]["position"] for i in imgs} == {"bottom"}  # every image starts in the bottom third
+    assert {i["overlay"]["position"] for i in imgs} == {"top"}  # the same design as the product ads
 
 
 @pytest.mark.parametrize("ratio", ["post", "story", "cover"])

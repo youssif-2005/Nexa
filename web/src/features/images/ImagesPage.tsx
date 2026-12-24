@@ -271,6 +271,7 @@ export function ImagesPage() {
 
       <div className="flex flex-col gap-2 rounded-md border border-border p-3">
         <Switch label={t('images.useBrand')} checked={req.useBrand} onCheckedChange={(v) => set('useBrand', v)} />
+        <Switch label={t('images.productAd.logo')} checked={!!req.logo} onCheckedChange={(v) => set('logo', v)} />
         {brand.data &&
           (req.useBrand ? (
             <div className="flex items-center gap-3">
