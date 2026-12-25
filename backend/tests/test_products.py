@@ -274,3 +274,18 @@ def test_thin_slivers_glued_to_the_product_are_dropped():
     mask[195:199, 300:390] = True  # a thin streak (a strap, a hand edge) glued to its side
     out = cutout._drop_slivers(mask)
     assert out[150:250, 110:290].all() and not out[195:199, 330:390].any()
+
+
+def test_a_grid_of_posts_gives_one_design_to_the_model():
+    rng = np.random.default_rng(3)
+    grid = np.full((520, 680, 3), 39, np.uint8)  # the page's dark gaps between four posts
+    for x0, x1 in ((0, 335), (337, 680)):
+        for y0, y1 in ((0, 343), (345, 520)):  # the bottom row is cut off by the screen
+            grid[y0:y1, x0:x1] = rng.integers(60, 255, (y1 - y0, x1 - x0, 3), dtype=np.uint8)
+    x0, y0, x1, y1 = cutout.main_panel(grid)
+    assert (y0, y1) == (0, 343) and x1 - x0 in (335, 343)  # one whole top panel, not the grid
+    photo = rng.integers(60, 255, (500, 400, 3), dtype=np.uint8)
+    assert cutout.main_panel(photo) == (0, 0, 400, 500)  # no grid: the whole picture
+    jar = np.full((600, 600, 3), 255, np.uint8)
+    jar[150:450, 200:400] = rng.integers(0, 200, (300, 200, 3), dtype=np.uint8)
+    assert cutout.main_panel(jar) == (0, 0, 600, 600)  # a plain background is not a grid gap

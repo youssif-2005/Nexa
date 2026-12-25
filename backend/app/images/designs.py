@@ -786,7 +786,9 @@ def overlay_text(
     if top_free and avoid is None and (text.headline or text.tagline):
         # The headline goes where the picture is calmer (the top unless the bottom is clearly calmer).
         top_free = band_std(0.11 * h) <= 1.15 * band_std(0.8 * h)
-    y = 0.11 * h if top_free else h - 0.2 * h
+    # When the top is taken, the headline block (headline, tagline, button) goes to the bottom together, never
+    # split with the button alone at the top.
+    y = 0.11 * h if top_free else h - (0.3 if text.cta else 0.2) * h
     if text.headline or text.tagline:
         g = np.asarray(gray.crop((0, int(y - 0.09 * h), w, int(y + 0.1 * h))), np.float32)
         busy = g.std() > 24
@@ -809,7 +811,13 @@ def overlay_text(
         wr.put(c, text.headline, w / 2, y, w * 0.86, 104 * u, fill, lines=2)
         wr.put(c, text.tagline, w / 2, y + 96 * u, w * 0.8, 40 * u, fill, shadow=True)
     if text.cta:
-        pill(c, wr, text.cta, w / 2, h - 82 * u if top_free else 0.1 * h, 44 * u, roles.accent, u)
+        # Headline at the top: the button at the bottom (the classic ad), or under the headline when the product
+        # reaches the bottom. Headline at the bottom: the button under it.
+        under = y + (190 if text.tagline else 150) * u
+        low_free = avoid is None or avoid[1] + avoid[3] < h - 120 * u  # avoid is (x, y, w, h)
+        cta_y = h - 82 * u if (top_free and low_free) or not (text.headline or text.tagline) else under
+        cta_y = min(cta_y, h - 60 * u)
+        pill(c, wr, text.cta, w / 2, cta_y, 44 * u, roles.accent, u)
     if text.price:
         price_tag(c, wr, text.price, w - 150 * u, h * 0.42, roles, u)
     pos = logo_position if top_free or not logo_position.startswith("top") else logo_position.replace("top", "bottom")

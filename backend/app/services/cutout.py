@@ -163,6 +163,51 @@ def _flat_share(lines: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return share, med[:, 0, :].astype(np.int16)
 
 
+def _gaps(std: np.ndarray, n: int) -> list[tuple[int, int]]:
+    """Thin runs of perfectly flat lines inside an image (the gaps of a grid of posts): flat along their whole
+    length, at most 2.5% of the size wide, busy on both sides, and not near the edges."""
+    flat = std < 4
+    runs, i = [], int(0.08 * n)
+    while i < n - int(0.08 * n):
+        if flat[i]:
+            j = i
+            while j + 1 < n and flat[j + 1]:
+                j += 1
+            near = (std[max(0, i - 4)], std[min(n - 1, j + 4)])
+            if j - i + 1 <= max(2, 0.025 * n) and min(near) > 15:
+                runs.append((i, j + 1))
+            i = j + 1
+        else:
+            i += 1
+    return runs
+
+
+def main_panel(rgb: np.ndarray) -> tuple[int, int, int, int]:
+    """A screenshot of several posts in a grid (an album or a profile grid): the biggest whole panel, so a model
+    copies one design and not the grid. The whole image when there is no grid. Returns (x0, y0, x1, y1)."""
+    h, w = rgb.shape[:2]
+    a = rgb.astype(np.int16)
+    cols = _gaps(a.std(axis=0).mean(axis=1), w)
+    rows = _gaps(a.std(axis=1).mean(axis=1), h)
+    if not cols and not rows:
+        return (0, 0, w, h)
+    xs = [0, *[c for g in cols for c in g], w]
+    ys = [0, *[r for g in rows for r in g], h]
+    cells = [(xs[i], ys[j], xs[i + 1], ys[j + 1]) for i in range(0, len(xs) - 1, 2) for j in range(0, len(ys) - 1, 2)]
+    best = max(cells, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
+    if (best[2] - best[0]) * (best[3] - best[1]) < 0.12 * w * h:
+        return (0, 0, w, h)
+    return best
+
+
+def design_area(rgb: np.ndarray) -> tuple[int, int, int, int]:
+    """The one design inside an old post screenshot: its main panel (when it is a grid), then the photo inside it
+    without the page's bars or header. Returns (x0, y0, x1, y1) in the screenshot."""
+    x0, y0, x1, y1 = main_panel(rgb)
+    px0, py0, px1, py1 = photo_area(rgb[y0:y1, x0:x1])
+    return (x0 + px0, y0 + py0, x0 + px1, y0 + py1)
+
+
 def photo_area(rgb: np.ndarray) -> tuple[int, int, int, int]:
     """The photo inside a screenshot: rows and columns at the edges that are mostly one flat color (a post's
     header with its text, letterbox bars) are trimmed. Never more than 40% from one side; a product's own rows

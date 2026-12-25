@@ -39,7 +39,9 @@ log = logging.getLogger("nexa.product_ads_ai")
 
 TASK = "product_ad_ai"
 CHANGED_LIMIT = 0.45  # above this the drawn product is too different from the real one
-FAITHFUL_LIMIT = 0.22  # at or below this (and found by its own features) the model's product is kept as drawn
+# At or below this (found by its own features) the model's product is kept as drawn: its light, shadows and angle
+# already belong to the scene, and a pasted photo looks cut out next to it. Above it the real product goes back in.
+FAITHFUL_LIMIT = 0.4
 # The look every AI picture aims for: a real ad shoot, not a flat graphic.
 PHOTO_DIRECTION = (
     "High-end advertising photograph shot by a professional studio: soft key light with a gentle rim light, "
@@ -138,8 +140,11 @@ def prompt_for(
             f"Replace the main product of image 1 with {kind.words} shown in {product_ref}, at the same place, size "
             "and angle (held the same way if it is held), lit by the same light as the scene, with matching shadows "
             "and reflections so it truly sits in it",
-            "Remove every text, number, price, phone number and logo from the design and leave those areas as "
-            "clean background",
+            "Remove every text, number, price, phone number, badge, sticker and logo from the design and leave "
+            "those areas as clean background",
+            "One single picture filling the whole frame, never a grid, collage or split panels",
+            "Keep the product inside the lower two thirds and leave calm, empty space at the top for a headline "
+            "added later",
         ]
         if recipe and look != "natural":
             bits.append(f"The design: {recipe}")
@@ -157,6 +162,7 @@ def prompt_for(
             f"The hero is {kind.words} shown in {product_ref}: in the lower middle, about 55% of the picture's width, "
             "lit by the scene's light, with a natural contact shadow and reflections, its edges clean and believable",
             "Leave calm, empty space at the top for a headline added later",
+            "One single picture filling the whole frame, never a grid, collage or split panels",
             LIFE_DIRECTION if look == "natural" else PHOTO_DIRECTION,
         ]
         if palette:
@@ -219,8 +225,8 @@ def generate(db, ctx, product_id: str, body, lang: str = "ar") -> dict:
         fmt = fmt if fmt in pa.FORMAT_SIZE else "4:5"
         w, h = pa.FORMAT_SIZE[fmt]
         design = _artwork(db, ctx.wid, tpl) if tpl else None
-        if design is not None:  # an old post screenshot: only its photo (no bars or header) goes to the model
-            design = design.crop(cutout.photo_area(np.asarray(design)))
+        if design is not None:  # an old post screenshot: only one design (no grid, bars or header) goes to the model
+            design = design.crop(cutout.design_area(np.asarray(design)))
         refs = (
             [
                 _png(
