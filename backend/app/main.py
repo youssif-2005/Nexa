@@ -88,7 +88,8 @@ def create_app() -> FastAPI:
         response.headers.setdefault("Referrer-Policy", "same-origin")
         return response
 
-    if s.gemini_api_key and s.ai_provider_override != "fake" and not s.is_production:
+    free_tier_on = not s.is_production or s.ai_free_tier_in_production
+    if s.gemini_api_key and s.ai_provider_override != "fake" and free_tier_on:
         logging.getLogger("nexa.ai").warning(
             "Gemini free tier is on: Google may use these inputs to improve its products. "
             "Use only fake demo data with it."
@@ -123,6 +124,10 @@ def create_app() -> FastAPI:
         app.include_router(r, prefix="/api/v1")
     if not s.is_production:
         app.include_router(dev.router, prefix="/api/v1")  # /api/v1/dev/ai-calls
+    if s.web_dir:
+        from app.web import mount_web
+
+        mount_web(app, s.web_dir)  # last: it answers every address the API does not
     return app
 
 

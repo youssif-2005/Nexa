@@ -33,6 +33,11 @@ def reset() -> None:
 
 
 def client_ip(request: Request) -> str:
+    from app.core.config import get_settings
+
+    header = get_settings().client_ip_header
+    if header and (ip := request.headers.get(header, "").strip()):
+        return ip
     return request.client.host if request.client else "unknown"
 
 

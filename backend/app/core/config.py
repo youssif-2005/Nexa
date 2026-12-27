@@ -27,6 +27,12 @@ class Settings(BaseSettings):
     frontend_url: str = "http://localhost:5173"
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
+    # Hosting (docs/DEPLOY.md). web_dir: the built frontend, served by the API itself (one address, one service).
+    web_dir: Path | None = None
+    # The header where the host's proxy puts the visitor's real IP (Railway: x-real-ip). Empty = the socket address.
+    # Set it only behind a proxy that always overwrites the header, or visitors could fake it.
+    client_ip_header: str = ""
+
     # Files
     storage_dir: Path = BACKEND_DIR / "storage"
     outbox_dir: Path = BACKEND_DIR / "outbox"
@@ -107,6 +113,9 @@ class Settings(BaseSettings):
     ai_profile: str = "dev"
     # "fake" forces every task to the fake provider (tests, working with no keys).
     ai_provider_override: str = ""
+    # The Gemini free tier is off when ENV=production, because Google may use its inputs. true = allow it there too:
+    # only for the friends' trial (decision DEPLOY-GEMINI), never with real customers' data.
+    ai_free_tier_in_production: bool = False
     ai_enabled: bool = True  # kill switch: false = every AI call fails fast, nothing is spent
     ai_global_usd_cap_month: float = 10.0  # whole app, all workspaces
     ai_retry_backoff_s: float = 1.0  # unit for the retry delays below (0 = no waiting, used by tests)

@@ -97,7 +97,7 @@ def credit_prices() -> dict[str, int]:
 
 def is_usable(spec: ModelSpec, s: Settings) -> bool:
     """A model can be called only if its provider has a key and a model id (and dev-only models stay off prod)."""
-    if spec.dev_only and s.is_production:
+    if spec.dev_only and s.is_production and not s.ai_free_tier_in_production:
         return False
     if spec.provider == "fake":
         return True

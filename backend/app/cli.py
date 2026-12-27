@@ -23,6 +23,25 @@ def dev() -> None:
     uvicorn.run("app.main:app", host="127.0.0.1", port=8000, reload=True, reload_dirs=[str(Path(BACKEND_DIR) / "app")])
 
 
+def serve() -> None:
+    """The hosted site (Dockerfile): migrate, then one process with the API, the job worker and the built frontend.
+
+    One process on purpose: SQLite, the rate limiter and the worker all expect it.
+    """
+    import logging
+    import os
+
+    import uvicorn
+
+    domain = os.environ.get("RAILWAY_PUBLIC_DOMAIN")
+    if domain:  # links in messages and the login callbacks point to the public address
+        os.environ.setdefault("FRONTEND_URL", f"https://{domain}")
+    os.environ.setdefault("WORKER_IN_API", "1")  # before migrate(): the settings are read once per process
+    migrate()
+    logging.getLogger().setLevel(logging.INFO)  # alembic.ini turns it down to warnings
+    uvicorn.run("app.main:app", host="0.0.0.0", port=int(os.environ.get("PORT", "8080")))  # noqa: S104
+
+
 def worker() -> None:
     """Run the job worker (publishing, missed posts). One process is enough for the MVP."""
     import logging
