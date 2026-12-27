@@ -28,6 +28,7 @@ from app.api.routes import (
     style,
     support,
     telegram,
+    videos,
 )
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
@@ -104,6 +105,7 @@ def create_app() -> FastAPI:
         credits.router,
         content.router,
         images.router,
+        videos.router,
         analyst.router,
         competitors.router,
         assistant.router,

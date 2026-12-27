@@ -16,6 +16,7 @@ import { Select } from '@/components/ui/Select';
 import { LoadingRegion, SkeletonCard } from '@/components/ui/Skeleton';
 import { toast } from '@/stores/toast';
 import { useLang } from '@/features/analyst/AnalysisView';
+import { ReelVideo } from './ReelVideo';
 import { ScheduleDialog, VariantBody, useCopy, variantToText } from './parts';
 
 const KINDS: ContentKind[] = ['post', 'ad', 'reel', 'hashtags'];
@@ -39,6 +40,11 @@ function SavedCard({ item, onRemove }: { item: SavedContent; onRemove: () => voi
       <div className="flex-1 p-4 pt-2">
         <VariantBody v={item} compact />
       </div>
+      {item.kind === 'reel' && (
+        <div className="px-4 pb-4">
+          <ReelVideo reel={item} contentId={item.id} ensureSaved={() => Promise.resolve(item.id)} />
+        </div>
+      )}
       <footer className="flex flex-wrap items-center gap-1 border-t border-border px-3 py-2">
         <Button variant="ghost" size="sm" onClick={() => void copy(variantToText(item, { hook: t('content.results.hook'), scenes: t('content.results.scenes'), cta: t('content.results.ctaButton') }))}>
           <Copy className="size-4" aria-hidden />

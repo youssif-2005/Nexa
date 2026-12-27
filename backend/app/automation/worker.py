@@ -57,19 +57,35 @@ def run_job(db: Session, job: Job) -> None:
     jobs.succeed(db, job)
 
 
-def run_once(db: Session, worker_id: str = WORKER_ID, limit: int = 10) -> int:
+def run_once(db: Session, worker_id: str = WORKER_ID, limit: int = 10, slow: bool | None = None) -> int:
     """Claim and run the due jobs once. Returns how many ran."""
     db.expire_all()  # always act on what is in the database now, never on objects read earlier
-    claimed = jobs.claim(db, worker_id, limit)
+    claimed = jobs.claim(db, worker_id, limit, slow)
     for job in claimed:
         run_job(db, job)
     return len(claimed)
+
+
+def _slow_loop(stop: threading.Event | None, interval_s: float) -> None:
+    """Videos take minutes: they run here, one at a time, while the main loop keeps publishing on time."""
+    from app.db.session import get_db
+
+    while not (stop and stop.is_set()):
+        gen = get_db()
+        try:
+            run_once(next(gen), limit=1, slow=True)
+        except Exception:
+            log.exception("slow worker loop error")
+        finally:
+            gen.close()
+        time.sleep(interval_s)
 
 
 def loop(stop: threading.Event | None = None, interval_s: float = 2.0) -> None:
     from app.db.session import get_db
 
     log.info("worker %s started", WORKER_ID)
+    threading.Thread(target=_slow_loop, args=(stop, interval_s), daemon=True, name="nexa-worker-slow").start()
     while not (stop and stop.is_set()):
         gen = get_db()
         db = next(gen)
@@ -81,7 +97,7 @@ def loop(stop: threading.Event | None = None, interval_s: float = 2.0) -> None:
             db.rollback()
             log.exception("scheduler tick error")
         try:
-            run_once(db)
+            run_once(db, slow=False)
         except Exception:
             log.exception("worker loop error")
         try:

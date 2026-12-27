@@ -119,7 +119,9 @@
     "credits_low": "Credits running low: {{left}} left",
     "autopilot_stopped": "Next week's plan was not made. Open Autopilot to see why",
     "message": "{{customer}} sent a message that needs your reply",
-    "support": "The NEXA team answered your message"
+    "support": "The NEXA team answered your message",
+    "video_ready": "Your video \"{{title}}\" is ready",
+    "video_failed": "Your video \"{{title}}\" was not made, and your credits were returned"
   },
   "assistant": {
     "title": "NEXA Assistant",

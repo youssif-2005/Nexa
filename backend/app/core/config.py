@@ -92,6 +92,10 @@ class Settings(BaseSettings):
     cloudflare_image_timeout_s: float = 90.0
     cloudflare_api_base: str = "https://api.cloudflare.com/client/v4"
 
+    # Reel videos: standard = made in code from the business's own pictures; fake = a marked sample (tests).
+    # A paid video model is one more class in app/videos/providers.py.
+    video_provider: str = "standard"
+
     # AI layer (docs/AI-LAYER.md). Keys live only here (from .env) and are never logged or returned.
     anthropic_api_key: str = Field(default="", repr=False)
     gemini_api_key: str = Field(default="", repr=False)

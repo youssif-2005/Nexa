@@ -80,6 +80,30 @@ class ReelsOut(Strict):
     variants: list[ReelVariant] = Field(min_length=1, max_length=3)
 
 
+class VideoShot(Strict):
+    visual: str = Field(max_length=600, description="English: what is seen, what moves, camera and light")
+
+
+class ReelVideoPromptOut(Strict):
+    shots: list[VideoShot] = Field(min_length=1, max_length=6)
+    look: str = Field(max_length=300)
+    sound: str = Field(max_length=300)
+
+
+class ScreenLine(Strict):
+    text: str = Field(max_length=60, description="the words on the screen")
+    strong: str = Field(max_length=40, description="one or two words copied exactly from text to highlight, or empty")
+
+
+class ReelVideoTextsOut(Strict):
+    hook: ScreenLine
+    points: list[ScreenLine] = Field(min_length=1, max_length=6)
+    cta: ScreenLine
+    comment_word: str = Field(max_length=20, description="the one word viewers are asked to comment, or empty")
+    music: Literal["oriental", "upbeat", "calm"]
+    steam: bool = Field(description="true only for food or a drink that is served hot")
+
+
 class HashtagSet(Strict):
     name: str = Field(description="short name of the set, e.g. popular, niche, local")
     hashtags: list[str] = Field(min_length=3, max_length=10)
@@ -369,6 +393,8 @@ SCHEMAS: dict[str, type[BaseModel]] = {
     "content_post": PostsOut,
     "content_ad": AdsOut,
     "content_reel": ReelsOut,
+    "reel_video_prompt": ReelVideoPromptOut,
+    "reel_video_texts": ReelVideoTextsOut,
     "content_hashtags": HashtagSetsOut,
     "hashtag_suggest": HashtagSuggestOut,
     "content_ideas": IdeasOut,

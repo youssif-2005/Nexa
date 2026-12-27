@@ -26,6 +26,10 @@ LIGHT, DARK = "#FFFFFF", "#111111"
 MIN_CONTRAST = 4.5
 ARABIC = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]")
 
+# AI models sometimes write an Arabic word with Persian or Urdu letters. They look the same but the brand fonts
+# do not have them, so they would show as empty boxes.
+_FOREIGN = str.maketrans("کگیېےہھۃٹڈڑپچژۀە", "كجييي\u0647\u0647ةتدربجزهه")
+
 _reshaper = arabic_reshaper.ArabicReshaper({"delete_harakat": False, "support_ligatures": True})
 
 
@@ -64,11 +68,15 @@ def font(family: str | None, size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(str(FONT_DIR / name), size, layout_engine=ImageFont.Layout.BASIC)
 
 
+def arabic_letters(text: str) -> str:
+    return text.translate(_FOREIGN)
+
+
 def visual(line: str) -> str:
     """One logical line -> the glyph order Pillow should draw (shaped, right-to-left where needed)."""
     if not ARABIC.search(line):
         return line
-    return get_display(_reshaper.reshape(line))
+    return get_display(_reshaper.reshape(arabic_letters(line)))
 
 
 def text_width(line: str, f: ImageFont.FreeTypeFont) -> float:

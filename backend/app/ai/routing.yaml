@@ -18,6 +18,10 @@ tasks:
   content_post:          {prompt: content_post, version: v1, models: [sonnet, haiku, gemini_dev], credits: 1}
   content_ad:            {prompt: content_ad, version: v1, models: [sonnet, haiku, gemini_dev], credits: 1}
   content_reel:          {prompt: content_reel, version: v1, models: [sonnet, haiku, gemini_dev], credits: 2}
+  # Directions for the video model, from a reel idea (free: the video itself is what costs credits).
+  reel_video_prompt:     {prompt: reel_video_prompt, version: v1, models: [sonnet, haiku, gemini_dev], credits: 0, effort: low}
+  # The short words shown on a standard reel video (free: the video itself is what costs credits).
+  reel_video_texts:      {prompt: reel_video_texts, version: v1, models: [sonnet, haiku, gemini_dev], credits: 0, effort: low}
   content_hashtags:      {prompt: content_hashtags, version: v1, models: [haiku, sonnet], credits: 1, effort: low}
   hashtag_suggest:       {prompt: hashtag_suggest, version: v1, models: [haiku, sonnet], credits: 0, effort: low}
   content_ideas:         {prompt: content_ideas, version: v1, models: [haiku, sonnet, gemini_dev], credits: 0, effort: low}
@@ -48,3 +52,9 @@ image_tasks:
   image_ad: {credits: 2}   # one run of 4 images
   product_ad_ai: {credits: 1}      # one AI picture (scene with the dish, or the same design with a new dish)
   product_ad_plate: {credits: 1}   # a generated background plate for a photographic ad template (code compositing is free)
+
+# Reel videos go through VIDEO_PROVIDER (app/videos/providers.py). The fake sample is free.
+# standard_video: a flat price for a video made in code; reel_video: a paid AI model, by length.
+video_tasks:
+  standard_video: {credits: 2}
+  reel_video: {credits_per_second: 1}

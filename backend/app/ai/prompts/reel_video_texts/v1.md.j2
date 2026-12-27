@@ -1,0 +1,23 @@
+Write the words that appear on the screen of a {{ seconds }}-second vertical video. The pictures are already chosen: {% if product %}the real product "{{ product }}"{% else %}the brand's colors and logo, no product{% endif %}. The words must tell the idea on their own.
+<data>
+Idea: {{ script.title }}
+Opening: {{ script.hook }}
+Shots:
+{% for s in script.scenes %}- {{ s }}
+{% endfor %}Caption: {{ script.caption }}
+{% if script.cta %}Call to action: {{ script.cta }}
+{% endif %}{% if product_facts %}Product facts: {{ product_facts }}
+{% endif %}</data>
+Rules:
+- The opening and the shots above are filming notes. Never copy a filming note to the screen ("a close-up of...", "show the...").
+- hook: at most 6 words that make the viewer stop. It is on the screen from the first second.
+- points: {{ points }} lines in order, at most 4 words each. Each one says a new thing about the product or the idea, taken from the data above or the business profile.
+- cta: at most 4 words, what the viewer does next. With a comment_word it says what they get, for example "and get the details" in the language of the video.
+- comment_word: only when the caption already asks viewers to comment a certain word. Copy that one word. Otherwise empty.
+- strong: the one or two words of that line that matter most, copied exactly, or empty. Not in every line.
+- No emoji, no hashtags, no quotation marks.
+- Never add a price, a number, an offer, an ingredient, a result or a promise that is not written in the data or the business profile. Only name what the data says the product has.
+- That includes quality words: fresh, homemade, natural, original, the best, fast delivery and the like are only allowed when the data says them.
+- Correct spelling, even when the data has spelling mistakes (in Arabic: hamzas, and ة not ه at the end of a word). Keep brand and product names as they are.
+- music: oriental for warm, traditional or Middle Eastern food and products; calm for beauty, health, luxury, religious occasions or a formal brand; upbeat for everything else.
+- steam: true only when the product is food or a drink that is clearly served hot.

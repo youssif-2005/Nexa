@@ -69,7 +69,7 @@ export function ContentPage() {
   const [topicError, setTopicError] = useState<string>();
   const [state, setState] = useState(emptyState);
   const [regenerating, setRegenerating] = useState<Record<string, boolean>>({});
-  const [savedIds, setSavedIds] = useState<Record<string, boolean>>({});
+  const [savedIds, setSavedIds] = useState<Record<string, string>>({}); // card id -> its item in the library
   const [briefOpen, setBriefOpen] = useState(false);
   const run = useRef<Partial<Record<ContentKind, number>>>({});
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -133,17 +133,28 @@ export function ContentPage() {
     }
   };
 
+  const store = async (k: ContentKind, v: ContentVariant) => {
+    const item = await api.content.save(v, state[k].brief!);
+    queryClient.setQueryData<SavedContent[]>(queryKeys.savedContent, (old) => [item, ...(old ?? [])]);
+    setSavedIds((m) => ({ ...m, [v.id]: item.id }));
+    return item.id;
+  };
+
+  // A video is made from the saved idea, so the idea is saved first, with any edits made on the card since.
+  const ensureSaved = async (k: ContentKind, v: ContentVariant) => {
+    const id = savedIds[v.id];
+    if (!id || !saved.data?.some((s) => s.id === id)) return store(k, v);
+    await api.content.update(id, v);
+    void queryClient.invalidateQueries({ queryKey: queryKeys.savedContent });
+    return id;
+  };
+
   const save = async (k: ContentKind, v: ContentVariant) => {
-    const s = state[k];
-    if (!s.brief) return;
-    let item: SavedContent;
     try {
-      item = await api.content.save(v, s.brief);
+      await store(k, v);
     } catch {
       return toast({ tone: 'error', title: t('content.results.saveFailed') });
     }
-    queryClient.setQueryData<SavedContent[]>(queryKeys.savedContent, (old) => [item, ...(old ?? [])]);
-    setSavedIds((m) => ({ ...m, [v.id]: true }));
     toast({ tone: 'success', title: t('content.results.savedToast'), actionLabel: t('content.results.openLibrary'), onAction: () => setParams({ view: 'library' }) });
   };
 
@@ -186,6 +197,8 @@ export function ContentPage() {
               onChange={(next) => setState((st) => ({ ...st, [k]: { ...st[k], variants: st[k].variants.map((x) => (x.id === v.id ? next : x)) } }))}
               onRegenerate={() => void regenerate(k, v)}
               onSave={() => void save(k, v)}
+              savedId={savedIds[v.id]}
+              ensureSaved={() => ensureSaved(k, v)}
               image={k === 'post' ? attached : undefined}
             />
           ))}

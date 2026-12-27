@@ -85,7 +85,7 @@ export interface Credits {
   renewsAt: string;
 }
 
-export type NotificationKind = 'approval' | 'occasion' | 'publish_failed' | 'credits_low' | 'autopilot_stopped' | 'message' | 'support';
+export type NotificationKind = 'approval' | 'occasion' | 'publish_failed' | 'credits_low' | 'autopilot_stopped' | 'message' | 'support' | 'video_ready' | 'video_failed';
 
 export interface AppNotification {
   id: string;
@@ -331,6 +331,28 @@ export interface SavedContent extends ContentVariant {
 
 /** Credits each generation costs, shown before generating. */
 export const contentCost: Record<ContentKind, number> = { post: 1, ad: 1, reel: 2, hashtags: 1 };
+
+/** One try at turning a saved reel idea into a clip (made in the background). */
+export interface ReelVideo {
+  id: string;
+  contentId: string;
+  status: 'queued' | 'generating' | 'ready' | 'failed';
+  seconds: number;
+  productId: string | null;
+  /** A free sample, made while no video model is connected. */
+  demo: boolean;
+  error: string | null;
+  url: string | null;
+  createdAt: string;
+}
+
+export interface VideoOptions {
+  demo: boolean;
+  /** Made from the product's own pictures, not by a video model. */
+  standard: boolean;
+  /** What the connected model can make, with the credits of each length. */
+  lengths: { seconds: number; credits: number }[];
+}
 
 // ---------- Image Studio ----------
 

@@ -1,0 +1,18 @@
+Turn this short-video idea into directions for an AI video model. The result is one vertical clip of exactly {{ seconds }} seconds.
+
+Idea: {{ script.title }}
+First 3 seconds: {{ script.hook }}
+Shots:
+{% for s in script.scenes %}{{ loop.index }}. {{ s }}
+{% endfor %}{% if product %}
+The real product is shown in the reference photos: {{ product }}. Call it "the product in the reference photos" and never redesign it.
+{% endif %}
+Rules:
+- Write everything in English, whatever language the idea is in.
+- shots: {{ max_shots }} at most, in order, starting with the opening. If the idea has more, keep the ones that tell the story and merge the rest.
+- Each visual: one or two sentences that say what is seen, what moves, the camera framing and movement, and the light. Concrete and filmable.
+- Show only what the idea and the business facts support. Never invent a price, an offer, a result, a brand name or a health claim.
+- People, places and clothing look like real everyday Egypt and suit a family audience.
+- Do not ask for written words, captions, logos or anyone speaking. If a shot depends on spoken or written words, show the same meaning with action.
+- look: one sentence on the overall style, fitting the brand's colors and tone.
+- sound: one sentence on music and natural sounds only, no speech and no singing.

@@ -32,6 +32,8 @@ MIME = {
     "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "csv": "text/csv",
+    "mp4": "video/mp4",
+    "webm": "video/webm",
 }
 
 
@@ -136,7 +138,7 @@ def storage_path(key: str) -> Path:
 
 # Files made or used inside a tool, not shown in the general file list.
 HIDDEN_PURPOSES = ("generated_image", "style_screenshot", "style_crop", "product_photo", "product_cutout",
-                   "product_mask")  # fmt: skip
+                   "product_mask", "reel_video")  # fmt: skip
 
 
 def save_png(db: Session, *, workspace_id: str, user_id: str | None, purpose: str, data: bytes, name: str) -> File:

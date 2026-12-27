@@ -80,6 +80,27 @@ def _reels(inputs):
     }
 
 
+def _reel_video_prompt(inputs):
+    n = min(inputs["max_shots"], 1 + len(inputs["script"]["scenes"]))
+    return {
+        "shots": [{"visual": f"Test shot {i + 1}"} for i in range(n)],
+        "look": "Warm natural light",
+        "sound": "Soft music",
+    }
+
+
+def _reel_video_texts(inputs):
+    name = inputs.get("product") or inputs["script"]["title"]
+    return {
+        "hook": {"text": inputs["script"]["title"][:60], "strong": ""},
+        "points": [{"text": name[:60], "strong": ""}, {"text": "نص تجريبي", "strong": "تجريبي"}],
+        "cta": {"text": "ابعتلنا رسالة", "strong": ""},
+        "comment_word": "",
+        "music": "upbeat",
+        "steam": False,
+    }
+
+
 def _hashtag_sets(inputs):
     topic, brand, count, off = _ctx(inputs)
     names = ["الأكثر انتشاراً", "متخصصة", "محلية"]
@@ -326,6 +347,8 @@ FAKE_CONTENT = {
     "content_post": _posts,
     "content_ad": _ads,
     "content_reel": _reels,
+    "reel_video_prompt": _reel_video_prompt,
+    "reel_video_texts": _reel_video_texts,
     "content_hashtags": _hashtag_sets,
     "hashtag_suggest": _suggest,
     "content_ideas": _ideas,

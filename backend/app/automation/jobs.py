@@ -26,7 +26,10 @@ MAX_ATTEMPTS = {
     "daily_occasions_check": 3,
     "chatbot_reply": 3,
     "product_cutout": 2,
+    "reel_video": 1,
 }
+# Slow jobs have their own worker thread, so a scheduled post never waits for them, and a longer lease.
+SLOW_LEASE_S = {"reel_video": 20 * 60}
 
 
 def backoff(attempts: int, jitter: bool = True) -> timedelta:
@@ -72,14 +75,15 @@ def release_expired(db: Session) -> int:
     return res.rowcount
 
 
-def claim(db: Session, worker_id: str, limit: int = 10) -> list[Job]:
+def claim(db: Session, worker_id: str, limit: int = 10, slow: bool | None = None) -> list[Job]:
+    """slow: True = only the slow types, False = only the others, None = every type."""
     release_expired(db)
     now = clock.now()
-    ids = db.scalars(
-        select(Job.id).where(Job.status == "queued", Job.run_at <= now).order_by(Job.run_at).limit(limit)
-    ).all()
+    due = select(Job.id, Job.type).where(Job.status == "queued", Job.run_at <= now)
+    if slow is not None:
+        due = due.where(Job.type.in_(SLOW_LEASE_S) if slow else Job.type.not_in(SLOW_LEASE_S))
     claimed = []
-    for jid in ids:
+    for jid, type_ in db.execute(due.order_by(Job.run_at).limit(limit)).all():
         # Conditional update: only one worker can move a given job from queued to running.
         res = db.execute(
             update(Job)
@@ -87,7 +91,7 @@ def claim(db: Session, worker_id: str, limit: int = 10) -> list[Job]:
             .values(
                 status="running",
                 locked_by=worker_id,
-                locked_until=now + timedelta(seconds=LEASE_S),
+                locked_until=now + timedelta(seconds=SLOW_LEASE_S.get(type_, LEASE_S)),
                 attempts=Job.attempts + 1,
             )  # fmt: skip
         )

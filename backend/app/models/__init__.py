@@ -682,6 +682,26 @@ class ProductPhoto(WorkspaceScoped, Base):
     deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
 
+class ReelVideo(WorkspaceScoped, Base):
+    """One try at turning a saved reel idea into a clip. The script is a copy, so later edits do not change it."""
+
+    __tablename__ = "reel_videos"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    content_id: Mapped[str] = mapped_column(String(32), ForeignKey("content_items.id", ondelete="CASCADE"), index=True)
+    product_id: Mapped[str | None] = mapped_column(String(32))  # its real photos were the reference
+    seconds: Mapped[int] = mapped_column(Integer)
+    script: Mapped[dict] = mapped_column(JSON)  # title, hook, scenes
+    status: Mapped[str] = mapped_column(String(12))  # queued | generating | ready | failed
+    error_code: Mapped[str | None] = mapped_column(String(30))
+    provider: Mapped[str] = mapped_column(String(20))
+    model: Mapped[str | None] = mapped_column(String(80))
+    reserve_id: Mapped[str | None] = mapped_column(String(32))  # credits held until it ends
+    file_id: Mapped[str | None] = mapped_column(String(32), ForeignKey("files.id", ondelete="SET NULL"))
+    created_by: Mapped[str | None] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
 # ---------- Admin panel: the people who run NEXA itself (not customers; no workspace) ----------
 
 

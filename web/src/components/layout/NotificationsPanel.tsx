@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertTriangle, BellOff, CalendarHeart, Coins, Headset, Hourglass, MessageCircle, PauseCircle } from 'lucide-react';
+import { AlertTriangle, BellOff, CalendarHeart, Clapperboard, Coins, Headset, Hourglass, MessageCircle, PauseCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/api/client';
@@ -18,6 +18,8 @@ const icons: Record<NotificationKind, { Icon: typeof Hourglass; cls: string }> =
   autopilot_stopped: { Icon: PauseCircle, cls: 'bg-warning-soft text-on-warning-soft' },
   message: { Icon: MessageCircle, cls: 'bg-info-soft text-on-info-soft' },
   support: { Icon: Headset, cls: 'bg-primary-soft text-on-primary-soft' },
+  video_ready: { Icon: Clapperboard, cls: 'bg-accent-soft text-accent-text' },
+  video_failed: { Icon: AlertTriangle, cls: 'bg-danger-soft text-on-danger-soft' },
 };
 
 export function NotificationsPanel() {

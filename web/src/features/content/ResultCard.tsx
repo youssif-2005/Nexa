@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { toast } from '@/stores/toast';
 import { toTag } from '@/api/mock/content';
+import { ReelVideo } from './ReelVideo';
 import { ScheduleDialog, VariantBody, useCopy, variantToText } from './parts';
 
 interface ResultCardProps {
@@ -24,6 +25,9 @@ interface ResultCardProps {
   onSave: () => void;
   /** Image brought from Image Studio; scheduled posts carry it. */
   image?: GeneratedImage;
+  /** Reels: the saved idea (its videos hang on it), and saving the card as it reads now. */
+  savedId?: string;
+  ensureSaved: () => Promise<string>;
 }
 
 function EditForm({ v, onDone, onCancel }: { v: ContentVariant; onDone: (v: ContentVariant) => void; onCancel: () => void }) {
@@ -79,7 +83,7 @@ function EditForm({ v, onDone, onCancel }: { v: ContentVariant; onDone: (v: Cont
 }
 
 /** AI output card: read, edit inline, copy, regenerate, save, and send on. */
-export function ResultCard({ variant: v, label, saved, regenerating, onChange, onRegenerate, onSave, image }: ResultCardProps) {
+export function ResultCard({ variant: v, label, saved, regenerating, onChange, onRegenerate, onSave, image, savedId, ensureSaved }: ResultCardProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const copy = useCopy();
@@ -150,6 +154,7 @@ export function ResultCard({ variant: v, label, saved, regenerating, onChange, o
 
       {!editing && (
         <footer className="flex flex-col gap-3 border-t border-border px-4 py-3">
+          {v.kind === 'reel' && <ReelVideo reel={v} contentId={savedId} ensureSaved={ensureSaved} disabled={regenerating} />}
           {(schedulable || toImages) && (
             <div className="flex flex-wrap gap-2">
               {schedulable && (

@@ -152,7 +152,15 @@ def product_cutout(db: Session, job: Job) -> None:
     products.run_cutout(db, job.payload.get("photo_id"), job.workspace_id)
 
 
+def reel_video(db: Session, job: Job) -> None:
+    """Makes the clip for one reel idea (slow: it runs on its own worker thread)."""
+    from app.services import videos
+
+    videos.make(db, job.payload["video_id"], job.workspace_id)
+
+
 HANDLERS = {
+    "reel_video": reel_video,
     "product_cutout": product_cutout,
     "chatbot_reply": chatbot_reply,
     "publish_post": publish_post,

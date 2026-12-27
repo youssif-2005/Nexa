@@ -354,3 +354,15 @@ A chat is `{status: bot|waiting|answered, messages: [{id, from: owner|bot|admin,
 | `POST /support/person`, `/support/bot` | Ask for a person, go back to the bot |
 | `GET /admin/support` `?waiting&page`, `/admin/support/waiting` | Admin inbox, count waiting |
 | `GET /admin/support/{workspace_id}`, `POST .../reply` `{text}`, `POST .../done` | Read, reply, bring the bot back |
+
+## Reel videos (built: standard videos made in code; a paid AI model can be added)
+
+A video is `{id, contentId, status: queued|generating|ready|failed, seconds, productId, demo, error, url, createdAt}`. It belongs to a saved reel idea, so the frontend saves the idea first.
+
+| Method and path | What |
+| --- | --- |
+| `GET /videos` | All the business's videos, newest first (polled while one is being made) |
+| `GET /videos/options` | `{demo, standard, lengths: [{seconds, credits}]}` of the connected provider (`standard`: made from the product's own pictures, flat price) |
+| `POST /videos` `{contentId, seconds, productId?}` | Starts one in the background (202); credits are held and returned on failure |
+
+New error codes: `video_busy` (409), `video_not_configured` (503), `video_unavailable` (503), `video_blocked` (422).

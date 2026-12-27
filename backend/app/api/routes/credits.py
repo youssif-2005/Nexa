@@ -16,6 +16,7 @@ TASK_TOOL = {
     "content_ad": "content",
     "content_reel": "content",
     "content_hashtags": "content",
+    "reel_video": "content",
     "image_ad": "images",
     "occasion_campaign": "occasions",
     "autopilot_post": "autopilot",

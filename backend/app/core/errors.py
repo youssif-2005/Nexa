@@ -212,6 +212,22 @@ MESSAGES: dict[str, dict[str, str]] = {
         "ar": "الذكاء الاصطناعي مش متاح دلوقتي، والكريديت ما اتحسبش. جرّب تاني كمان شوية.",
         "en": "AI is not available right now and no credits were used. Try again soon.",
     },
+    "video_busy": {
+        "ar": "فيه فيديو لسه بيتعمل. استناه يخلص وبعدين اعمل التاني.",
+        "en": "A video is still being made. Wait for it to finish, then start another.",
+    },
+    "video_not_configured": {
+        "ar": "عمل الفيديو مش متاح دلوقتي.",
+        "en": "Making videos is not available right now.",
+    },
+    "video_unavailable": {
+        "ar": "الفيديو ما اتعملش، والكريديت رجعلك. جرّب تاني كمان شوية.",
+        "en": "The video was not made and your credits were returned. Try again soon.",
+    },
+    "video_blocked": {
+        "ar": "موديل الفيديو رفض الفكرة دي. عدّلها وجرّب تاني.",
+        "en": "The video model refused this idea. Edit it and try again.",
+    },
     "image_blocked": {
         "ar": "نموذج الصور رفض الطلب ده لأسباب أمان. غيّر وصف الصورة شوية وجرّب تاني، والكريديت ما اتحسبش.",
         "en": "The image model refused this for safety reasons. Rephrase it and try again; no credits were used.",

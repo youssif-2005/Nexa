@@ -1,7 +1,7 @@
 import * as mock from './mock/data';
 import i18n from '@/i18n';
 import { ApiError, atLeast, dataUrlToFile, http } from './http';
-import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, ContentBrief, ContentVariant, SavedContent, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, DataInsight, Conversation, ConversationSummary, TelegramConnection, FacebookConnection, ContentPlatform, TelegramLinkCode, TelegramTestResult, ChatbotSettings, BotAnswer, InboxConversation, InboxChannel, StyleState, StyleScreenshot, StyleRect, StyleGroup, StyleVersion, StyleSample, AdTemplateValue, Product, ProductInput, ProductPhoto, ProductAngle, ProductAdRequest, ProductAdResult, StyleDefaults, CutoutStroke, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
+import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, ContentBrief, ContentVariant, SavedContent, ReelVideo, VideoOptions, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, DataInsight, Conversation, ConversationSummary, TelegramConnection, FacebookConnection, ContentPlatform, TelegramLinkCode, TelegramTestResult, ChatbotSettings, BotAnswer, InboxConversation, InboxChannel, StyleState, StyleScreenshot, StyleRect, StyleGroup, StyleVersion, StyleSample, AdTemplateValue, Product, ProductInput, ProductPhoto, ProductAngle, ProductAdRequest, ProductAdResult, StyleDefaults, CutoutStroke, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
 
 /**
  * API client. Every screen calls these functions (through the hooks in
@@ -633,6 +633,12 @@ export const api = {
     ideas: () => http<string[]>('GET', '/content/ideas'),
     /** Real: whether scheduling can publish (Telegram bot and channel ready). */
     canSchedule: anyChannelReady,
+  },
+  videos: {
+    list: () => http<ReelVideo[]>('GET', '/videos'),
+    options: () => http<VideoOptions>('GET', '/videos/options'),
+    /** Starts a clip in the background. Credits are held now and returned if it fails. */
+    start: (req: { contentId: string; seconds: number; productId?: string }) => http<ReelVideo>('POST', '/videos', { body: req }),
   },
   images: {
     list: () => http<GeneratedImage[]>('GET', '/images'),

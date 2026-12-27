@@ -17,6 +17,7 @@ export const queryKeys = {
   dashboard: ['dashboard'] as const,
   savedContent: ['saved-content'] as const,
   images: ['images'] as const,
+  videos: ['videos'] as const,
   autopilot: ['autopilot'] as const,
   competitors: ['competitors'] as const,
   assistant: ['assistant'] as const,
@@ -43,6 +44,14 @@ export const useDashboard = () => useQuery({ queryKey: queryKeys.dashboard, quer
 export const useSavedContent = () => useQuery({ queryKey: queryKeys.savedContent, queryFn: api.content.saved });
 export const useCanSchedule = () => useQuery({ queryKey: ['can-schedule'], queryFn: api.content.canSchedule });
 export const useTopicIdeas = () => useQuery({ queryKey: ['topic-ideas'], queryFn: api.content.ideas });
+export const useVideoOptions = (enabled: boolean) => useQuery({ queryKey: ['video-options'], queryFn: api.videos.options, enabled });
+/** Checks again every few seconds while a clip is being made. */
+export const useVideos = () =>
+  useQuery({
+    queryKey: queryKeys.videos,
+    queryFn: api.videos.list,
+    refetchInterval: (q) => (q.state.data?.some((v) => v.status === 'queued' || v.status === 'generating') ? 4000 : false),
+  });
 export const useImages = () => useQuery({ queryKey: queryKeys.images, queryFn: api.images.list });
 export const useImageIdeas = () => useQuery({ queryKey: ['image-ideas'], queryFn: api.images.ideas });
 export const useAutopilot = () => useQuery({ queryKey: queryKeys.autopilot, queryFn: api.autopilot.get });
