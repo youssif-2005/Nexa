@@ -88,7 +88,8 @@
     "schedulerShort": "Schedule",
     "more": "More",
     "home": "Home",
-    "products": "My products"
+    "products": "My products",
+    "support": "Contact us"
   },
   "topbar": {
     "searchPlaceholder": "Search pages or commands...",
@@ -117,7 +118,8 @@
     "publish_failed": "A post failed to publish on {{platform}}. Open it and try again",
     "credits_low": "Credits running low: {{left}} left",
     "autopilot_stopped": "Next week's plan was not made. Open Autopilot to see why",
-    "message": "{{customer}} sent a message that needs your reply"
+    "message": "{{customer}} sent a message that needs your reply",
+    "support": "The NEXA team answered your message"
   },
   "assistant": {
     "title": "NEXA Assistant",

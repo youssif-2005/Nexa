@@ -51,6 +51,7 @@ export function LoginPage() {
       // Keep the email, clear only the password.
       setValue('password', '');
       setFocus('password');
+      if (e instanceof ApiError && e.code === 'workspace_suspended') return setFormError(e.message);
       setFormError(t(e instanceof ApiError && e.code === 'invalid_credentials' ? 'auth.errors.invalidCredentials' : 'auth.errors.network'));
     }
   };

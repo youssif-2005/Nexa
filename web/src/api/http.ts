@@ -1,5 +1,6 @@
 import i18n from '@/i18n';
 import { useSessionStore } from '@/stores/session';
+import { toast } from '@/stores/toast';
 
 /**
  * Thin fetch wrapper for the real backend (/api/v1, proxied by Vite to the FastAPI server).
@@ -29,12 +30,16 @@ export type ApiErrorCode =
   | 'ai_refused'
   | 'data_file'
   | 'not_ready'
+  | 'workspace_suspended'
+  | 'signups_closed'
+  | 'admin_exists'
   | 'unknown';
 
 const KNOWN = new Set<string>([
   'network', 'no_credits', 'not_connected', 'invalid_credentials', 'email_taken', 'invalid_token', 'duplicate', 'limit',
   'unauthenticated', 'forbidden', 'not_found', 'validation', 'wrong_password', 'plan_required', 'file_too_large',
   'file_type', 'rate_limited', 'spend_cap', 'ai_unavailable', 'ai_refused', 'data_file', 'not_ready',
+  'workspace_suspended', 'signups_closed', 'admin_exists',
 ]);
 
 export class ApiError extends Error {
@@ -84,6 +89,14 @@ async function send(method: string, path: string, opts: Options): Promise<Respon
   }
 }
 
+export async function toApiError(res: Response): Promise<ApiError> {
+  const data = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string; details?: Record<string, unknown> } } | null;
+  const code = data?.error?.code;
+  // A 5xx from the dev proxy (backend not running) has no JSON body: treat it as a network problem.
+  if (!code && res.status >= 500) return new ApiError('network');
+  return new ApiError(code && KNOWN.has(code) ? (code as ApiErrorCode) : 'unknown', data?.error?.message, data?.error?.details ?? {});
+}
+
 export async function http<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, opts: Options = {}): Promise<T> {
   let res = await send(method, path, opts);
   if (res.status === 401 && !opts.noRefresh) {
@@ -95,11 +108,13 @@ export async function http<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE
     }
   }
   if (!res.ok) {
-    const data = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string; details?: Record<string, unknown> } } | null;
-    const code = data?.error?.code;
-    // A 5xx from the dev proxy (backend not running) has no JSON body: treat it as a network problem.
-    if (!code && res.status >= 500) throw new ApiError('network');
-    throw new ApiError(code && KNOWN.has(code) ? (code as ApiErrorCode) : 'unknown', data?.error?.message, data?.error?.details ?? {});
+    const error = await toApiError(res);
+    if (error.code === 'workspace_suspended' && useSessionStore.getState().userId) {
+      // A site admin suspended this account while it was open: back to /login, with the reason once.
+      useSessionStore.getState().signOut();
+      toast({ tone: 'error', title: error.message });
+    }
+    throw error;
   }
   return (res.status === 204 ? undefined : await res.json()) as T;
 }

@@ -5,7 +5,7 @@ Flow for one generation: check caps -> reserve credits -> call models -> commit 
 
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -15,6 +15,7 @@ from app.core.plans import plan_credits, plan_usd_cap
 from app.core.security import utcnow
 from app.db.scoped import one_scoped
 from app.models import AiCall, CreditAccount, CreditLedger, Workspace
+from app.services import site
 
 CAP_WARNING_RATIO = 0.8
 
@@ -67,7 +68,9 @@ def global_spent_this_month(db: Session) -> float:
 
 
 def check_caps(db: Session, workspace_id: str) -> None:
-    """Refuse before calling any model if this workspace or the whole app reached its monthly USD cap."""
+    """Refuse before calling any model if this workspace or the whole app reached its monthly USD cap,
+    or a site admin stopped AI or this workspace (every paid path calls this first)."""
+    site.check_ai(db, workspace_id)
     acct = get_account(db, workspace_id)
     if acct.usd_cap_month > 0 and acct.usd_spent_month >= acct.usd_cap_month:
         raise AppError("spend_cap", 402, {"scope": "workspace"})
@@ -180,3 +183,18 @@ def change_plan(db: Session, workspace_id: str, plan: str) -> CreditAccount:
     db.add(_ledger(workspace_id, delta, "plan_change", acct.balance))
     db.commit()
     return acct
+
+
+def admin_adjust(db: Session, workspace_id: str, amount: int) -> int:
+    """A site admin adds (or takes back) credits. The balance never goes below 0. Not committed."""
+    acct = get_account(db, workspace_id)
+    db.execute(
+        update(CreditAccount)
+        .where(CreditAccount.id == acct.id)
+        .values(balance=case((CreditAccount.balance + amount < 0, 0), else_=CreditAccount.balance + amount))
+        .execution_options(synchronize_session=False)
+    )
+    before = acct.balance
+    db.refresh(acct)
+    db.add(_ledger(workspace_id, acct.balance - before, "admin", acct.balance))
+    return acct.balance

@@ -121,3 +121,9 @@ def fail(db: Session, job: Job, error: str) -> None:
     job.status, job.finished_at, job.last_error = "failed", clock.now(), error[:300]
     job.locked_by, job.locked_until = None, None
     db.commit()
+
+
+def cancel(db: Session, job: Job, reason: str) -> None:
+    job.status, job.finished_at, job.last_error = "cancelled", clock.now(), reason
+    job.locked_by, job.locked_until = None, None
+    db.commit()

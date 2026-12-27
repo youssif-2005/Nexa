@@ -190,6 +190,15 @@ MESSAGES: dict[str, dict[str, str]] = {
         "ar": "محاولات كتير، استنى دقيقة وجرّب تاني.",
         "en": "Too many attempts, wait a minute and try again.",
     },
+    "workspace_suspended": {
+        "ar": "الحساب ده موقوف مؤقتاً من إدارة NEXA. كلّمنا عشان نرجّعه.",
+        "en": "This account is suspended by the NEXA team. Contact us to restore it.",
+    },
+    "signups_closed": {
+        "ar": "التسجيل مقفول دلوقتي. جرّب تاني بعدين.",
+        "en": "Sign-up is closed right now. Please try again later.",
+    },
+    "admin_exists": {"ar": "الإيميل ده أدمن بالفعل.", "en": "This email is already an admin."},
     "csrf": {"ar": "الطلب مرفوض.", "en": "Request rejected."},
     "no_credits": {
         "ar": "رصيد الكريديت خلص. رقّي خطتك أو استنى التجديد.",

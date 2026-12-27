@@ -54,6 +54,30 @@ export const router = createBrowserRouter([
           { path: '*', element: <NotFoundPage /> },
         ],
       },
+      // The admin panel: for the people who run NEXA. Its own accounts and session, enforced by the backend.
+      {
+        lazy: async () => ({ Component: (await import('@/features/admin/parts')).AdminAuthLayout }),
+        children: [
+          { path: '/admin/login', lazy: async () => ({ Component: (await import('@/features/admin/AdminLoginPage')).AdminLoginPage }) },
+          { path: '/admin/invite', lazy: async () => ({ Component: (await import('@/features/admin/AdminInvitePage')).AdminInvitePage }) },
+        ],
+      },
+      {
+        path: '/admin',
+        lazy: async () => ({ Component: (await import('@/features/admin/AdminLayout')).AdminLayout }),
+        children: [
+          { index: true, lazy: async () => ({ Component: (await import('@/features/admin/OverviewPage')).OverviewPage }) },
+          { path: 'customers', lazy: async () => ({ Component: (await import('@/features/admin/CustomersPage')).CustomersPage }) },
+          { path: 'customers/:id', lazy: async () => ({ Component: (await import('@/features/admin/CustomerPage')).CustomerPage }) },
+          { path: 'messages', lazy: async () => ({ Component: (await import('@/features/admin/MessagesPage')).MessagesPage }) },
+          { path: 'messages/:id', lazy: async () => ({ Component: (await import('@/features/admin/MessagePage')).MessagePage }) },
+          { path: 'ai', lazy: async () => ({ Component: (await import('@/features/admin/AiUsagePage')).AiUsagePage }) },
+          { path: 'problems', lazy: async () => ({ Component: (await import('@/features/admin/ProblemsPage')).ProblemsPage }) },
+          { path: 'site', lazy: async () => ({ Component: (await import('@/features/admin/SitePage')).SitePage }) },
+          { path: 'admins', lazy: async () => ({ Component: (await import('@/features/admin/AdminsPage')).AdminsPage }) },
+          { path: 'log', lazy: async () => ({ Component: (await import('@/features/admin/LogPage')).LogPage }) },
+        ],
+      },
       // The style guide uses the real app shell but is public, so the team can open it any time.
       {
         element: <AppShell />,
@@ -83,6 +107,7 @@ export const router = createBrowserRouter([
                   { path: 'products', lazy: async () => ({ Component: (await import('@/features/products/ProductsPage')).ProductsPage }) },
                   { path: 'products/:id', lazy: async () => ({ Component: (await import('@/features/products/ProductDetail')).ProductDetail }) },
                   { path: 'brand/style', lazy: async () => ({ Component: (await import('@/features/style/StylePage')).StylePage }) },
+                  { path: 'support', lazy: async () => ({ Component: (await import('@/features/support/SupportPage')).SupportPage }) },
                   { path: 'inbox', lazy: async () => ({ Component: (await import('@/features/inbox/InboxPage')).InboxPage }) },
                   { path: 'assistant', lazy: async () => ({ Component: (await import('@/features/assistant/AssistantPage')).AssistantPage }) },
                   { path: 'competitors', lazy: async () => ({ Component: (await import('@/features/competitors/CompetitorsPage')).CompetitorsPage }) },

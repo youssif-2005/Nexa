@@ -323,3 +323,34 @@ The crops body also takes an optional `product: {x,y,w,h}` (inside the artwork; 
 | GET | `/brand/style/defaults` | | `{content: {tone?, language?, length?, emoji?, hashtags?, cta?}, image: {format?, ratio?, style?, cta?, logoPosition?}, learned: ["content.tone", ...], hasProfile}` |
 
 A photo has `originalUrl`, `cutoutUrl`, `cutoutStatus pending|ready|failed`, `cutoutProvider`, `cutoutConfidence`, `cutoutFlags`, `refine`, `useOriginal`, `quality {flags, tips, metrics}` (tips follow `Accept-Language`) and `light`.
+
+## Admin panel (site owners, built)
+
+Base path `/admin`. Own httpOnly cookie `nexa_admin` (path `/api/v1/admin`, `SameSite=Strict`); a customer session never works here. No route returns a business's customers, conversations, files or content.
+
+| Method and path | What |
+| --- | --- |
+| `POST /admin/login`, `/admin/logout`, `GET /admin/me` | Session |
+| `POST /admin/invite/accept` `{token, password}` | Use a one-time link |
+| `POST /admin/password` `{current, next}` | Change own password |
+| `GET /admin/overview`, `/admin/ai`, `/admin/problems` `?days=7\|30\|90` | Counts, AI usage and estimated cost, failures |
+| `GET /admin/customers` `?q&plan&status&page` | Businesses; `status` = `active`, `suspended`, `test` |
+| `GET /admin/customers/{id}` | One business: owner, plan, usage, admin changes |
+| `POST /admin/customers/{id}/plan`, `/credits`, `/suspend`, `/reactivate` | Manage it |
+| `GET`, `PATCH /admin/site` | Switches: `aiEnabled`, `publishingEnabled`, `signupsOpen` |
+| `GET`, `POST /admin/admins`, `POST /admin/admins/{id}/link`, `/disable`, `/enable` | Admin accounts |
+| `GET /admin/actions` | Change log |
+
+New error codes: `workspace_suspended` (403), `signups_closed` (403), `admin_exists` (409).
+
+## Contact us (support chat, built)
+
+A chat is `{status: bot|waiting|answered, messages: [{id, from: owner|bot|admin, text, at, note, author}]}`. The owner never sees which admin wrote.
+
+| Method and path | What |
+| --- | --- |
+| `GET /support` | The business's chat (marks replies as read) |
+| `POST /support/messages` `{text}` (max 1000) | Send; returns the chat with the bot's answer or the handover |
+| `POST /support/person`, `/support/bot` | Ask for a person, go back to the bot |
+| `GET /admin/support` `?waiting&page`, `/admin/support/waiting` | Admin inbox, count waiting |
+| `GET /admin/support/{workspace_id}`, `POST .../reply` `{text}`, `POST .../done` | Read, reply, bring the bot back |

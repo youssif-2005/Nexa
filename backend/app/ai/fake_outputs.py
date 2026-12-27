@@ -215,6 +215,13 @@ def _norm(t: str) -> str:
     return t.lower()
 
 
+def _support(inputs):
+    from app.services import support_info
+
+    reply = support_info.match(inputs["message"], inputs["plan"], "en" if inputs["language"] == "english" else "ar")
+    return {"answered": reply is not None, "reply": reply or ""}
+
+
 def _chatbot(inputs):
     """Keyword answers from the owner's info (the real bot uses a model); never anything that is not there."""
     q = _norm(inputs.get("message", ""))
@@ -308,6 +315,7 @@ FAKE_CONTENT = {
     "style_sample": _style_sample,
     "chatbot_reply": _chatbot,
     "chatbot_test": _chatbot,
+    "support_reply": _support,
     "assistant": _assistant,
     "competitor_profile": _competitor_profile,
     "competitor_analysis": _competitor_analysis,

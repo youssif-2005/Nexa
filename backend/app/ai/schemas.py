@@ -218,6 +218,11 @@ class ChatbotReplyOut(Strict):
     reply: str = Field(default="", max_length=900, description="empty when answered is false")
 
 
+class SupportReplyOut(Strict):
+    answered: bool = Field(description="true only when the reply comes from the NEXA facts given")
+    reply: str = Field(default="", max_length=900, description="empty when answered is false")
+
+
 # ---------- Style learning from previous posts ----------
 
 Font = Literal[tuple(sorted(ALLOWED_FONTS))]  # type: ignore[valid-type]  (only fonts the app ships)
@@ -379,6 +384,7 @@ SCHEMAS: dict[str, type[BaseModel]] = {
     "occasion_campaign": OccasionCampaignOut,
     "chatbot_reply": ChatbotReplyOut,
     "chatbot_test": ChatbotReplyOut,
+    "support_reply": SupportReplyOut,
     "caption_ocr": CaptionOcrOut,
     "style_analysis": StyleAnalysisOut,
     "style_templates": StyleTemplatesOut,

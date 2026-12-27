@@ -37,6 +37,7 @@ class TaskSpec:
     credits: int
     effort: str | None = None
     private: bool = False  # sees the owner's own photos: never sent to a free tier that may use inputs (gemini_dev)
+    free_until_paid: bool = False  # the free tier answers only while no paid model has a key, whatever the profile
 
     @property
     def prompt_version(self) -> str:
@@ -83,6 +84,7 @@ def task_spec(name: str) -> TaskSpec:
         credits=int(t.get("credits", 0)),
         effort=t.get("effort"),
         private=bool(t.get("private", False)),
+        free_until_paid=bool(t.get("free_until_paid", False)),
     )
 
 
@@ -114,10 +116,12 @@ def resolve_chain(task: str, s: Settings | None = None) -> list[ModelSpec]:
     t = task_spec(task)
     if s.ai_provider_override == "fake":
         return [model_spec("fake", s)]
-    keys = DEV_PROFILE_CHAIN if s.ai_profile == "dev" else list(t.models)
+    keys = DEV_PROFILE_CHAIN if s.ai_profile == "dev" and not t.free_until_paid else list(t.models)
     if t.private:
         keys = [k for k in (t.models if s.ai_profile == "dev" else keys) if not k.startswith("gemini_dev")]
     chain = [m for m in (model_spec(k, s) for k in keys) if is_usable(m, s)]
+    if t.free_until_paid:
+        chain = [m for m in chain if not m.key.startswith("gemini_dev")] or chain
     return chain or [model_spec("fake", s)]
 
 

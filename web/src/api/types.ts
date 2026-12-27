@@ -85,7 +85,7 @@ export interface Credits {
   renewsAt: string;
 }
 
-export type NotificationKind = 'approval' | 'occasion' | 'publish_failed' | 'credits_low' | 'autopilot_stopped' | 'message';
+export type NotificationKind = 'approval' | 'occasion' | 'publish_failed' | 'credits_low' | 'autopilot_stopped' | 'message' | 'support';
 
 export interface AppNotification {
   id: string;

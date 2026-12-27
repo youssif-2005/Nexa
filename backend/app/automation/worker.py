@@ -11,9 +11,11 @@ from sqlalchemy.orm import Session
 from app.automation import jobs
 from app.automation.handlers import HANDLERS, Permanent, Retry
 from app.core.config import get_settings
-from app.models import Job, Post
+from app.models import Job, Post, Workspace
 
 log = logging.getLogger("nexa.worker")
+# These only close posts whose time has come (as missed); nothing is sent or generated.
+RUNS_WHEN_SUSPENDED = {"publish_post", "mark_missed"}
 WORKER_ID = f"{socket.gethostname()}:{os.getpid()}"
 
 
@@ -32,6 +34,10 @@ def run_job(db: Session, job: Job) -> None:
     handler = HANDLERS.get(job.type)
     if handler is None:
         jobs.fail(db, job, "unknown_type")
+        return
+    ws = db.get(Workspace, job.workspace_id) if job.workspace_id else None
+    if ws is not None and ws.suspended_at and job.type not in RUNS_WHEN_SUSPENDED:
+        jobs.cancel(db, job, "suspended")
         return
     try:
         handler(db, job)

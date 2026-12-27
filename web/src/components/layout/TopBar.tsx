@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import * as Popover from '@radix-ui/react-popover';
-import { Bell, Coins, Languages, LogOut, Menu, Moon, Search, Settings, Sun, User } from 'lucide-react';
+import { Bell, Coins, Headset, Languages, LogOut, Menu, Moon, Search, Settings, Sun, User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useCredits, useMe, useNotifications } from '@/api/hooks';
@@ -62,6 +62,12 @@ export function TopBar() {
           </Tooltip>
         )}
 
+        <Tooltip content={t('nav.support')}>
+          <Button variant="ghost" size="icon" className="hidden md:inline-flex" aria-label={t('nav.support')} onClick={() => navigate('/app/support')}>
+            <Headset className="size-5" aria-hidden />
+          </Button>
+        </Tooltip>
+
         <Popover.Root>
           <Popover.Trigger asChild>
             <Button
@@ -117,6 +123,10 @@ export function TopBar() {
             <DropdownItem onSelect={() => navigate('/app/settings?tab=billing')}>
               <Settings className="size-4" aria-hidden />
               {t('topbar.billing')}
+            </DropdownItem>
+            <DropdownItem onSelect={() => navigate('/app/support')}>
+              <Headset className="size-4" aria-hidden />
+              {t('nav.support')}
             </DropdownItem>
             <DropdownItem onSelect={() => setLang(lang === 'ar' ? 'en' : 'ar')}>
               <Languages className="size-4" aria-hidden />

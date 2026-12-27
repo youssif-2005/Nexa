@@ -74,3 +74,9 @@ def mark_read(db: Session, workspace_id: str, ids: list[str] | None = None) -> N
         q = q.where(Notification.id.in_(ids[:100]))
     db.execute(q.values(read_at=clock.now()))
     db.commit()
+
+
+def mark_read_kind(db: Session, workspace_id: str, kind: str) -> None:
+    where = (Notification.workspace_id == workspace_id, Notification.kind == kind, Notification.read_at.is_(None))
+    db.execute(update(Notification).where(*where).values(read_at=clock.now()))
+    db.commit()

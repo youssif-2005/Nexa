@@ -44,6 +44,9 @@ class Workspace(TimestampMixin, Base):
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     automation_paused: Mapped[bool] = mapped_column(Boolean, default=False)  # kill switch (Phase 4)
     created_by: Mapped[str | None] = mapped_column(String(32), ForeignKey("users.id", ondelete="SET NULL"))
+    # Set by a site admin: the workspace cannot be opened and nothing runs for it (app/services/site.py).
+    suspended_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    suspend_reason: Mapped[str | None] = mapped_column(String(300))  # internal note, never sent to the owner
 
 
 class Membership(WorkspaceScoped, TimestampMixin, Base):
@@ -677,3 +680,79 @@ class ProductPhoto(WorkspaceScoped, Base):
     position: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
     deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+# ---------- Admin panel: the people who run NEXA itself (not customers; no workspace) ----------
+
+
+class Admin(TimestampMixin, Base):
+    """A site admin account. Separate from `users`: signing up on the site can never create one."""
+
+    __tablename__ = "admins"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    password_hash: Mapped[str | None] = mapped_column(String(255))  # null until the invite link is used
+    disabled_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+
+class AdminToken(Base):
+    """Admin sessions and one-time "set your password" links. Only hashes are stored."""
+
+    __tablename__ = "admin_tokens"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    admin_id: Mapped[str] = mapped_column(String(32), ForeignKey("admins.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(10))  # session | invite
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    used_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)
+
+
+class AdminAction(Base):
+    """Append-only log of everything admins change."""
+
+    __tablename__ = "admin_actions"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    admin_id: Mapped[str] = mapped_column(String(32))
+    admin_name: Mapped[str] = mapped_column(String(120))
+    action: Mapped[str] = mapped_column(String(30))
+    target_id: Mapped[str | None] = mapped_column(String(32), index=True)
+    target_label: Mapped[str | None] = mapped_column(String(254))
+    details: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now, index=True)
+
+
+class SiteSetting(Base):
+    """Site-wide switches changed from the admin panel (app/services/site.py)."""
+
+    __tablename__ = "site_settings"
+    key: Mapped[str] = mapped_column(String(40), primary_key=True)
+    value: Mapped[bool] = mapped_column(JSON)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now, onupdate=_now)
+
+
+class SupportChat(Base):
+    """The one chat between a business and the NEXA team ("contact us"). Separate from `customer_conversations`:
+    site admins read this one, and never the business's own customer chats."""
+
+    __tablename__ = "support_chats"
+    workspace_id: Mapped[str] = mapped_column(String(32), ForeignKey("workspaces.id"), primary_key=True)
+    # bot: the bot answers | waiting: the business waits for a person | answered: an admin wrote last
+    status: Mapped[str] = mapped_column(String(10), default="bot", index=True)
+    waiting_since: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    owner_unread: Mapped[bool] = mapped_column(Boolean, default=False)  # an admin reply not opened yet
+    last_message_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now, index=True)
+
+
+class SupportMessage(Base):
+    __tablename__ = "support_messages"
+    __table_args__ = (Index("ix_support_messages_ws_time", "workspace_id", "created_at"),)
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(String(32), ForeignKey("support_chats.workspace_id"))
+    role: Mapped[str] = mapped_column(String(10))  # owner | bot | admin
+    text: Mapped[str] = mapped_column(Text)
+    note: Mapped[str | None] = mapped_column(String(16))  # bot only: handover
+    author_name: Mapped[str | None] = mapped_column(String(120))  # the member or the admin who wrote it
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=_now)

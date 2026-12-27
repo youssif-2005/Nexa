@@ -8,6 +8,7 @@ from app.automation import clock, state
 from app.automation.channels import ChannelError, adapter_for
 from app.core.ids import new_id
 from app.models import Job, Post, PublishAttempt, Workspace
+from app.services import site
 
 log = logging.getLogger("nexa.worker")
 
@@ -47,9 +48,15 @@ def publish_post(db: Session, job: Job) -> None:
     if post.status != "scheduled":
         return
     ws = db.get(Workspace, post.workspace_id)
-    if ws.automation_paused:
-        # Kill switch: nothing is published. Its time has come, so it becomes missed (the owner reschedules).
-        state.move(db, post, "missed", "system", reason="paused")
+    stop = (
+        "paused" if ws.automation_paused
+        else "suspended" if ws.suspended_at
+        else None if site.enabled(db, "publishing_enabled")
+        else "site_paused"
+    )  # fmt: skip
+    if stop:
+        # Kill switches: nothing is published. Its time has come, so it becomes missed (the owner reschedules).
+        state.move(db, post, "missed", "system", reason=stop)
         db.commit()
         return
     # Claim the post: scheduled -> publishing, only if nobody else did (conditional update on status + version).

@@ -29,6 +29,10 @@ tasks:
   competitor_analysis:   {prompt: competitor_analysis, version: v1, models: [sonnet, haiku, gemini_dev], credits: 2, effort: medium}
   chatbot_reply:         {prompt: chatbot_reply, version: v1, models: [haiku, sonnet], credits: 0, effort: low}
   chatbot_test:          {prompt: chatbot_reply, version: v1, models: [haiku], credits: 0, effort: low}
+  # NEXA's own support bot ("contact us"). free_until_paid: business owners write here, so the free tier (allowed by
+  # the project owner on 2026-12-26) stops being used as soon as a Claude key is added. When no model answers, the bot
+  # uses the written answers in app/services/support_info.py.
+  support_reply:         {prompt: support_reply, version: v1, models: [haiku, sonnet, gemini_dev], credits: 0, effort: low, free_until_paid: true}
   # Style learning from previous posts: analysis is free (0 credits) but counts toward the USD cap.
   caption_ocr:           {prompt: caption_ocr, version: v1, models: [haiku, sonnet, gemini_dev], credits: 0, effort: low}
   style_analysis:        {prompt: style_analysis, version: v2, models: [sonnet, gemini_dev], credits: 0, effort: medium}

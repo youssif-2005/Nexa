@@ -24,7 +24,7 @@ from app.core.security import (
 from app.db.session import get_db
 from app.models import AuthToken, User, Workspace
 from app.schemas import ForgotIn, LoginIn, ResetIn, SignUpIn, UserOut
-from app.services import outbox
+from app.services import outbox, site
 from app.services.accounts import create_account, first_membership, start_session, user_out
 
 router = APIRouter(prefix="/auth", tags=["auth"], dependencies=[Depends(csrf_guard)])
@@ -32,6 +32,8 @@ router = APIRouter(prefix="/auth", tags=["auth"], dependencies=[Depends(csrf_gua
 
 @router.post("/signup", response_model=UserOut, status_code=201, dependencies=[Depends(auth_limit("signup"))])
 def signup(body: SignUpIn, response: Response, db: Session = Depends(get_db)):
+    if not site.enabled(db, "signups_open"):
+        raise AppError("signups_closed", 403)
     email = body.email.lower()
     if db.scalar(select(User.id).where(User.email == email)):
         raise AppError("email_taken", 409)
@@ -63,6 +65,7 @@ def login(body: LoginIn, response: Response, db: Session = Depends(get_db)):
         raise AppError("forbidden", 403)
     ws = db.get(Workspace, m.workspace_id)
     assert ws is not None
+    site.require_active(ws)
     start_session(db, response, user, ws.id)
     db.commit()
     return user_out(user, ws, m.role)

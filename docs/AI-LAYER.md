@@ -11,7 +11,7 @@ Swapping a model, a fallback, or a price means editing `registry.yaml`, `routing
 
 > **All prices in this file are UNVERIFIED: check the official pricing pages (claude.com/pricing, Google AI Studio, fal.ai) before relying on them.** They stay marked this way until the user confirms them. They are only config values in `registry.yaml`, so fixing one never needs a code change.
 
-> **Gemini free tier warning:** Google may use inputs sent to the free tier to improve its products. Use `gemini_dev` only with fake demo data (the demo cafe, test accounts), never with a real customer's data. The server logs this warning at startup whenever a Gemini key is set.
+> **Gemini free tier warning:** Google may use inputs sent to the free tier to improve its products. Use `gemini_dev` only with fake demo data (the demo cafe, test accounts), never with a real customer's data. The server logs this warning at startup whenever a Gemini key is set. Exception allowed by the user (2026-12-26): `support_reply`, the "contact us" bot, until a Claude key is added (`free_until_paid`).
 
 **Profiles (Phase 2):** `AI_PROFILE=dev` sends every text task to `gemini_dev` first with `haiku` as the fallback. `AI_PROFILE=demo` uses the routing table below. Models whose provider has no key (or no model id) are skipped, and an empty chain uses `fake`, so the app works with no keys at all. `AI_PROVIDER_OVERRIDE=fake` forces `fake` for everything. `gemini_dev` is never used when `ENV=production`. `AI_ENABLED=false` is the kill switch. Check the live chain with `uv run nexa-ai-smoke` (one real call, prints the model and the cost).
 

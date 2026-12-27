@@ -1,0 +1,30 @@
+{
+  "support": {
+    "title": "Contact us",
+    "description": "Ask about NEXA or the plans, or talk to our team.",
+    "log": "Chat with NEXA",
+    "typing": "The NEXA bot is typing",
+    "placeholder": "Write to NEXA...",
+    "welcome": "Hello! I'm the NEXA bot. I answer questions about our services, features, plans and how to subscribe, and I can pass you to someone from the team.",
+    "askPerson": "Talk to a person",
+    "backToBot": "Back to the bot",
+    "failed": "Your message was not sent. Check your connection and try again.",
+    "privacy": "The NEXA team sees the messages here, but never your chats with your customers. The bot answers with AI, so do not write passwords, card numbers or your customers' details.",
+    "from": {
+      "bot": "NEXA bot",
+      "admin": "NEXA team"
+    },
+    "status": {
+      "bot": "The NEXA bot is answering you",
+      "waiting": "The NEXA team has your message. The answer will show here",
+      "answered": "The NEXA team is talking with you"
+    },
+    "questions": {
+      "what": "What are NEXA's services?",
+      "plans": "How much are the plans?",
+      "subscribe": "How do I subscribe?",
+      "credits": "What are credits?",
+      "channels": "Which platforms can I connect?"
+    }
+  }
+}

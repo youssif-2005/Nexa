@@ -61,7 +61,7 @@ export function SignupPage() {
       if (e instanceof ApiError && e.code === 'email_taken') setError('email', { message: 'emailTaken' }, { shouldFocus: true });
       else if (e instanceof ApiError && e.code === 'validation' && (e.details.fields as Record<string, string> | undefined)?.email)
         setError('email', { message: 'emailInvalid' }, { shouldFocus: true });
-      else setFormError(t('auth.errors.network'));
+      else setFormError(e instanceof ApiError && e.code === 'signups_closed' ? e.message : t('auth.errors.network'));
     }
   };
 

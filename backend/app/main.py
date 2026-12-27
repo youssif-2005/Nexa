@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import (
     account,
+    admin,
     analyst,
     assistant,
     auth,
@@ -25,6 +26,7 @@ from app.api.routes import (
     products,
     public,
     style,
+    support,
     telegram,
 )
 from app.core.config import get_settings
@@ -110,8 +112,11 @@ def create_app() -> FastAPI:
         occasions.router,
         facebook.router,
         chatbot.router,
+        support.router,
         style.router,
         products.router,
+        admin.public,
+        admin.router,
     ):
         app.include_router(r, prefix="/api/v1")
     if not s.is_production:

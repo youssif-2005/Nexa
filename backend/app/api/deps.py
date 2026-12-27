@@ -10,6 +10,7 @@ from app.core.errors import AppError
 from app.core.security import ACCESS_COOKIE, decode_access_token
 from app.db.session import get_db
 from app.models import Membership, User, Workspace
+from app.services.site import require_active
 
 ROLE_RANK = {"viewer": 0, "editor": 1, "owner": 2}
 
@@ -67,6 +68,7 @@ def current_ctx(
         raise AppError("forbidden", 403)
     ws = db.get(Workspace, m.workspace_id)
     assert ws is not None
+    require_active(ws)  # suspended by a site admin
     return Ctx(user=user, workspace=ws, role=m.role)
 
 

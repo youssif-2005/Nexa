@@ -349,3 +349,24 @@ Prompts and outputs are **not** stored here (privacy and size); the business row
 
 ### brand_kits.style_profile and brand_kit_versions.style_profile
 The Style Profile JSON (see AI-LAYER.md 6b), copied into every Brand Kit version so a version can be restored. It also holds `templates[]`: one Ad Template per old ad `{id, screenshotId, artworkFileId, aspect, value {format, productSlot, background, textSlots, bands, logoSlot, frame, margins}, confidence, overallConfidence, source, warnings, locked, pinned}`.
+
+## Admin panel (site owners)
+
+`workspaces` also has `suspended_at timestamptz null` and `suspend_reason text null`.
+
+### admins
+`id, name, email unique, password_hash null (until the invite link is used), last_login_at null, disabled_at null, created_at`. Separate from `users`.
+
+### admin_tokens
+Sessions (12 h) and one-time password links (48 h). Only the hash of a token is stored.
+
+### admin_actions
+The change log: which admin, which action, on whom, details, when.
+
+### site_settings
+Site-wide switches: AI, publishing, new sign-ups.
+
+Admin routes use a guarded session (`app/db/admin.py`): it raises an error for any table outside its allow list and for private columns (captions, tokens, chat names).
+
+### support_chats (one per workspace) and support_messages
+The "contact us" chat between a business and the NEXA team. `support_chats`: `workspace_id PK, status (bot|waiting|answered), waiting_since, owner_unread, last_message_at`. `support_messages`: `id, workspace_id, role (owner|bot|admin), text, note (handover) null, author_name null, created_at`. Admins may read these two tables; `customer_conversations` and `customer_messages` stay blocked.

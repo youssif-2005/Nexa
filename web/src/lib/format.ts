@@ -18,6 +18,11 @@ export function formatCurrency(value: number, lang: Lang) {
   }).format(value);
 }
 
+/** What the AI models cost us: always "$0.71", isolated so the sign stays put inside Arabic text. */
+export function formatUsd(value: number) {
+  return `\u2066${new Intl.NumberFormat(localeFor('en'), { style: 'currency', currency: 'USD' }).format(value)}\u2069`;
+}
+
 export function formatPercent(value: number, lang: Lang) {
   return new Intl.NumberFormat(localeFor(lang), { style: 'percent', maximumFractionDigits: 0 }).format(value);
 }

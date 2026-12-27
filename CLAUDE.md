@@ -125,7 +125,8 @@ Technical principles:
 
 ## 8. MVP scope (what we actually implement in the time we have)
 
-- **Pages:** Landing, Pricing, Auth (with forgot password), Onboarding, Dashboard, Brand Kit, Integrations, Settings and Billing, 404
+- **Pages:** Landing, Pricing, Auth (with forgot password), Onboarding, Dashboard, Brand Kit, Integrations, Settings and Billing, Contact us (`/app/support`: NEXA's own bot, then the team), 404
+- **Admin panel** (`/admin`, for the site owners only): businesses, AI usage, failures, messages from "Contact us", site switches, admins, change log. Admins never see a business's own customers, conversations or content (enforced in `backend/app/db/admin.py`)
 - **Tools:** Data Analyst, Content Studio, Image Studio, Scheduler with Autopilot, Occasions Calendar, simplified Competitor Analysis, NEXA Assistant, Telegram chatbot
 - **Publishing:** Telegram, in both "with approval" and "fully automatic" modes
 - **Payment:** demo UI only

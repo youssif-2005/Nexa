@@ -73,7 +73,7 @@ export function ColumnChart({ data, format, seriesName, height = 224 }: { data: 
         <BarChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
           <XAxis dataKey="label" reversed={f.rtl} tick={axisTick} axisLine={{ stroke: 'var(--chart-grid)' }} tickLine={false} minTickGap={4} />
-          <YAxis orientation={f.rtl ? 'right' : 'left'} tickFormatter={f.compact} tick={axisTick} axisLine={false} tickLine={false} width={48} />
+          <YAxis orientation={f.rtl ? 'right' : 'left'} tickFormatter={f.compact} tick={axisTick} axisLine={false} tickLine={false} width={48} allowDecimals={format !== 'count'} />
           <Tooltip cursor={{ fill: 'var(--color-surface-2)' }} formatter={(v) => [f.full(Number(v)), seriesName]} {...tooltipStyle} />
           <Bar dataKey="value" fill="var(--chart-1)" radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={!reducedMotion()} />
         </BarChart>
