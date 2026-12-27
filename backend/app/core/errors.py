@@ -40,8 +40,8 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "The post changed in the meantime. Refresh and try again.",
     },
     "consent_required": {
-        "ar": "لازم توافق الأول إن NEXA ينشر ويرد على العملاء من خلال البوت ده.",
-        "en": "Please agree first that NEXA may post and reply through this bot.",
+        "ar": "لازم توافق الأول إن MINTA ينشر ويرد على العملاء من خلال البوت ده.",
+        "en": "Please agree first that MINTA may post and reply through this bot.",
     },
     "tg_invalid_token": {
         "ar": "التوكن ده مش شغال. انسخه تاني كامل من @BotFather (السطر اللي تحت HTTP API) وجرّب.",
@@ -56,8 +56,8 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "Telegram asked us to wait. Try again in a minute.",
     },
     "tg_bot_in_use": {
-        "ar": "البوت ده متربط بحساب تاني على NEXA. اعمل بوت جديد من @BotFather واستخدمه هنا.",
-        "en": "This bot is connected to another NEXA account. Create a new bot with @BotFather.",
+        "ar": "البوت ده متربط بحساب تاني على MINTA. اعمل بوت جديد من @BotFather واستخدمه هنا.",
+        "en": "This bot is connected to another MINTA account. Create a new bot with @BotFather.",
     },
     "tg_not_connected": {"ar": "اربط بوت تليجرام الأول.", "en": "Connect a Telegram bot first."},
     "tg_bad_channel": {
@@ -70,8 +70,8 @@ MESSAGES: dict[str, dict[str, str]] = {
         "admin and it will show up here by itself.",
     },
     "tg_not_channel": {
-        "ar": "ده مش قناة. NEXA بينشر في قنوات تليجرام (Channel) بس، مش جروبات.",
-        "en": "This is not a channel. NEXA posts to Telegram channels only, not groups.",
+        "ar": "ده مش قناة. MINTA بينشر في قنوات تليجرام (Channel) بس، مش جروبات.",
+        "en": "This is not a channel. MINTA posts to Telegram channels only, not groups.",
     },
     "tg_not_admin": {
         "ar": "البوت مش أدمن في القناة. من إعدادات القناة: Administrators ثم Add Admin، واختار البوت.",
@@ -191,8 +191,8 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "Too many attempts, wait a minute and try again.",
     },
     "workspace_suspended": {
-        "ar": "الحساب ده موقوف مؤقتاً من إدارة NEXA. كلّمنا عشان نرجّعه.",
-        "en": "This account is suspended by the NEXA team. Contact us to restore it.",
+        "ar": "الحساب ده موقوف مؤقتاً من إدارة MINTA. كلّمنا عشان نرجّعه.",
+        "en": "This account is suspended by the MINTA team. Contact us to restore it.",
     },
     "signups_closed": {
         "ar": "التسجيل مقفول دلوقتي. جرّب تاني بعدين.",

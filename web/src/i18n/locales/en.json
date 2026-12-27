@@ -1,7 +1,7 @@
 {
   "common": {
-    "appName": "NEXA",
-    "tagline": "Your business, your marketing, and all your smart tools in one platform",
+    "appName": "MINTA",
+    "tagline": "All your marketing, connected",
     "loading": "Loading...",
     "retry": "Try again",
     "cancel": "Cancel",
@@ -44,7 +44,7 @@
     "notifications": "Notifications",
     "unreadCount": "{{count}} unread",
     "userMenu": "Account menu",
-    "openAssistant": "Open NEXA Assistant",
+    "openAssistant": "Open MINTA Assistant",
     "closeAssistant": "Close assistant",
     "typing": "Assistant is typing",
     "sendMessage": "Send message",
@@ -72,7 +72,7 @@
       "settings": "Settings"
     },
     "dashboard": "Home",
-    "assistant": "NEXA Assistant",
+    "assistant": "MINTA Assistant",
     "analyst": "Data Analyst",
     "competitors": "Competitors",
     "content": "Content Studio",
@@ -119,18 +119,18 @@
     "credits_low": "Credits running low: {{left}} left",
     "autopilot_stopped": "Next week's plan was not made. Open Autopilot to see why",
     "message": "{{customer}} sent a message that needs your reply",
-    "support": "The NEXA team answered your message",
+    "support": "The MINTA team answered your message",
     "video_ready": "Your video \"{{title}}\" is ready",
     "video_failed": "Your video \"{{title}}\" was not made, and your credits were returned"
   },
   "assistant": {
-    "title": "NEXA Assistant",
+    "title": "MINTA Assistant",
     "subtitle": "An AI assistant that knows your brand and data",
     "placeholder": "Ask anything about your marketing...",
     "stubNote": "The full assistant is built in Section 12. This is the panel shell only.",
     "suggest1": "Plan my White Friday campaign",
     "suggest2": "Summarize last month's sales",
-    "suggest3": "Write a post for a new drink"
+    "suggest3": "Write a post for a new product"
   },
   "command": {
     "title": "Quick search",
@@ -157,7 +157,8 @@
     "crashTitle": "Something unexpected happened",
     "crashBody": "Sorry about that. Reload the page, and if it happens again go back home.",
     "reload": "Reload page",
-    "goHome": "Go home"
+    "goHome": "Go home",
+    "actionFailed": "That did not work. Please try again in a moment."
   },
   "notFound": {
     "code": "404",
@@ -185,7 +186,7 @@
     "scheduler": "Scheduler and Autopilot",
     "occasions": "Occasions Calendar",
     "competitors": "Competitor Analysis",
-    "assistant": "NEXA Assistant",
+    "assistant": "MINTA Assistant",
     "inbox": "Chatbot and Inbox",
     "brand": "Brand Kit",
     "integrations": "Integrations",
@@ -257,7 +258,7 @@
   },
   "styleguide": {
     "title": "Style guide",
-    "intro": "Every NEXA component in one place. Switch theme and language from the top bar to see everything in both modes and both directions.",
+    "intro": "Every MINTA component in one place. Switch theme and language from the top bar to see everything in both modes and both directions.",
     "toc": "Contents",
     "sections": {
       "tokens": "Colors and tokens",
@@ -314,7 +315,7 @@
         "other": "Other"
       },
       "description": "Short description",
-      "descriptionPlaceholder": "For example: a specialty coffee cafe near the university",
+      "descriptionPlaceholder": "For example: a handmade ceramics workshop in Maadi that sells online",
       "terms": "I agree to the terms and privacy policy",
       "autopilot": "Turn on Autopilot with my approval",
       "disabledField": "Disabled field",
@@ -365,7 +366,7 @@
         "connect": "Connect"
       },
       "emptyTitle": "No scheduled posts yet",
-      "emptyBody": "Generate your first post and NEXA suggests the best time to publish it.",
+      "emptyBody": "Generate your first post and MINTA suggests the best time to publish it.",
       "emptyAction": "Generate first post",
       "brandNote": "This card uses the customer's brand colors, and the text color is computed so it stays readable.",
       "brandPrimary": "Primary color",

@@ -22,7 +22,7 @@ import { SkeletonCard } from '@/components/ui/Skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { toast } from '@/stores/toast';
 import { useLang } from '@/features/analyst/AnalysisView';
-import { useWhen } from '@/features/dashboard/widgets';
+import { useWhen } from '@/lib/useWhen';
 import { TelegramSetup as TelegramCard } from '@/features/integrations/TelegramSetup';
 
 export function InboxPage() {

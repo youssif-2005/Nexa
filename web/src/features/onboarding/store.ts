@@ -7,8 +7,10 @@ import type { BrandColors, BusinessProfile, BusinessType, ContentLanguage, FontP
  * When the real backend exists, this is where the draft is loaded from / saved to the API.
  */
 
-export const STEPS = ['business', 'identity', 'audience', 'competitors', 'connect', 'data', 'done'] as const;
-export type StepId = (typeof STEPS)[number];
+export type StepId = 'business' | 'identity' | 'audience' | 'competitors' | 'connect' | 'data' | 'done';
+// Only what MINTA needs to write and design well. Competitors, accounts and data files are asked for later, from
+// the setup list on the home page, next to the tool that uses them.
+export const STEPS: readonly StepId[] = ['business', 'identity', 'audience', 'done'];
 /** Steps 1 and 2 are required; the rest can be skipped and finished later from the dashboard. */
 export const REQUIRED_STEPS: StepId[] = ['business', 'identity'];
 
@@ -129,6 +131,15 @@ export const useOnboarding = create<OnboardingState>()(
       setFiles: (update) => set({ files: update(get().files) }),
       reset: () => set(initial),
     }),
-    { name: 'nexa-onboarding', version: 1 },
+    {
+      name: 'nexa-onboarding',
+      version: 2,
+      // Drafts saved when there were seven steps: keep the answers, and land on a step that still exists.
+      migrate: (saved) => {
+        const old = saved as OnboardingState;
+        const last = STEPS.length - 1;
+        return { ...old, step: Math.min(old.step ?? 0, last), reached: Math.min(old.reached ?? 0, last) };
+      },
+    },
   ),
 );

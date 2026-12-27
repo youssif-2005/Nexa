@@ -1,134 +1,150 @@
 {
   "dashboard": {
-    "greeting": {
-      "morning": "Good morning, <name>{{name}}</name>",
-      "afternoon": "Good afternoon, <name>{{name}}</name>",
-      "evening": "Good evening, <name>{{name}}</name>"
+    "autoOn": "Autopilot is on",
+    "autoOff": "Autopilot is off",
+    "channelsOn": "Channels: {{n}} of {{total}}",
+    "flow": {
+      "title": "How the work flows",
+      "postsHint": "Every post takes this road until it is published.",
+      "repliesHint": "Every customer message takes this road.",
+      "tabs": {
+        "posts": "Posts",
+        "replies": "Customer replies"
+      },
+      "idea": "The idea",
+      "ideaSub": "Yours or an occasion",
+      "write": "Text and image",
+      "writeSub": "MINTA prepares them",
+      "approve": "Your approval",
+      "approveSub_zero": "Nothing waiting",
+      "approveSub_one": "{{n}} post waiting",
+      "approveSub_other": "{{n}} posts waiting",
+      "on": "Connected",
+      "off": "Not connected",
+      "published": "Published",
+      "publishedSub_zero": "None this week",
+      "publishedSub_one": "{{n}} post this week",
+      "publishedSub_other": "{{n}} posts this week",
+      "message": "New message",
+      "messageSub_zero": "None this week",
+      "messageSub_one": "{{n}} this week",
+      "messageSub_other": "{{n}} this week",
+      "read": "Reads the question",
+      "readSub": "Question or order",
+      "reply": "Writes the reply",
+      "replySub": "From your business info",
+      "send": "Reply sent",
+      "sendSub_zero": "No replies yet",
+      "sendSub_one": "{{n}} reply",
+      "sendSub_other": "{{n}} replies",
+      "you": "Handed to you",
+      "youSub_zero": "Nobody waiting",
+      "youSub_one": "{{n}} customer waiting",
+      "youSub_other": "{{n}} customers waiting",
+      "done": "Customer inbox",
+      "doneSub": "Every chat in one place",
+      "paused": "Paused",
+      "mode": {
+        "manual": "You publish yourself",
+        "approval": "Waits for your approval",
+        "auto": "Publishes on its own"
+      },
+      "botOn": "Auto-reply is on",
+      "botOff": "Auto-reply is off",
+      "approveSub_two": "{{n}} posts waiting",
+      "approveSub_few": "{{n}} posts waiting",
+      "approveSub_many": "{{n}} posts waiting",
+      "publishedSub_two": "{{n}} posts this week",
+      "publishedSub_few": "{{n}} posts this week",
+      "publishedSub_many": "{{n}} posts this week",
+      "messageSub_two": "{{n}} this week",
+      "messageSub_few": "{{n}} this week",
+      "messageSub_many": "{{n}} this week",
+      "sendSub_two": "{{n}} replies",
+      "sendSub_few": "{{n}} replies",
+      "sendSub_many": "{{n}} replies",
+      "youSub_two": "{{n}} customers waiting",
+      "youSub_few": "{{n}} customers waiting",
+      "youSub_many": "{{n}} customers waiting"
     },
-    "subtitle": "Here is your business at a glance today.",
-    "quickActions": {
-      "label": "Quick actions",
-      "post": "Write a post",
-      "image": "Make an image",
+    "ask": {
+      "title": "Ask about your business",
+      "hint": "From your sales and brand",
+      "from": "From <file>{{file}}</file>",
+      "best": "<b>{{product}}</b> is your best seller: {{share}} of revenue.",
+      "suggested": "Suggested next step",
+      "postIt": "Post about {{product}} this week.",
+      "postItAction": "Write the post",
+      "noData": "Upload your sales sheet",
+      "noDataBody": "See what sells most, when it sells, and what to post about.",
       "upload": "Upload a file",
-      "campaign": "Create a campaign"
+      "placeholder": "Ask anything...",
+      "chips": [
+        "What is my best seller?",
+        "Write a new post",
+        "How do I beat competitors?"
+      ]
+    },
+    "week": {
+      "title": "Customer messages",
+      "hint": "Last 7 days",
+      "messages": "All messages",
+      "day": "Day",
+      "empty": "No messages this week yet",
+      "emptyBody": "Connect Telegram and turn on auto-reply, and MINTA answers customers from your business info.",
+      "emptyReady": "Auto-reply is on. The first customer message will show up here.",
+      "connect": "Connect Telegram",
+      "turnOn": "Turn on auto-reply",
+      "handed": "Handed to you"
+    },
+    "channels": {
+      "title": "Posts by channel",
+      "hint": "Last {{n}} days",
+      "connect": "Connect",
+      "soon": "Soon"
+    },
+    "funnel": {
+      "title": "Idea to published",
+      "hint": "Posts of the last {{n}} days",
+      "prepared": "Prepared",
+      "approved": "Approved",
+      "published": "Published",
+      "empty": "Your first post will show up here."
     },
     "stats": {
-      "label": "Key numbers",
-      "scheduled": "Scheduled posts",
-      "pending": "Waiting for approval",
-      "messages": "New messages",
-      "credits": "Credits left",
-      "vsLastWeek": "vs last week",
-      "creditsOf": "of {{total}}, renews {{date}}",
-      "creditsLow": "Credits are running low",
-      "open": "Open {{name}}"
+      "title": "This week",
+      "hint": "Last 7 days",
+      "messages": "Messages",
+      "ai": "Auto-replied",
+      "replies_zero": "No replies yet",
+      "replies_one": "Of {{n}} reply",
+      "replies_other": "Of {{n}} replies",
+      "published": "Published",
+      "images": "Images made",
+      "imagesReady": "Ready to post",
+      "imagesNone": "None yet",
+      "same": "Same as last week",
+      "replies_two": "Of {{n}} replies",
+      "replies_few": "Of {{n}} replies",
+      "replies_many": "Of {{n}} replies",
+      "versus": "{{n}} vs last week"
+    },
+    "states": {
+      "title": "Your posts now",
+      "unit": "posts",
+      "published": "Published",
+      "scheduled": "Scheduled",
+      "pending": "Waiting for you",
+      "draft": "Drafts",
+      "stuck": "Did not go out",
+      "empty": "No posts yet."
     },
     "approvals": {
-      "title": "Waiting for your approval",
-      "description": "Posts prepared by Autopilot. Nothing is published until you approve it.",
-      "viewAll": "Open scheduler",
-      "emptyTitle": "Nothing waiting for you",
-      "emptyBody": "When Autopilot prepares a new post, it shows up here for your approval.",
       "when": "{{day}}, {{time}}",
-      "approved": "Approved. It will be published {{when}}",
-      "rejected": "Post rejected. It will not be published",
-      "editTitle": "Edit post",
-      "editDescription": "Change the text as you like. The post is only published after you approve it.",
-      "caption": "Post text",
-      "captionRequired": "Write the post text",
-      "chars": "{{n}} characters",
-      "saveApprove": "Save and approve",
-      "saved": "Changes saved",
       "previewAlt": "Post image preview"
     },
-    "occasion": {
-      "title": "Next occasion",
-      "prepare": "Prepare a campaign",
-      "sensitive": "Religious or national occasion: it needs your approval before publishing, even in automatic mode.",
-      "window": "NEXA prepares the campaign 7 to 14 days before the occasion.",
-      "ready": "Time to prepare",
-      "noneTitle": "No occasions coming up",
-      "noneBody": "We will let you know when one is close.",
-      "types": {
-        "religious": "Religious",
-        "national": "National",
-        "social": "Social",
-        "commercial": "Commercial",
-        "global": "Global",
-        "business": "For your business"
-      }
-    },
-    "insight": {
-      "title": "Latest data insight",
-      "from": "From <file>{{file}}</file>, {{date}}",
-      "summary": "<b>{{product}}</b> is your best seller: {{share}} of revenue.",
-      "chartLabel": "Revenue by product",
-      "revenue": "Revenue",
-      "units": "Units",
-      "product": "Product",
-      "showTable": "Show as table",
-      "showChart": "Show as chart",
-      "open": "Open Data Analyst",
-      "emptyTitle": "Upload your first data file",
-      "emptyBody": "Upload your sales sheet and NEXA will tell you what sells best and when.",
-      "emptyAction": "Upload a file"
-    },
-    "suggestions": {
-      "title": "NEXA suggestions for this week",
-      "post_top_product": "{{product}} is your best seller. Post about it this week.",
-      "best_time": "Suggested time to post: {{day}} at {{time}}. A general suggestion until we have data about your audience.",
-      "occasion": "{{occasion}} is coming up. Prepare an offer and a greeting post now.",
-      "first_post": "Create your first on-brand post in under a minute.",
-      "connect_telegram": "Connect Telegram to publish posts and reply to customers.",
-      "actions": {
-        "post_top_product": "Write the post",
-        "best_time": "Open scheduler",
-        "occasion": "Prepare campaign",
-        "first_post": "Write a post",
-        "connect_telegram": "Connect Telegram"
-      }
-    },
-    "setup": {
-      "title": "Complete your setup",
-      "description": "A few steps and NEXA is ready to work for you.",
-      "progress": "{{done}} of {{total}} done",
-      "done": "Done",
-      "items": {
-        "brandKit": {
-          "title": "Create your Brand Kit",
-          "body": "Logo, colors and tone of voice.",
-          "action": "Open"
-        },
-        "telegram": {
-          "title": "Connect Telegram",
-          "body": "To publish and reply to customers.",
-          "action": "Connect"
-        },
-        "dataFile": {
-          "title": "Upload your first data file",
-          "body": "A sales or products sheet.",
-          "action": "Upload"
-        },
-        "firstPost": {
-          "title": "Create your first post",
-          "body": "An on-brand post in a minute.",
-          "action": "Write"
-        },
-        "autopilot": {
-          "title": "Turn on Autopilot",
-          "body": "NEXA prepares and schedules, you approve.",
-          "action": "Turn on"
-        },
-        "competitors": {
-          "title": "Add your competitors",
-          "body": "To see a SWOT analysis.",
-          "action": "Add"
-        }
-      }
-    },
     "roadmap": {
-      "title": "Coming soon to NEXA",
+      "title": "Coming soon to MINTA",
       "body": "Tools we are working on. Ask to be notified and we will tell you when they are ready.",
       "soon": "Soon",
       "notified": "We’ll tell you as soon as {{tool}} is ready",
@@ -158,6 +174,19 @@
           "body": "Polite suggested replies to Google and social reviews."
         }
       }
+    },
+    "rivals": {
+      "price": "Price level",
+      "posts": "Posts a week",
+      "you": "You",
+      "level": {
+        "1": "Budget",
+        "2": "Mid-range",
+        "3": "Premium"
+      },
+      "unknown": "Unknown",
+      "empty": "Add your competitors to see where you stand.",
+      "add": "Add a competitor"
     }
   }
 }

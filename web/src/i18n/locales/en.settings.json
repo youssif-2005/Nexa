@@ -28,7 +28,8 @@
       "currentRequired": "Enter your current password",
       "tooShort": "The password must be at least 8 characters",
       "save": "Change password",
-      "saved": "Password changed"
+      "saved": "Password changed",
+      "wrong": "The current password is not right"
     },
     "prefs": {
       "display": "Display and language",
@@ -51,7 +52,7 @@
         "weeklyBody": "The week’s results and upcoming posts, every Sunday."
       },
       "channels": "Where should they reach you?",
-      "inApp": "Notifications always show inside NEXA. Also send them:",
+      "inApp": "Notifications always show inside MINTA. Also send them:",
       "channel": {
         "email": "By email",
         "telegram": "On Telegram"
@@ -94,7 +95,7 @@
       "left_one": "credit left, renews in {{days}} days",
       "left_other": "credits left, renews in {{days}} days",
       "lowCredits": "Your credits are running low. Upgrade or wait for the renewal.",
-      "creditsHelp": "Each AI generation uses credits, and NEXA shows the cost before generating. Chatting with the assistant is free.",
+      "creditsHelp": "Each AI generation uses credits, and MINTA shows the cost before generating. Chatting with the assistant is free.",
       "usageTitle": "Your usage this month",
       "usageBody": "Where your credits went, by tool.",
       "usageEmpty": "You haven’t used any credits this month yet.",

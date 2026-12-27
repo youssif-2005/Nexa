@@ -26,6 +26,18 @@ def _hex(rgb) -> str:
     return "#" + "".join(f"{int(v):02X}" for v in rgb)
 
 
+def _background(pixels: list, side: int) -> tuple[int, int, int] | None:
+    """The one light, solid color around the edge of the picture. None for transparent, mixed or dark edges
+    (a dark or strong backdrop, like a colored badge, is usually the brand's own color)."""
+    edge = [pixels[i] for i in range(side * side) if i < side or i >= side * (side - 1) or i % side in (0, side - 1)]
+    solid = [p[:3] for p in edge if p[3] >= 128]
+    if len(solid) < len(edge) * 0.9:
+        return None
+    mid = tuple(sorted(c[k] for c in solid)[len(solid) // 2] for k in range(3))
+    same = sum(math.dist(c, mid) < 30 for c in solid)
+    return mid if same >= len(solid) * 0.9 and _lightness(*mid) > 0.75 else None
+
+
 def dominant_colors(path: Path, count: int = 3) -> list[str]:
     """Up to `count` hex colors, most important first. [] if the image cannot be read (e.g. SVG)."""
     try:
@@ -34,6 +46,12 @@ def dominant_colors(path: Path, count: int = 3) -> list[str]:
             pixels = list(im.get_flattened_data() if hasattr(im, "get_flattened_data") else im.getdata())
     except Exception:  # noqa: BLE001 - any unreadable image means "no colors"
         return []
+    background = _background(pixels, 64)
+    if background:
+        rest = [p for p in pixels if p[3] >= 128 and math.dist(p[:3], background) > 40]
+        # The page color behind the mark is not a brand color, unless the logo is nothing else.
+        if len(rest) >= len(pixels) * 0.01:
+            pixels = rest
     buckets: dict[tuple[int, int, int], list[int]] = {}
     for r, g, b, a in pixels:
         if a < 128 or _lightness(r, g, b) > 0.94:

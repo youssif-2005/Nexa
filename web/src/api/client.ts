@@ -1,7 +1,7 @@
 import * as mock from './mock/data';
 import i18n from '@/i18n';
 import { ApiError, atLeast, dataUrlToFile, http } from './http';
-import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Suggestion, FileAnalysis, AnalystAnswer, ContentBrief, ContentVariant, SavedContent, ReelVideo, VideoOptions, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, DataInsight, Conversation, ConversationSummary, TelegramConnection, FacebookConnection, ContentPlatform, TelegramLinkCode, TelegramTestResult, ChatbotSettings, BotAnswer, InboxConversation, InboxChannel, StyleState, StyleScreenshot, StyleRect, StyleGroup, StyleVersion, StyleSample, AdTemplateValue, Product, ProductInput, ProductPhoto, ProductAngle, ProductAdRequest, ProductAdResult, StyleDefaults, CutoutStroke, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
+import type { BrandColors, FontPairing, Plan, PlanFeatureRow, AppNotification, BrandKit, BusinessProfile, ChatMessage, Credits, SalesRecord, ScheduledPost, SignUpInput, UploadedFile, User, BusinessType, Tone, LogoAnalysis, BrandProposal, DashboardSummary, Overview, Suggestion, FileAnalysis, AnalystAnswer, ContentBrief, ContentVariant, SavedContent, ReelVideo, VideoOptions, GeneratedImage, ImageOverlay, ImageRequest, AutopilotSettings, BestTime, OccasionView, OccasionSettings, OccasionCampaign, Competitor, CompetitorAnalysis, DataInsight, Conversation, ConversationSummary, TelegramConnection, FacebookConnection, ContentPlatform, TelegramLinkCode, TelegramTestResult, ChatbotSettings, BotAnswer, InboxConversation, InboxChannel, StyleState, StyleScreenshot, StyleRect, StyleGroup, StyleVersion, StyleSample, AdTemplateValue, Product, ProductInput, ProductPhoto, ProductAngle, ProductAdRequest, ProductAdResult, StyleDefaults, CutoutStroke, UsageTool, CreditUsage, NotificationPrefs, TeamMember, TeamRole, Invoice, PlanId } from './types';
 
 /**
  * API client. Every screen calls these functions (through the hooks in
@@ -172,7 +172,7 @@ const nameFromInput = (input: string) => {
   }
 };
 
-/* ---------- NEXA Assistant ---------- */
+/* ---------- MINTA Assistant ---------- */
 
 /** Chart cards name their source; the title is written here in the UI language. */
 const chartTitle = (m: ChatMessage): ChatMessage =>
@@ -297,8 +297,8 @@ export const api = {
       mirror({ user });
       return user;
     },
-    /** MOCK until the Settings phase: the screen does not send the passwords yet (POST /account/password exists). */
-    changePassword: () => respond<{ ok: true }>({ ok: true }, 800),
+    /** Fails with code 'wrong_password' when the current password is not right. */
+    changePassword: (current: string, next: string) => http<{ ok: true }>('POST', '/account/password', { body: { current, next } }),
     notificationPrefs: () => respond<NotificationPrefs>(readDb().notificationPrefs ?? mock.defaultNotificationPrefs, 200),
     saveNotificationPrefs: (prefs: NotificationPrefs) => {
       writeDbField({ notificationPrefs: prefs });
@@ -397,6 +397,8 @@ export const api = {
     updateCaption: (id: string, caption: string) => http<ScheduledPost>('PATCH', `/posts/${id}`, { body: { caption } }).then(() => ({ ok: true as const })),
   },
   dashboard: {
+    /** Real: every number on the home page. */
+    overview: () => http<Overview>('GET', '/dashboard/overview'),
     /**
      * Real (server): the data insight, post and approval counts, the "post your best seller" suggestion, and the
      * data file and competitors setup steps. MOCK until Phase 4: messages and the other suggestions.
@@ -596,7 +598,8 @@ export const api = {
   autopilot: {
     /** Real: mode, preferences and the pause switch (the kill switch for all publishing). */
     get: () => http<AutopilotSettings>('GET', '/automation'),
-    update: (settings: AutopilotSettings) => http<AutopilotSettings>('PUT', '/automation', { body: settings }),
+    // autoConfirmedAt is written by the server only; sending it back makes the server refuse the whole save.
+    update: ({ autoConfirmedAt: _serverOnly, ...settings }: AutopilotSettings) => http<AutopilotSettings>('PUT', '/automation', { body: settings }),
     /** MOCK until Phase 4d: the best time comes from demo data. */
     bestTime: () => respond<BestTime>(mock.bestTime, 150),
     /** Real: whether posts can go out on Telegram. */

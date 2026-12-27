@@ -65,7 +65,7 @@ def create_app() -> FastAPI:
     s = get_settings()
     app = FastAPI(
         lifespan=lifespan,
-        title="NEXA API",
+        title="MINTA API",
         version="0.1.0",
         docs_url=None if s.is_production else "/docs",
         openapi_url=None if s.is_production else "/openapi.json",

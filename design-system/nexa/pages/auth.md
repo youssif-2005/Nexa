@@ -1,6 +1,6 @@
 # Auth Pages Overrides
 
-> **PROJECT:** NEXA | **Route:** `/login, /signup, /forgot-password`
+> **PROJECT:** MINTA | **Route:** `/login, /signup, /forgot-password`
 > Read `../MASTER.md` first. Rules here override the Master only where stated. Skill-generated raw version: `../_generated/pages/auth.md`.
 
 ## Layout

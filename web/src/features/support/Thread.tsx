@@ -52,7 +52,7 @@ export function SupportThread({ messages, side, onSend, sending, pendingText, ty
         className={cn(
           'whitespace-pre-wrap break-words rounded-xl px-4 py-2.5',
           mine ? 'rounded-ee-sm' : 'rounded-es-sm',
-          m.from === 'bot' ? 'bg-accent-soft text-accent-text' : mine ? 'bg-primary text-on-primary' : 'border border-border bg-surface-2 text-foreground',
+          m.from === 'bot' ? 'bg-accent-soft text-accent-text' : mine ? 'bg-ai text-on-ai' : 'border border-border bg-surface-2 text-foreground',
         )}
       >
         {m.text}

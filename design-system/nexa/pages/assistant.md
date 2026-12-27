@@ -1,6 +1,6 @@
-# NEXA Assistant Overrides
+# MINTA Assistant Overrides
 
-> **PROJECT:** NEXA | **Route:** `/app/assistant + floating panel`
+> **PROJECT:** MINTA | **Route:** `/app/assistant + floating panel`
 > Read `../MASTER.md` first. Rules here override the Master only where stated. Skill-generated raw version: `../_generated/pages/assistant.md`.
 
 ## Layout

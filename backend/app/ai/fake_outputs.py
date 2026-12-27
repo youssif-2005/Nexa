@@ -9,7 +9,7 @@ def fake_output(task: str, inputs: dict, schema: type[BaseModel]) -> dict:
     business_type = inputs.get("business_type", "other")
     defaults = TYPE_DEFAULTS.get(business_type, TYPE_DEFAULTS["other"])
     if task == "smoke":
-        out = {"ok": True, "reply": "أهلاً! ده رد تجريبي من NEXA."}
+        out = {"ok": True, "reply": "أهلاً! ده رد تجريبي من MINTA."}
     elif task == "brand_kit_build":
         out = {
             "palettes": TYPE_PALETTES.get(business_type, TYPE_PALETTES["other"]),
@@ -200,7 +200,7 @@ def _assistant(inputs):
             "follow_ups": ["إيه أقل منتج بيتباع؟"],
             "missing_data": False,
         }
-    return {"text": "رد تجريبي من مساعد NEXA.", "card": {"kind": "none"}, "follow_ups": [], "missing_data": False}
+    return {"text": "رد تجريبي من مساعد MINTA.", "card": {"kind": "none"}, "follow_ups": [], "missing_data": False}
 
 
 def _autopilot(inputs):

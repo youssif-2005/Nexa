@@ -15,7 +15,7 @@ import { SupportThread } from './Thread';
 
 const QUESTIONS = ['what', 'plans', 'subscribe', 'credits', 'channels'] as const;
 
-/** "Contact us": NEXA's bot answers first, and a person from the team takes over when needed. */
+/** "Contact us": MINTA's bot answers first, and a person from the team takes over when needed. */
 export function SupportPage() {
   const { t } = useTranslation();
   const client = useQueryClient();

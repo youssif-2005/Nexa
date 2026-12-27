@@ -1,4 +1,4 @@
-"""The admin panel API (/api/v1/admin): for the people who run NEXA, never for customers.
+"""The admin panel API (/api/v1/admin): for the people who run MINTA, never for customers.
 
 Its accounts, cookie and database session are separate from the customer API. Every route except login and the
 invite link needs a live admin session, checked in the database on each request, so disabling an admin works at
@@ -193,7 +193,7 @@ def add_credits(wid: str, body: CreditsIn, admin: Admin = Depends(current_admin)
 
 @router.post("/customers/{wid}/suspend")
 def suspend(wid: str, body: SuspendIn, admin: Admin = Depends(current_admin), db: Session = Depends(admin_db)):
-    """The owner cannot open NEXA and nothing is generated or published. No data is deleted."""
+    """The owner cannot open MINTA and nothing is generated or published. No data is deleted."""
     ws, _ = svc.get_workspace(db, wid)
     if ws.suspended_at is None:
         ws.suspended_at, ws.suspend_reason = utcnow(), body.reason.strip() or None
@@ -303,7 +303,7 @@ def enable_admin(admin_id: str, admin: Admin = Depends(current_admin), db: Sessi
     return {"ok": True}
 
 
-# ---------- messages from the businesses to NEXA ----------
+# ---------- messages from the businesses to MINTA ----------
 
 
 @router.get("/support")

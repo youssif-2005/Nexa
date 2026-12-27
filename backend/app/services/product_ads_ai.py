@@ -311,8 +311,8 @@ def generate(db, ctx, product_id: str, body, lang: str = "ar") -> dict:
             final, contrast = designs.overlay_text(out, roles, text, t.font, logo, logo_pos, avoid=box)
             quality["textContrast"] = contrast
             quality["flags"] = flags
-            base_file = images._store(db, ctx.wid, ctx.user.id, _png(pic), "png", f"nexa-ai-{i + 1}-base.png")
-            final_file = images._store(db, ctx.wid, ctx.user.id, to_jpeg(final), "jpg", f"nexa-ai-{i + 1}.jpg")
+            base_file = images._store(db, ctx.wid, ctx.user.id, _png(pic), "png", f"minta-ai-{i + 1}-base.png")
+            final_file = images._store(db, ctx.wid, ctx.user.id, to_jpeg(final), "jpg", f"minta-ai-{i + 1}.jpg")
             made += [base_file.id, final_file.id]
             row = GeneratedImageRow(
                 id=new_id("img"),

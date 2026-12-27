@@ -10,6 +10,7 @@ import { useUiStore } from '@/stores/ui';
 import { useLang } from '@/features/analyst/AnalysisView';
 import { SensitiveBadge } from '@/features/occasions/parts';
 import { PostEditor } from '@/features/scheduler/PostEditor';
+import { useNewPost } from '@/features/compose/useNewPost';
 
 const icons = { post: PenLine, campaign: CalendarHeart, chart: BarChart3, image: ImagePlus, tool: Lightbulb } as const;
 
@@ -18,6 +19,7 @@ export function AssistantCard({ card }: { card: Card }) {
   const { t } = useTranslation();
   const lang = useLang();
   const navigate = useNavigate();
+  const newPost = useNewPost();
   const setAssistantOpen = useUiStore((s) => s.setAssistantOpen);
   const [editorOpen, setEditorOpen] = useState(false);
   const Icon = icons[card.kind];
@@ -43,7 +45,7 @@ export function AssistantCard({ card }: { card: Card }) {
           <CalendarClock className="size-4" aria-hidden />
           {t('assistantPage.cards.addToScheduler')}
         </Button>
-        <Button size="sm" variant="secondary" onClick={() => go('/app/content', { kind: 'post', topic: card.topic })}>
+        <Button size="sm" variant="secondary" onClick={() => { setAssistantOpen(false); newPost({ topic: card.topic, text: card.caption }); }}>
           {t('assistantPage.cards.editInContent')}
         </Button>
         <Button size="sm" variant="ghost" onClick={() => go('/app/images', { prompt: card.topic })}>

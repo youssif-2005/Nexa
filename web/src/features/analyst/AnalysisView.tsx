@@ -179,7 +179,7 @@ export function AnalysisView({ file, analysis, onExplain }: { file: UploadedFile
           value={m.topProduct}
           icon={<Sparkles className="size-5" />}
           hint={
-            months.length > 1 ? <span className={m.growth >= 0 ? 'text-success' : 'text-warning'}>{t('analyst.metrics.growthVs', { growth: growthText })}</span> : undefined
+            months.length > 1 ? (Math.round(m.growth) === 0 ? <span>{t('analyst.metrics.steady')}</span> : <span className={m.growth > 0 ? 'text-success' : 'text-warning'}>{t('analyst.metrics.growthVs', { growth: growthText })}</span>) : undefined
           }
         />
       </div>

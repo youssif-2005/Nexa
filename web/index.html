@@ -1,15 +1,16 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-theme="light">
+<html lang="ar" dir="rtl" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>NEXA</title>
+    <title>MINTA</title>
+    <meta name="theme-color" content="#0B101A" />
     <script>
       // Apply saved theme and language before first paint (no flash).
       try {
-        var s = JSON.parse(localStorage.getItem('nexa-ui') || '{}').state || {};
-        var t = s.theme || 'light', l = s.lang || 'ar';
+        var s = JSON.parse(localStorage.getItem('minta-ui') || '{}').state || {};
+        var t = s.theme || 'dark', l = s.lang || 'ar';
         var h = document.documentElement;
         h.dataset.theme = t; h.lang = l; h.dir = l === 'ar' ? 'rtl' : 'ltr';
       } catch (e) {}

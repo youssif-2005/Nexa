@@ -31,7 +31,7 @@ from app.services.files import file_url, storage_path
 IMAGES_PER_RUN = 4
 FREE_REGENERATIONS = 3  # per image; included in the run's cost
 DEFAULT_POSITION = "top"  # the same design as the product ads: headline in calm space at the top (editable)
-# Every picture NEXA makes follows the product ads' look: the scene leaves calm space at the top for the headline.
+# Every picture MINTA makes follows the product ads' look: the scene leaves calm space at the top for the headline.
 HEADLINE_SPACE = "Leave calm, empty space at the top for a headline added later"
 TASK = "image_ad"
 
@@ -143,7 +143,7 @@ def _render(db, ctx, *, req: dict, colors: dict, seed: int, overlay: Overlay, br
     base_img = fit_to_ratio(Image.open(io.BytesIO(result.png)), (w, h))
     buf = io.BytesIO()
     base_img.save(buf, "PNG", optimize=True)
-    base = _store(db, ctx.wid, ctx.user.id, buf.getvalue(), "png", f"nexa-{req['ratio']}-base.png")
+    base = _store(db, ctx.wid, ctx.user.id, buf.getvalue(), "png", f"minta-{req['ratio']}-base.png")
     final = _final(db, ctx, base_img, req=req, colors=colors, overlay=overlay, brand=brand, logo=logo)
     return base, final
 
@@ -160,7 +160,7 @@ def _final(db, ctx, base_img, *, req, colors, overlay: Overlay, brand: dict, log
         base_img, roles, designs.DesignText(headline=overlay.text or None), overlay.font,
         logo if req.get("logo") else None, "top_end", avoid=avoid,
     )  # fmt: skip
-    return _store(db, ctx.wid, ctx.user.id, to_jpeg(image), "jpg", f"nexa-{req['ratio']}.jpg")
+    return _store(db, ctx.wid, ctx.user.id, to_jpeg(image), "jpg", f"minta-{req['ratio']}.jpg")
 
 
 _AR_WORD = re.compile(r"[\u0621-\u064A]+")

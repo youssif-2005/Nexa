@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { isHex, readableOn } from '@/lib/color';
 import { api } from '@/api/client';
+import { errorText } from '@/app/apiErrors';
 import type { BrandColors } from '@/api/types';
 import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
@@ -13,6 +14,7 @@ import { BrandSurface } from '@/components/ui/BrandSurface';
 import { useSessionStore } from '@/stores/session';
 import { toast } from '@/stores/toast';
 import { StepShell, WizardFooter } from '../parts';
+import { finalModels } from '../models';
 import { useOnboarding } from '../store';
 import { BrandLogo, fontVar } from '../BrandLogo';
 
@@ -48,14 +50,15 @@ export function ColorRow({ role, value, onChange, onValidity }: { role: Role; va
         <Input
           value={text}
           dir="ltr"
-          maxLength={7}
+          maxLength={9}
           spellCheck={false}
           aria-label={t('onboarding.identity.review.hexLabel', { role: roleLabel })}
           aria-invalid={!valid || undefined}
           aria-describedby={!valid || lowContrast ? hintId : undefined}
           className="tabular max-w-36 text-start font-mono uppercase"
           onChange={(e) => {
-            const v = e.target.value.startsWith('#') ? e.target.value : `#${e.target.value}`;
+            // Pasting a whole code after the # that is already there must not leave two # signs.
+            const v = `#${e.target.value.replace(/[^0-9a-f]/gi, '').slice(0, 6)}`;
             setText(v);
             const ok = isHex(v);
             onValidity(ok);
@@ -121,6 +124,8 @@ export function BrandReview() {
   const { data: options } = useQuery({ queryKey: ['onboarding-options'], queryFn: api.onboarding.options });
   const [validity, setValidity] = useState<Record<Role, boolean>>({ primary: true, secondary: true, accent: true });
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const queryClient = useQueryClient();
 
   const title = identity.manual
     ? t('onboarding.identity.review.titleManual')
@@ -128,11 +133,22 @@ export function BrandReview() {
       ? t('onboarding.identity.review.titleNew')
       : t('onboarding.identity.review.title');
 
-  const confirm = () => {
+  const confirm = async () => {
     if (roles.some((r) => !validity[r])) return setError(t('onboarding.identity.review.colorsInvalid'));
     if (!brand.tone) return setError(t('onboarding.identity.review.toneRequired'));
     setError(null);
-    // Both required steps are done: from now on the app no longer forces /onboarding.
+    // Both required steps are done: save now, so leaving here never loses the brand. The rest is optional.
+    const models = finalModels(useOnboarding.getState(), t);
+    if (!models) return setError(t('onboarding.identity.review.toneRequired'));
+    setSaving(true);
+    try {
+      await api.onboarding.complete(models.brand, models.business, { telegram: false, files: [] });
+      queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== 'onboarding-options' });
+    } catch (e) {
+      return setError(errorText(e));
+    } finally {
+      setSaving(false);
+    }
     setOnboardingComplete(true);
     toast({ tone: 'success', title: t('onboarding.identity.review.confirmed') });
     next();
@@ -145,7 +161,7 @@ export function BrandReview() {
       title={title}
       subtitle={t('onboarding.identity.review.subtitle')}
       wide
-      footer={<WizardFooter onBack={() => setIdentity({ stage: backStage })} nextLabel={t('onboarding.identity.review.confirm')} onNext={confirm} />}
+      footer={<WizardFooter onBack={() => setIdentity({ stage: backStage })} nextLabel={t('onboarding.identity.review.confirm')} onNext={() => void confirm()} nextLoading={saving} />}
     >
       {identity.lowConfidence && (
         <div role="status" className="mb-6 flex items-start gap-3 rounded-md border border-warning bg-warning-soft p-4 text-on-warning-soft">

@@ -195,7 +195,7 @@ class CompetitorAnalysisOut(Strict):
     note: str = Field(default="", max_length=300, description="one sentence on what information is missing, if any")
 
 
-# ---------- NEXA Assistant (Phase 3d-2) ----------
+# ---------- MINTA Assistant (Phase 3d-2) ----------
 
 
 class AssistantCardOut(Strict):
@@ -243,7 +243,7 @@ class ChatbotReplyOut(Strict):
 
 
 class SupportReplyOut(Strict):
-    answered: bool = Field(description="true only when the reply comes from the NEXA facts given")
+    answered: bool = Field(description="true only when the reply comes from the MINTA facts given")
     reply: str = Field(default="", max_length=900, description="empty when answered is false")
 
 

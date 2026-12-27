@@ -1,6 +1,6 @@
-"""The chat between a business and the NEXA team ("contact us").
+"""The chat between a business and the MINTA team ("contact us").
 
-A bot answers questions about NEXA itself. What it cannot answer, and anyone who asks for a person, goes to the
+A bot answers questions about MINTA itself. What it cannot answer, and anyone who asks for a person, goes to the
 site admins' inbox; the bot then stays quiet until the chat is handed back to it. Businesses' chats with their own
 customers live in other tables (services/chatbot.py), which admins cannot read.
 """
@@ -28,8 +28,8 @@ HISTORY, HISTORY_CHARS = 8, 300  # what the model sees
 BOT_REPLIES_PER_DAY = 50  # per business; each may cost USD
 PAGE = 25
 HANDOVER = {
-    "ar": "حوّلت رسالتك لفريق NEXA، وهيردوا عليك هنا في نفس الصفحة. تقدر تكتب أي تفاصيل تانية لحد ما يردوا.",
-    "en": "I passed your message to the NEXA team. They will answer you here on this page. "
+    "ar": "حوّلت رسالتك لفريق MINTA، وهيردوا عليك هنا في نفس الصفحة. تقدر تكتب أي تفاصيل تانية لحد ما يردوا.",
+    "en": "I passed your message to the MINTA team. They will answer you here on this page. "
     "You can add more details meanwhile.",
 }
 
@@ -72,7 +72,7 @@ def _out(db: Session, wid: str, chat: SupportChat | None, *, for_admin: bool) ->
                 "text": m.text,
                 "at": m.created_at,
                 "note": m.note,
-                # The business sees "NEXA team", not which admin wrote.
+                # The business sees "MINTA team", not which admin wrote.
                 "author": m.author_name if for_admin or m.role == "owner" else None,
             }
             for m in (_messages(db, wid) if chat else [])

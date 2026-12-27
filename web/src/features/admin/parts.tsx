@@ -35,7 +35,7 @@ export function AdminAuthLayout() {
       <header className="flex h-[var(--topbar-height)] items-center justify-between gap-2 px-4 sm:px-6">
         <div className="flex items-center gap-3">
           <Logo to="/" />
-          <Badge tone="primary">{t('admin.badge')}</Badge>
+          <Badge tone="primary" className="max-sm:hidden">{t('admin.badge')}</Badge>
         </div>
         <div className="flex items-center gap-1">
           <SettingsButtons />

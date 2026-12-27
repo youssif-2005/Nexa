@@ -6,49 +6,15 @@ import { Trans, useTranslation } from 'react-i18next';
 import { formatNumber, type Lang } from '@/lib/format';
 import { api } from '@/api/client';
 import { queryKeys } from '@/api/hooks';
-import type { BrandKit, BusinessProfile, BusinessType } from '@/api/types';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { BrandSurface } from '@/components/ui/BrandSurface';
 import { useSessionStore } from '@/stores/session';
 import { toast } from '@/stores/toast';
 import { StepShell } from '../parts';
-import { STEPS, useOnboarding } from '../store';
+import { finalModels } from '../models';
+import { STEPS, useOnboarding, type StepId } from '../store';
 import { BrandLogo } from '../BrandLogo';
-
-/** Builds the Brand Kit and Business Profile models from the draft. */
-function useFinalModels(): { brand: BrandKit; business: BusinessProfile } | null {
-  const { t } = useTranslation();
-  const { business: b, brand, identity, audience, competitors } = useOnboarding();
-  if (!brand.colors || !brand.tone || !b.type || !b.offering) return null;
-  const words = identity.path === 'new' ? identity.questionnaire.words.filter((w) => w.trim()) : [];
-  const ageMin = Number(audience.ageMin) || 18;
-  const ageMax = Number(audience.ageMax) || 45;
-  return {
-    brand: {
-      brand_name: b.name,
-      business_type: b.type as BusinessType,
-      colors: brand.colors,
-      fonts: { heading: brand.fonts?.heading ?? 'Readex Pro', body: brand.fonts?.body ?? 'IBM Plex Sans Arabic' },
-      tone: brand.tone,
-      language: brand.language,
-      style: [...brand.styleTags.map((s) => t(`onboarding.styleTags.${s}`)), ...words].join(', '),
-      logo_url: brand.logo,
-    },
-    business: {
-      name: b.name,
-      type: b.type as BusinessType,
-      description: b.description,
-      city: b.city,
-      offering: b.offering as BusinessProfile['offering'],
-      website: b.website || undefined,
-      audience: { ageRange: [ageMin, ageMax], interests: audience.interests, area: audience.area },
-      goal: audience.goal || 'sales',
-      monthlyBudget: audience.budget ? Number(audience.budget) : undefined,
-      competitors: competitors.filter((c) => c.trim()),
-    },
-  };
-}
 
 export function DoneStep() {
   const { t, i18n } = useTranslation();
@@ -57,7 +23,7 @@ export function DoneStep() {
   const queryClient = useQueryClient();
   const { brand, business, audience, telegram, files, competitors, goTo, setIdentity } = useOnboarding();
   const setOnboardingComplete = useSessionStore((s) => s.setOnboardingComplete);
-  const models = useFinalModels();
+  const models = finalModels(useOnboarding(), t);
   const [saving, setSaving] = useState(false);
   const competitorCount = competitors.filter((c) => c.trim()).length;
   const readyFiles = files.filter((f) => f.status === 'ready').length;
@@ -73,7 +39,7 @@ export function DoneStep() {
     navigate('/app', { replace: true });
   };
 
-  const editStep = (id: (typeof STEPS)[number]) => {
+  const editStep = (id: StepId) => {
     if (id === 'identity') setIdentity({ stage: 'review' });
     goTo(STEPS.indexOf(id));
   };

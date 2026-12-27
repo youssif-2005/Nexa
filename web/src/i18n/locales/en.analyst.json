@@ -1,7 +1,7 @@
 {
   "analyst": {
     "title": "Data Analyst",
-    "description": "Upload your sales sheet or any file, and NEXA summarizes it and answers your questions.",
+    "description": "Upload your sales sheet or any file, and MINTA summarizes it and answers your questions.",
     "export": {
       "label": "Export report",
       "pdf": "PDF report",
@@ -33,7 +33,7 @@
     "stages": ["Uploading the file...", "Reading columns and rows...", "Calculating the numbers...", "Looking for key findings..."],
     "empty": {
       "title": "Upload your first file",
-      "body": "An Excel or CSV sales sheet, or a Word file with customer feedback. NEXA summarizes it in seconds.",
+      "body": "An Excel or CSV sales sheet, or a Word file with customer feedback. MINTA summarizes it in seconds.",
       "sample": "Try a sample file"
     },
     "pick": {
@@ -59,6 +59,7 @@
       "orders": "Orders",
       "avgOrder": "Average order",
       "topProduct": "Best seller",
+      "steady": "About the same as last month",
       "growthVs": "{{growth}} vs last month",
       "responses": "Responses",
       "pages": "Pages"

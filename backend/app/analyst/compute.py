@@ -9,6 +9,8 @@ from app.analyst.values import clean_text, to_date, to_number
 
 WEEKDAY_SUN0 = lambda d: (d.weekday() + 1) % 7  # noqa: E731  Python Monday=0 -> frontend Sunday=0
 
+STEADY = 0.01  # a month within 1% of the one before is steady
+
 
 def sales(sheet: Sheet, det: Detection) -> tuple[dict, dict]:
     """(FileAnalysis fields for the screen, the facts the model may see)."""
@@ -44,12 +46,12 @@ def sales(sheet: Sheet, det: Detection) -> tuple[dict, dict]:
     by_month: dict[str, float] = defaultdict(float)
     by_day: Counter = Counter()
     day_orders: dict[int, set] = defaultdict(set)
-    for _p, _q, rev, d, order in dated:
+    for _p, q, rev, d, order in dated:
         by_month[f"{d.year:04d}-{d.month:02d}"] += rev
         if order:
             day_orders[WEEKDAY_SUN0(d)].add(order)
         else:
-            by_day[WEEKDAY_SUN0(d)] += 1
+            by_day[WEEKDAY_SUN0(d)] += q  # no order numbers: units sold, not how many rows the sheet has
     for day, ids in day_orders.items():
         by_day[day] += len(ids)
     months = sorted(by_month.items())[-6:]
@@ -65,11 +67,11 @@ def sales(sheet: Sheet, det: Detection) -> tuple[dict, dict]:
         {"product": p, "units": round(v[0], 2), "revenue": round(v[1], 2), "month": last_month} for p, v in ranked[:20]
     ]
     top, low = ranked[0], ranked[-1]
-    weekdays = [{"day": d, "orders": by_day.get(d, 0)} for d in range(7)] if by_day else []
+    weekdays = [{"day": d, "orders": round(by_day.get(d, 0))} for d in range(7)] if by_day else []
     best_day = max(weekdays, key=lambda w: w["orders"])["day"] if weekdays else None
 
     insights = [{"kind": "top_product", "tone": "positive", "params": {"product": top[0], "share": share(top, total)}}]
-    if len(months) >= 2:
+    if len(months) >= 2 and abs(growth) >= STEADY:  # "down 0%" is not worth the owner's attention
         if growth >= 0:
             insights.append({"kind": "growth", "tone": "positive", "params": {"growth": round(growth, 4)}})
         else:

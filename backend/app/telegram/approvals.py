@@ -3,7 +3,7 @@
 A post waiting for approval is sent to the linked owner chat with inline buttons:
   approve  -> callback "a|<post id>|<version>|<sig>"
   reject   -> callback "r|<post id>|<version>|<sig>"
-  edit     -> a URL button to the post in the NEXA scheduler
+  edit     -> a URL button to the post in the MINTA scheduler
 sig = the first 20 hex chars of HMAC-SHA256(key, "<connection id>|<action>|<post id>|<version>"); the key is
 derived from TELEGRAM_TOKEN_ENCRYPTION_KEY, so it survives restarts and never leaves the server.
 
@@ -39,14 +39,14 @@ SAY = {
     "ask": "🔔 بوست مستني موافقتك",
     "ask_sensitive": "⚠️ ده بوست مناسبة دينية أو وطنية، ومش هيتنشر غير بموافقتك.",
     "when": "ميعاد النشر: {when}",
-    "image": "🖼️ معاه صورة (افتح NEXA علشان تشوفها).",
+    "image": "🖼️ معاه صورة (افتح MINTA علشان تشوفها).",
     "btn_approve": "✅ موافقة",
     "btn_reject": "❌ رفض",
-    "btn_edit": "✏️ تعديل في NEXA",
+    "btn_edit": "✏️ تعديل في MINTA",
     "edit_link": "للتعديل: {url}",
     "approved": "✅ تمام، اتوافق عليه وهيتنشر في ميعاده ({when}).",
-    "rejected": "❌ اترفض. مش هيتنشر، وتقدر ترجّعه من NEXA.",
-    "late": "⏰ ميعاد النشر عدّى قبل الموافقة، فمش هيتنشر. حدّد ميعاد جديد من NEXA.",
+    "rejected": "❌ اترفض. مش هيتنشر، وتقدر ترجّعه من MINTA.",
+    "late": "⏰ ميعاد النشر عدّى قبل الموافقة، فمش هيتنشر. حدّد ميعاد جديد من MINTA.",
     "stale": "النسخة دي قديمة: البوست اتعدّل بعد الرسالة دي. هتوصلك رسالة بالنسخة الجديدة.",
     "gone": "البوست ده اتشال من الطابور.",
     "invalid": "الزرار ده مش صالح.",
@@ -55,14 +55,14 @@ SAY = {
     "done_scheduled": "البوست ده اتوافق عليه قبل كده.",
     "done_published": "البوست ده اتنشر خلاص، مينفعش يتغيّر من هنا.",
     "done_rejected": "البوست ده اترفض قبل كده.",
-    "done_missed": "ميعاد البوست ده عدّى. حدّد ميعاد جديد من NEXA.",
+    "done_missed": "ميعاد البوست ده عدّى. حدّد ميعاد جديد من MINTA.",
     "done_other": "البوست ده مش مستني موافقة دلوقتي.",
     "cmd_not_owner": "الأوامر دي لصاحب الحساب المربوط بس.",
     "paused": "⏸️ وقفت النشر التلقائي. مفيش حاجة هتتنشر لحد ما تبعت /resume.",
     "already_paused": "النشر التلقائي واقف أصلاً. ابعت /resume علشان يرجع.",
-    "resumed": "▶️ النشر رجع يشتغل. البوستات اللي فات ميعادها وهو واقف محتاجة ميعاد جديد من NEXA.",
+    "resumed": "▶️ النشر رجع يشتغل. البوستات اللي فات ميعادها وهو واقف محتاجة ميعاد جديد من MINTA.",
     "already_resumed": "النشر شغال أصلاً.",
-    "status": "حالة NEXA:\nالنشر: {state}\nمستني موافقتك: {pending}\nمتجدول: {scheduled}\nالبوست الجاي: {next}\n"
+    "status": "حالة MINTA:\nالنشر: {state}\nمستني موافقتك: {pending}\nمتجدول: {scheduled}\nالبوست الجاي: {next}\n"
     "آخر نشر: {last}",
     "state_on": "شغال ▶️",
     "state_off": "واقف ⏸️",

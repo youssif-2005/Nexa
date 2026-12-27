@@ -187,9 +187,9 @@ export interface ChatMessage {
   attachment?: string;
   /** True while the answer is still being written (streamed). */
   streaming?: boolean;
-  /** NEXA Assistant: an action card under the answer that hands the result to another tool. */
+  /** MINTA Assistant: an action card under the answer that hands the result to another tool. */
   card?: AssistantCard;
-  /** NEXA Assistant: follow-up prompts shown as chips under the latest answer. */
+  /** MINTA Assistant: follow-up prompts shown as chips under the latest answer. */
   followUps?: string[];
 }
 
@@ -220,6 +220,22 @@ export interface DashboardSummary {
   insight: DataInsight | null;
   suggestions: Suggestion[];
   setup: { brandKit: boolean; telegram: boolean; dataFile: boolean; firstPost: boolean; autopilot: boolean; competitors: boolean };
+}
+
+/** The home page's numbers, all counted by the server from this account's own rows. */
+export interface Overview {
+  /** The last 7 days (today last): customer messages, and how many were handed to the owner (orders, special requests). */
+  week: { date: string; messages: number; handed: number }[];
+  /** The same 7 days, next to the 7 days before them. */
+  totals: { messages: number; messagesBefore: number; replies: number; aiReplies: number; published: number; publishedBefore: number; images: number };
+  /** The posts as they are now. */
+  posts: { draft: number; pending: number; scheduled: number; published: number; stuck: number };
+  /** What happened to the posts prepared in the last `days` days. */
+  funnel: { days: number; prepared: number; approved: number; published: number };
+  /** Posts published in the last 30 days, per channel. */
+  channels: Partial<Record<ContentPlatform, number>>;
+  /** Customer chats waiting for the owner. */
+  needsYou: number;
 }
 
 export interface MonthlyPoint {
@@ -490,7 +506,7 @@ export interface OccasionView extends Occasion {
 }
 
 export interface OccasionSettings {
-  /** How many days before an occasion NEXA prepares the campaign and notifies. */
+  /** How many days before an occasion MINTA prepares the campaign and notifies. */
   leadDays: 7 | 10 | 14;
 }
 
@@ -500,7 +516,7 @@ export interface OccasionCampaign {
   preparedBy: 'auto' | 'owner';
   includeOffer: boolean;
   offer: { title: string; details: string };
-  greeting: { text: string; image: GeneratedImage; scheduledAt: string };
+  greeting: { text: string; /** Null when the picture could not be made yet. */ image: GeneratedImage | null; scheduledAt: string };
   announcement: { text: string; scheduledAt: string };
 }
 
@@ -559,7 +575,7 @@ export const analysisCost = 2;
 export const competitorPasteMax = 6000;
 export const maxCompetitors = 5;
 
-// ---------- NEXA Assistant ----------
+// ---------- MINTA Assistant ----------
 
 export type AssistantTool = 'analyst' | 'scheduler' | 'competitors' | 'occasions' | 'brand' | 'content' | 'images';
 

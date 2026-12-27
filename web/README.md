@@ -1,4 +1,4 @@
-# NEXA web (frontend)
+# MINTA web (frontend)
 
 Arabic-first React app. Section 1 (Foundation and Design System) is built; later sections replace the placeholder pages.
 

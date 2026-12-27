@@ -5,6 +5,9 @@ import './styles/index.css';
 import '@/i18n';
 import { Providers } from './app/Providers';
 import { router } from './app/router';
+import { reportUnhandledApiErrors } from './app/apiErrors';
+
+reportUnhandledApiErrors();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

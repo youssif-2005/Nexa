@@ -225,10 +225,19 @@ def build(db: Session, wid: str, d: Dated, *, prepared_by: str, user_id: str | N
     reserve_id = credits.reserve(db, wid, OWNER_PRICE, TASK) if prepared_by == "owner" else None
     try:
         data, image_prompt = _generate(db, wid, d, user_id)
-        img = images.make_one(db, _ctx(db, wid, user_id), prompt=image_prompt, overlay_text=data["headline"],
-                              source="occasion")  # fmt: skip
+        try:
+            img = images.make_one(db, _ctx(db, wid, user_id), prompt=image_prompt, overlay_text=data["headline"],
+                                  source="occasion")  # fmt: skip
+        except AppError as e:
+            # The owner asked now: keep the written campaign, the picture can be made later (free). The daily job
+            # tries the whole campaign again later instead.
+            if prepared_by != "owner" or e.code not in TRANSIENT:
+                raise
+            log.info("occasion %s for %s: no picture yet (%s)", d.occasion.key, wid, e.code)
+            img = {"id": None}
         greeting_at, announce_at = suggested_times(db, wid, d.date)
-        data.update(imageId=img["id"], greetingAt=greeting_at.isoformat(), announcementAt=announce_at.isoformat())
+        data.update(imageId=img["id"], imagePrompt=image_prompt,
+                    greetingAt=greeting_at.isoformat(), announcementAt=announce_at.isoformat())  # fmt: skip
         row = db.scalar(select(OccasionCampaignRow).where(
             OccasionCampaignRow.workspace_id == wid, OccasionCampaignRow.occasion_key == d.occasion.key,
             OccasionCampaignRow.year == d.year))  # fmt: skip
@@ -293,8 +302,9 @@ def regenerate(db: Session, ctx, key: str, piece: str) -> dict:
         raise AppError("limit", 429, {"freeRegenerations": FREE_REGENERATIONS})
     data = dict(row.data)
     if piece == "image":
-        img = images.make_one(db, ctx, prompt=(db.get(GeneratedImageRow, data["imageId"]).request or {}).get(
-            "prompt", d.occasion.name_en), overlay_text=data["headline"], source="occasion")  # fmt: skip
+        old = db.get(GeneratedImageRow, data["imageId"]) if data.get("imageId") else None
+        prompt = ((old.request or {}).get("prompt") if old else data.get("imagePrompt")) or d.occasion.name_en
+        img = images.make_one(db, ctx, prompt=prompt, overlay_text=data["headline"], source="occasion")  # fmt: skip
         data["imageId"] = img["id"]
     else:
         fresh, _ = _generate(db, ctx.wid, d, ctx.user.id)
@@ -377,5 +387,5 @@ def daily_check(db: Session, wid: str, today: date) -> int:
         notify(db, wid, "occasion", {"occasion": f"occasions.{o.key}", "days": days_left}, "/app/occasions",
                dedupe_key=f"occasion:{wid}:{o.key}:{d.year}",
                telegram_text=f"🎉 حملة {o.name_ar} جاهزة للمراجعة (فاضل {days_left} يوم).{sensitive}\n"
-                             "افتح NEXA > المناسبات علشان تراجعها وتوافق عليها.")  # fmt: skip
+                             "افتح MINTA > المناسبات علشان تراجعها وتوافق عليها.")  # fmt: skip
     return made, failed

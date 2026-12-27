@@ -13,7 +13,8 @@ const block = (marker) => {
 };
 const type = (k, v) =>
   /^(#|rgb)/.test(v) ? 'color'
-  : k.startsWith('shadow') ? 'shadow'
+  : /^(shadow|glow)/.test(k) ? 'shadow'
+  : /^(gradient|aurora)/.test(k) ? 'gradient'
   : k.startsWith('font-') ? 'fontFamily'
   : k.startsWith('weight') ? 'fontWeight'
   : k.startsWith('duration') ? 'duration'
@@ -25,7 +26,7 @@ const tokens = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, {
 
 const out = {
   $schema: 'https://design-tokens.org/schema.json',
-  $description: 'NEXA design tokens (DTCG). Generated from tokens.css, which is the source of truth. Theme-dependent tokens are under light and dark.',
+  $description: 'MINTA design tokens (DTCG). Generated from tokens.css, which is the source of truth. Theme-dependent tokens are under light and dark.',
   light: tokens(block('[data-theme="light"]')),
   dark: tokens(block('[data-theme="dark"] {')),
   global: tokens(block('\n:root {')),

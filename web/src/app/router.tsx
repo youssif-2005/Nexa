@@ -54,7 +54,7 @@ export const router = createBrowserRouter([
           { path: '*', element: <NotFoundPage /> },
         ],
       },
-      // The admin panel: for the people who run NEXA. Its own accounts and session, enforced by the backend.
+      // The admin panel: for the people who run MINTA. Its own accounts and session, enforced by the backend.
       {
         lazy: async () => ({ Component: (await import('@/features/admin/parts')).AdminAuthLayout }),
         children: [
@@ -98,7 +98,9 @@ export const router = createBrowserRouter([
                 path: '/app',
                 element: <AppShell />,
                 children: [
-                  { index: true, lazy: async () => ({ Component: (await import('@/features/dashboard/DashboardPage')).DashboardPage }) },
+                  { index: true, lazy: async () => ({ Component: (await import('@/features/dashboard/OverviewPage')).OverviewPage }) },
+                  { path: 'create', lazy: async () => ({ Component: (await import('@/features/compose/CreatePage')).CreatePage }) },
+                  { path: 'soon', lazy: async () => ({ Component: (await import('@/features/dashboard/Roadmap')).RoadmapSection }) },
                   { path: 'analyst', lazy: async () => ({ Component: (await import('@/features/analyst/AnalystPage')).AnalystPage }) },
                   { path: 'images', lazy: async () => ({ Component: (await import('@/features/images/ImagesPage')).ImagesPage }) },
                   { path: 'settings', lazy: async () => ({ Component: (await import('@/features/settings/SettingsPage')).SettingsPage }) },
@@ -113,7 +115,7 @@ export const router = createBrowserRouter([
                   { path: 'competitors', lazy: async () => ({ Component: (await import('@/features/competitors/CompetitorsPage')).CompetitorsPage }) },
                   { path: 'occasions', lazy: async () => ({ Component: (await import('@/features/occasions/OccasionsPage')).OccasionsPage }) },
                   { path: 'occasions/:id', lazy: async () => ({ Component: (await import('@/features/occasions/CampaignBuilder')).CampaignBuilder }) },
-                  { path: 'scheduler', lazy: async () => ({ Component: (await import('@/features/scheduler/SchedulerPage')).default }) },
+                  { path: 'scheduler', lazy: async () => ({ Component: (await import('@/features/scheduler/PostsPage')).PostsPage }) },
                   { path: 'content', lazy: async () => ({ Component: (await import('@/features/content/ContentPage')).ContentPage }) },
                 ],
               },

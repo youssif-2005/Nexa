@@ -1,4 +1,4 @@
-"""Phase 3d-2: NEXA Assistant. Numbers only from computed stats, data blocks, history limits, caps."""
+"""Phase 3d-2: MINTA Assistant. Numbers only from computed stats, data blocks, history limits, caps."""
 
 import json
 import re

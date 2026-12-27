@@ -114,7 +114,7 @@ def ask(db, tg, conn, **kw):
     return p, buttons(tg)
 
 
-APPROVE, REJECT, EDIT = "✅ موافقة", "❌ رفض", "✏️ تعديل في NEXA"
+APPROVE, REJECT, EDIT = "✅ موافقة", "❌ رفض", "✏️ تعديل في MINTA"
 
 
 # ---------- the request message ----------

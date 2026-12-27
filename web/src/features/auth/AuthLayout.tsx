@@ -9,14 +9,14 @@ function AuthVisual() {
   const { t } = useTranslation();
   const points = ['brand', 'arabic', 'approval'];
   return (
-    <aside className="hidden flex-col justify-center gap-8 bg-primary-soft p-12 lg:flex">
+    <aside className="hidden flex-col justify-center bg-aurora gap-8 border-s border-border bg-surface p-12 lg:flex">
       <div className="max-w-md">
         <h2 className="font-heading text-3xl font-bold leading-tight text-foreground">{t('auth.visual.title')}</h2>
         <p className="mt-3 text-lg text-muted-foreground">{t('auth.visual.body')}</p>
         <ul className="mt-8 flex flex-col gap-4">
           {points.map((key) => (
             <li key={key} className="flex items-center gap-3 text-foreground">
-              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-on-primary">
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-ai text-on-ai">
                 <Check className="size-4" aria-hidden />
               </span>
               {t(`auth.visual.points.${key}`)}

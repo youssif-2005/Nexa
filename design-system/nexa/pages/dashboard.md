@@ -1,22 +1,22 @@
-# Dashboard Overrides
+# Home (Overview) Overrides
 
-> **PROJECT:** NEXA | **Route:** `/app`
-> Read `../MASTER.md` first. Rules here override the Master only where stated. Skill-generated raw version: `../_generated/pages/dashboard.md`.
+> **PROJECT:** MINTA | **Route:** `/app` | **Code:** `web/src/features/dashboard/`
+> Read `../MASTER.md` first. Follows the "Overview" screen of the brand images; the numbers in those images are samples.
+
+## Rule number one
+Every number is counted from the account's own data (`GET /api/v1/dashboard/overview`). A channel that cannot publish yet says "Soon", it never shows a made-up number.
 
 ## Layout
-- Bento grid inside the app shell: row 1 = 4 stat cards; row 2 = pending approvals (wide) + upcoming occasion; row 3 = latest data insight (chart) + NEXA suggestions; quick actions as a compact row under the greeting.
-- 4 > 2 > 1 columns at 1440 / 1024 / 768.
-
-## Spacing / density
-- Medium-high density (7/10): card padding `--space-lg`, gaps `--space-md`.
-
-## Color
-- Neutral cards; status pills for approvals; the occasion card may use `--color-primary-soft`.
+- Greeting + two status pills (Autopilot, channels), then one next step with the page's only main button, then what is left to set up (gone when done).
+- Wide: main area + side column. Main: flow card on the full width; under it "Ask about your business" (two rows high), the week chart, then channels and the funnel.
+- Side column: four figures of the week, posts by state (donut), you next to the competitors.
+- Cards follow the width of the page area (container queries), not the window. On a phone the flow becomes a vertical list.
 
 ## Components
-- Stat card: label, big tabular number, small trend with icon and text.
-- Approval item: thumbnail, caption preview (2 lines, expandable), platform, time, Approve (primary) / Edit / Reject.
-- New account: a "complete your setup" checklist replaces empty widgets, each with one action.
+- Flow card: 3 steps, 2 ways out, 1 result; every step opens its page. Violet glow = MINTA works on it, amber = waits for the owner, cyan glow = done.
+- Week chart: all messages (`--chart-2`) and the ones handed to the owner (`--chart-1`), legend, tooltip, hidden table for screen readers.
+- Posts by state use the status meaning: published cyan, scheduled blue, waiting amber, draft gray, did not go out red. Names and numbers are always written beside it.
+- Empty account: each card says what will show up here and has one button to get there.
 
 ## Avoid
-- Marketing-style sections or sales CTAs (the raw skill output suggested a corporate landing structure here; ignore it).
+- Sample numbers, a second main button, more than two series in one chart.

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, Camera, Crop, Eraser, Loader2, Paintbrush, RefreshCw, Save, Trash2, Upload, Wand2 } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Camera, Crop, Eraser, Loader2, Paintbrush, PenSquare, RefreshCw, Save, Trash2, Upload, Wand2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { formatPercent } from '@/lib/format';
@@ -21,6 +21,7 @@ import { SkeletonCard } from '@/components/ui/Skeleton';
 import { toast } from '@/stores/toast';
 import { useLang } from '@/features/analyst/AnalysisView';
 import { errorText } from '@/features/style/shared';
+import { useNewPost } from '@/features/compose/useNewPost';
 import { PrivacyNote } from './ProductsPage';
 import { ProductForm, toDraft, toInput, type ProductDraft } from './ProductForm';
 import { ANGLES, MAX_PHOTOS, checker } from './photo';
@@ -29,6 +30,7 @@ export function ProductDetail() {
   const { t } = useTranslation();
   const { id = '' } = useParams();
   const product = useProduct(id);
+  const newPost = useNewPost();
 
   return (
     <div className="flex flex-col gap-6">
@@ -36,12 +38,20 @@ export function ProductDetail() {
         title={product.data?.name ?? t('products.title')}
         description={t('products.detailHelp')}
         action={
-          <Button variant="ghost" asChild>
-            <Link to="/app/products">
-              <ArrowRight className="rtl-flip size-4" aria-hidden />
-              {t('products.back')}
-            </Link>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="ghost" asChild>
+              <Link to="/app/products">
+                <ArrowRight className="rtl-flip size-4" aria-hidden />
+                {t('products.back')}
+              </Link>
+            </Button>
+            {product.data && (
+              <Button onClick={() => newPost({ productId: id, topic: product.data.name })}>
+                <PenSquare className="size-4" aria-hidden />
+                {t('main.newPostAbout')}
+              </Button>
+            )}
+          </div>
         }
       />
       {product.isLoading ? (

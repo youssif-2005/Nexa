@@ -1,4 +1,4 @@
-"""The business side of "contact us": the chat with NEXA's bot and team."""
+"""The business side of "contact us": the chat with MINTA's bot and team."""
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import Field, field_validator

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { CalendarPlus, Download, FilePlus2, MoreHorizontal, PenLine, RefreshCw, Sparkles, Trash2, Type } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +19,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { toast } from '@/stores/toast';
 import { useLang } from '@/features/analyst/AnalysisView';
 import { ScheduleDialog } from '@/features/content/parts';
+import { useNewPost } from '@/features/compose/useNewPost';
 import { ImageArt, downloadPng, ratioClass } from './ImageArt';
 
 /** The image itself, always inside a BrandSurface (customer colors stay in previews). */
@@ -129,7 +129,7 @@ interface ImageCardProps {
 export function ImageCard({ image, label, regenerating, onRegenerate, onEditPrompt, onRemove, showDate }: ImageCardProps) {
   const { t } = useTranslation();
   const lang = useLang();
-  const navigate = useNavigate();
+  const newPost = useNewPost();
   const svgRef = useRef<SVGSVGElement>(null);
   const [scheduling, setScheduling] = useState(false);
   const [editingText, setEditingText] = useState(false);
@@ -137,8 +137,8 @@ export function ImageCard({ image, label, regenerating, onRegenerate, onEditProm
 
   const download = async () => {
     try {
-      if (image.url) await downloadUrl(image.url, `nexa-${image.ratio}-${image.id}.jpg`);
-      else if (svgRef.current) await downloadPng(svgRef.current, image, `nexa-${image.ratio}-${image.id}.png`);
+      if (image.url) await downloadUrl(image.url, `minta-${image.ratio}-${image.id}.jpg`);
+      else if (svgRef.current) await downloadPng(svgRef.current, image, `minta-${image.ratio}-${image.id}.png`);
       else return;
       toast({ tone: 'success', title: t('images.results.downloaded') });
     } catch {
@@ -212,7 +212,7 @@ export function ImageCard({ image, label, regenerating, onRegenerate, onEditProm
             <Download className="size-4" aria-hidden />
             {t('images.results.download')}
           </Button>
-          <Button variant="ghost" size="sm" disabled={regenerating} onClick={() => navigate('/app/content', { state: { imageId: image.id } })} aria-describedby={titleId}>
+          <Button variant="ghost" size="sm" disabled={regenerating} onClick={() => newPost({ imageId: image.id })} aria-describedby={titleId}>
             <FilePlus2 className="size-4" aria-hidden />
             {t('images.results.addToPost')}
           </Button>

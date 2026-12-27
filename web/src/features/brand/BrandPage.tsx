@@ -416,7 +416,7 @@ function SampleAd({ kit }: { kit: BrandKit }) {
   );
 }
 
-/** Entry to style learning: what NEXA learned from the owner's previous posts, or an invitation to start. */
+/** Entry to style learning: what MINTA learned from the owner's previous posts, or an invitation to start. */
 function StyleLink() {
   const { t } = useTranslation();
   const style = useStyle();

@@ -1,4 +1,4 @@
-# NEXA data model
+# MINTA data model
 
 All tables are planned now, even those first used in later phases, so nothing built in Phase 1 has to be torn down later. Column types are written for PostgreSQL; SQLite in dev uses the same SQLAlchemy models (JSON → `JSON`, `timestamptz` → stored as UTC).
 
@@ -369,7 +369,7 @@ Site-wide switches: AI, publishing, new sign-ups.
 Admin routes use a guarded session (`app/db/admin.py`): it raises an error for any table outside its allow list and for private columns (captions, tokens, chat names).
 
 ### support_chats (one per workspace) and support_messages
-The "contact us" chat between a business and the NEXA team. `support_chats`: `workspace_id PK, status (bot|waiting|answered), waiting_since, owner_unread, last_message_at`. `support_messages`: `id, workspace_id, role (owner|bot|admin), text, note (handover) null, author_name null, created_at`. Admins may read these two tables; `customer_conversations` and `customer_messages` stay blocked.
+The "contact us" chat between a business and the MINTA team. `support_chats`: `workspace_id PK, status (bot|waiting|answered), waiting_since, owner_unread, last_message_at`. `support_messages`: `id, workspace_id, role (owner|bot|admin), text, note (handover) null, author_name null, created_at`. Admins may read these two tables; `customer_conversations` and `customer_messages` stay blocked.
 
 ### reel_videos
 One row per try at turning a saved reel idea into a clip: `id, workspace_id, content_id -> content_items, product_id null, seconds, script (copy of title, hook, scenes), status (queued|generating|ready|failed), error_code null, provider, model null, reserve_id (held credits), file_id null -> files, created_by, created_at, finished_at null`. Admins cannot read it.

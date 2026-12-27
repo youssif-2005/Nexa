@@ -151,7 +151,7 @@ export function StyleguidePage() {
       <Section id="typography">
         <Card className="flex flex-col gap-3">
           <p className="font-heading text-5xl font-bold leading-tight">{t('common.tagline')}</p>
-          <p className="font-heading text-4xl font-bold">text-4xl · Readex Pro</p>
+          <p className="font-heading text-4xl font-bold">text-4xl · Space Grotesk</p>
           <p className="font-heading text-3xl font-semibold">text-3xl · {t('styleguide.sections.typography')}</p>
           <p className="font-heading text-2xl font-semibold">text-2xl · {t('styleguide.demo.cardTitle')}</p>
           <p className="text-lg">text-lg · {t('styleguide.demo.cardBody')}</p>

@@ -23,7 +23,8 @@ const MIN = 0.05; // smallest box side, as a share of the screenshot
 const STEP = 0.01;
 type Handle = 'move' | 'nw' | 'ne' | 'sw' | 'se';
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+// The lower limit wins: rounding can make `hi` a hair below 0, and the server refuses a box that starts outside.
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 /** Sensible first boxes: a square artwork near the top, the caption under it. The owner must still check both. */
 export function defaultBoxes(width: number, height: number): Boxes {

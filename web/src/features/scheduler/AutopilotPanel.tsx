@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { formatNumber } from '@/lib/format';
 import { api, ApiError } from '@/api/client';
+import { errorText } from '@/app/apiErrors';
 import { queryKeys, useAutopilot, useCredits, useFacebook } from '@/api/hooks';
 import type { AutopilotMode, AutopilotSettings } from '@/api/types';
 import { Badge } from '@/components/ui/Badge';
@@ -72,6 +73,8 @@ export function AutopilotPanel({ onShowApprovals }: { onShowApprovals: () => voi
       await persist({ ...draft, configured: true });
       toast({ tone: 'success', title: t('scheduler.autopilot.saved') });
       setOpen(false);
+    } catch (e) {
+      toast({ tone: 'error', title: errorText(e) });
     } finally {
       setSaving(false);
     }
@@ -81,7 +84,12 @@ export function AutopilotPanel({ onShowApprovals }: { onShowApprovals: () => voi
   const togglePause = async (paused: boolean) => {
     const next = { ...saved.data!, paused };
     set({ paused });
-    await persist(next);
+    try {
+      await persist(next);
+    } catch (e) {
+      set({ paused: !paused });
+      toast({ tone: 'error', title: errorText(e) });
+    }
   };
 
   const pickMode = (mode: AutopilotMode) => {

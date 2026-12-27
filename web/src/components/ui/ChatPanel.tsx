@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Copy, Paperclip, RefreshCw, SendHorizontal, Sparkles, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { Copy, RefreshCw, SendHorizontal, Sparkles, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import type { ChatMessage } from '@/api/types';
@@ -35,9 +35,9 @@ export function ChatPanel({ messages, onSend, typing, suggestions, placeholder, 
   const [feedback, setFeedback] = useState<Record<string, 'up' | 'down'>>({});
 
   useEffect(() => {
-    // Scroll the message list only, never the page.
+    // Scroll the message list only, never the page. An empty chat stays at its top.
     const el = logRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (el && messages.length) el.scrollTop = el.scrollHeight;
   }, [messages.length, typing, messages[messages.length - 1]?.text]);
 
   const submit = (e: FormEvent) => {
@@ -62,7 +62,7 @@ export function ChatPanel({ messages, onSend, typing, suggestions, placeholder, 
         {messages.map((m, index) =>
           m.role === 'user' ? (
             // User messages sit on the inline-end side.
-            <div key={m.id} dir="auto" className="max-w-[85%] self-end rounded-xl rounded-ee-sm bg-primary px-4 py-2.5 text-on-primary">
+            <div key={m.id} dir="auto" className="max-w-[85%] self-end rounded-xl rounded-ee-sm bg-ai px-4 py-2.5 text-on-ai">
               {m.text}
             </div>
           ) : (
@@ -105,9 +105,6 @@ export function ChatPanel({ messages, onSend, typing, suggestions, placeholder, 
         )}
       </div>
       <form onSubmit={submit} className="mt-2 flex items-end gap-2 rounded-lg border border-border-strong bg-surface p-1.5 focus-within:outline focus-within:outline-[length:var(--focus-ring-width)] focus-within:outline-ring">
-        <Button variant="ghost" size="icon-sm" aria-label={t('a11y.attachFile')}>
-          <Paperclip className="size-4" aria-hidden />
-        </Button>
         <label className="sr-only" htmlFor={inputId}>
           {placeholder ?? t('assistant.placeholder')}
         </label>

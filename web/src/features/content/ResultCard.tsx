@@ -17,6 +17,7 @@ import { ScheduleDialog, VariantBody, useCopy, variantToText } from './parts';
 
 interface ResultCardProps {
   variant: ContentVariant;
+  topic?: string;
   label: string;
   saved: boolean;
   regenerating: boolean;
@@ -83,7 +84,7 @@ function EditForm({ v, onDone, onCancel }: { v: ContentVariant; onDone: (v: Cont
 }
 
 /** AI output card: read, edit inline, copy, regenerate, save, and send on. */
-export function ResultCard({ variant: v, label, saved, regenerating, onChange, onRegenerate, onSave, image, savedId, ensureSaved }: ResultCardProps) {
+export function ResultCard({ variant: v, topic, label, saved, regenerating, onChange, onRegenerate, onSave, image, savedId, ensureSaved }: ResultCardProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const copy = useCopy();
@@ -154,7 +155,7 @@ export function ResultCard({ variant: v, label, saved, regenerating, onChange, o
 
       {!editing && (
         <footer className="flex flex-col gap-3 border-t border-border px-4 py-3">
-          {v.kind === 'reel' && <ReelVideo reel={v} contentId={savedId} ensureSaved={ensureSaved} disabled={regenerating} />}
+          {v.kind === 'reel' && <ReelVideo reel={v} topic={topic} contentId={savedId} ensureSaved={ensureSaved} disabled={regenerating} />}
           {(schedulable || toImages) && (
             <div className="flex flex-wrap gap-2">
               {schedulable && (

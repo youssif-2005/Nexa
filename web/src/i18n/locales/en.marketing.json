@@ -10,12 +10,12 @@
     },
     "hero": {
       "eyebrow": "AI marketing platform for small businesses",
-      "title": "Your business, your marketing, and all your smart tools in one platform",
-      "body": "NEXA learns your brand once, then analyzes your data, writes your posts, designs your images and publishes them on time. You just review and approve.",
+      "title": "All your marketing, connected",
+      "body": "MINTA learns your brand once, then analyzes your data, writes your posts, designs your images and publishes them on time. You just review and approve.",
       "primary": "Start free",
       "secondary": "See how it works",
       "note": "No card needed · Arabic first",
-      "previewLabel": "NEXA dashboard preview for a demo cafe",
+      "previewLabel": "MINTA dashboard preview for a demo cafe",
       "previewGreeting": "Good morning, Kareem",
       "previewApproval": "Post waiting for approval",
       "previewCaption": "Try our new Spanish latte! Rich taste, student price.",
@@ -45,7 +45,7 @@
       }
     },
     "solution": {
-      "title": "NEXA brings it all into one place that understands your brand",
+      "title": "MINTA brings it all into one place that understands your brand",
       "body": "Tell it about your business once: logo, colors and style. Every tool then works with that identity, from sales analysis to the post that goes live.",
       "points": {
         "brand": "One brand identity for every tool",
@@ -86,7 +86,7 @@
           "body": "Answers your customers on Telegram from your business info."
         },
         "assistant": {
-          "title": "NEXA Assistant",
+          "title": "MINTA Assistant",
           "body": "One chat that connects every tool: ask for a campaign and it prepares it."
         }
       }
@@ -96,7 +96,7 @@
       "title": "Autopilot and smart occasions, with you always in control",
       "autopilot": {
         "title": "Automatic publishing with your approval",
-        "body": "NEXA prepares and schedules posts, then notifies you. Approve or edit with one tap.",
+        "body": "MINTA prepares and schedules posts, then notifies you. Approve or edit with one tap.",
         "modes": {
           "manual": "Manual: you publish",
           "approval": "With approval: the default and recommended mode",
@@ -131,11 +131,11 @@
       "steps": {
         "signup": {
           "title": "Sign up",
-          "body": "With email or Google in under a minute."
+          "body": "With your email, in under a minute."
         },
         "brand": {
           "title": "Tell us about your brand",
-          "body": "Upload your logo or answer a few questions and NEXA builds your identity."
+          "body": "Upload your logo or answer a few questions and MINTA builds your identity."
         },
         "create": {
           "title": "Start creating",
@@ -157,15 +157,15 @@
       "product": "Product",
       "company": "Company",
       "contactTitle": "Contact us",
-      "email": "hello@nexa.example",
+      "email": "hello@minta.example",
       "telegram": "Telegram",
-      "about": "About NEXA",
+      "about": "About MINTA",
       "privacy": "Privacy policy",
       "terms": "Terms and conditions",
       "language": "Language",
-      "copyright": "© {{year}} NEXA. All rights reserved.",
+      "copyright": "© {{year}} MINTA. All rights reserved.",
       "demoNote": "Graduation project. Data and prices are for demo only.",
-      "telegramHandle": "@nexa_support"
+      "telegramHandle": "@minta_support"
     },
     "pricing": {
       "title": "Pricing",
@@ -185,7 +185,7 @@
       "plans": {
         "free": {
           "name": "Free",
-          "fit": "For trying NEXA out"
+          "fit": "For trying MINTA out"
         },
         "pro": {
           "name": "Pro",
@@ -231,7 +231,7 @@
           "occasions": "Occasions calendar",
           "competitors": "Competitor analysis",
           "chatbot": "Telegram chatbot",
-          "assistant": "NEXA Assistant",
+          "assistant": "MINTA Assistant",
           "reports": "Exportable reports",
           "support": "Priority support"
         },
@@ -239,7 +239,7 @@
       },
       "credits": {
         "title": "What is a credit?",
-        "body": "A credit is one AI generation. Each plan includes a monthly balance that renews at the start of every month, and NEXA shows the cost before you generate.",
+        "body": "A credit is one AI generation. Each plan includes a monthly balance that renews at the start of every month, and MINTA shows the cost before you generate.",
         "examples": {
           "post": "A post or caption",
           "image": "An ad image",
@@ -264,7 +264,7 @@
             "a": "Yes, from Settings and Billing, with no fees."
           },
           "publish": {
-            "q": "Will NEXA publish anything without my approval?",
+            "q": "Will MINTA publish anything without my approval?",
             "a": "No. By default every post waits for your approval. Fully automatic publishing has to be turned on and confirmed by you."
           },
           "platforms": {

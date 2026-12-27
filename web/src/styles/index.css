@@ -4,7 +4,8 @@
 @import "@fontsource/ibm-plex-sans-arabic/600.css";
 @import "@fontsource/ibm-plex-sans-arabic/700.css";
 @import "@fontsource-variable/readex-pro/wght.css";
-@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource-variable/space-grotesk/wght.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
 
 @import "tailwindcss";
 
@@ -23,6 +24,7 @@
   --color-primary: var(--color-primary);
   --color-primary-hover: var(--color-primary-hover);
   --color-on-primary: var(--color-on-primary);
+  --color-primary-text: var(--color-primary-text);
   --color-primary-soft: var(--color-primary-soft);
   --color-on-primary-soft: var(--color-on-primary-soft);
   --color-secondary: var(--color-secondary);
@@ -54,6 +56,8 @@
   --color-info: var(--color-info);
   --color-info-soft: var(--color-info-soft);
   --color-on-info-soft: var(--color-on-info-soft);
+  --color-on-cta: var(--color-on-cta);
+  --color-on-ai: var(--color-on-ai);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -100,6 +104,8 @@
   --shadow-md: var(--shadow-md);
   --shadow-lg: var(--shadow-lg);
   --shadow-xl: var(--shadow-xl);
+  --shadow-glow-violet: var(--glow-violet);
+  --shadow-glow-cyan: var(--glow-cyan);
 
   /* 4px base step, from --space-xs, so p-4 = --space-md (16px). */
   --spacing: var(--space-xs);
@@ -109,6 +115,25 @@
   --ease-out: var(--ease-out);
   --ease-in: var(--ease-in);
   --ease-in-out: var(--ease-in-out);
+}
+
+/* Brand gradients: the main button, AI actions, and the soft violet-to-cyan light behind a page. */
+@utility bg-cta {
+  background-image: var(--gradient-cta);
+}
+@utility bg-ai {
+  background-image: var(--gradient-ai);
+}
+@utility bg-bar {
+  background-image: var(--gradient-bar);
+}
+@utility bg-progress {
+  background-image: var(--gradient-progress);
+}
+@utility bg-aurora {
+  background-color: var(--color-background);
+  background-image: var(--aurora);
+  background-attachment: fixed;
 }
 
 @layer base {
@@ -149,6 +174,12 @@
 @layer utilities {
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+  /* Figures and metrics wear the brand's number font. */
+  .metric {
+    font-family: var(--font-mono);
+    font-weight: var(--weight-semibold);
+    line-height: 1.15;
   }
   /* Isolated left-to-right run inside Arabic text (emails, URLs, codes). */
   .ltr-run {

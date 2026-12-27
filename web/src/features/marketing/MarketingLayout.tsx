@@ -72,7 +72,7 @@ function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   return (
     <header className="sticky top-0 z-[var(--z-sticky)] border-b border-border bg-surface/90 backdrop-blur">
-      <div className="mx-auto flex h-[var(--topbar-height)] max-w-[var(--content-max)] items-center gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-[var(--topbar-height)] max-w-[var(--content-site)] items-center gap-4 px-4 sm:px-6">
         <Logo to="/" />
         <nav aria-label={t('marketing.nav.label')} className="hidden md:block">
           <NavLinks className="flex items-center gap-1" />
@@ -124,7 +124,7 @@ function Footer() {
   const year = formatNumber(new Date().getFullYear(), lang, { useGrouping: false });
   return (
     <footer id="contact" className="scroll-mt-20 border-t border-border bg-surface">
-      <div className="mx-auto grid max-w-[var(--content-max)] gap-10 px-4 py-12 sm:px-6 md:grid-cols-[2fr_1fr_1fr_1.5fr]">
+      <div className="mx-auto grid max-w-[var(--content-site)] gap-10 px-4 py-12 sm:px-6 md:grid-cols-[2fr_1fr_1fr_1.5fr]">
         <div className="flex flex-col gap-3">
           <Logo to="/" />
           <p className="max-w-xs text-muted-foreground">{t('common.tagline')}</p>
@@ -165,7 +165,7 @@ function Footer() {
         </div>
       </div>
       <div className="border-t border-border">
-        <div className="mx-auto flex max-w-[var(--content-max)] flex-col gap-2 px-4 py-5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="mx-auto flex max-w-[var(--content-site)] flex-col gap-2 px-4 py-5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>{t('marketing.footer.copyright', { year })}</p>
           <p>{t('marketing.footer.demoNote')}</p>
         </div>

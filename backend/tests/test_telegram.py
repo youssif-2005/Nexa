@@ -345,7 +345,7 @@ def test_test_connection_sends_a_message_to_the_owner(client, tg, db):
     r = client.post("/api/v1/integrations/telegram/test")
     assert r.status_code == 200, r.text
     assert r.json()["test"] == {"bot": True, "owner": True, "channel": "ok"}
-    assert tg.sent[0]["chat_id"] == OWNER_CHAT and "NEXA" in tg.sent[0]["text"] and "حلويات سارة" in tg.sent[0]["text"]
+    assert tg.sent[0]["chat_id"] == OWNER_CHAT and "MINTA" in tg.sent[0]["text"] and "حلويات سارة" in tg.sent[0]["text"]
 
 
 # ---------- publishing ----------

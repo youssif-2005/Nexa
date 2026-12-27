@@ -1,6 +1,6 @@
 # Pricing Page Overrides
 
-> **PROJECT:** NEXA | **Route:** `/pricing`
+> **PROJECT:** MINTA | **Route:** `/pricing`
 > Read `../MASTER.md` first. Rules here override the Master only where stated. Skill-generated raw version: `../_generated/pages/pricing.md`.
 
 ## Layout

@@ -1,6 +1,6 @@
 # Scheduler and Autopilot Overrides
 
-> **PROJECT:** NEXA | **Route:** `/app/scheduler`
+> **PROJECT:** MINTA | **Route:** `/app/scheduler`
 > Read `../MASTER.md` first. Rules here override the Master only where stated. Skill-generated raw version: `../_generated/pages/scheduler.md`.
 
 ## Layout

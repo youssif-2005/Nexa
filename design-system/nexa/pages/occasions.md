@@ -1,7 +1,7 @@
 # Smart Occasions Calendar Overrides
 
-> **PROJECT:** NEXA | **Route:** `/app/occasions`
-> Read `../MASTER.md` first. Rules here override the Master only where stated. Written for NEXA (no raw skill version).
+> **PROJECT:** MINTA | **Route:** `/app/occasions`
+> Read `../MASTER.md` first. Rules here override the Master only where stated. Written for MINTA (no raw skill version).
 
 ## Layout
 - Timeline of upcoming occasions grouped by month, filter chips by type; campaign builder opens as a full-page view with the three pieces (offer, greeting post, announcement post) side by side on desktop and stacked on mobile.

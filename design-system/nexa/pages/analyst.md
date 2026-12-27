@@ -1,6 +1,6 @@
 # AI Data Analyst Overrides
 
-> **PROJECT:** NEXA | **Route:** `/app/analyst`
+> **PROJECT:** MINTA | **Route:** `/app/analyst`
 > Read `../MASTER.md` first. Rules here override the Master only where stated. Skill-generated raw version: `../_generated/pages/analyst.md`.
 
 ## Layout

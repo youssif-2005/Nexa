@@ -49,7 +49,7 @@ function HeroPreview() {
   const { t } = useTranslation();
   return (
     <div aria-hidden inert className="pointer-events-none select-none">
-      <div className="overflow-hidden rounded-2xl border border-border bg-background shadow-xl">
+      <div className="overflow-hidden rounded-2xl border border-border bg-background shadow-glow-violet">
         <div className="flex items-center gap-2 border-b border-border bg-surface px-4 py-3">
           <span className="size-3 rounded-full bg-border-strong" />
           <span className="size-3 rounded-full bg-border-strong" />
@@ -81,7 +81,7 @@ function HeroPreview() {
                 </div>
                 <p className="text-sm text-muted-foreground">{t(m('hero.previewCaption'))}</p>
                 <div className="flex gap-2">
-                  <span className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-sm font-semibold text-on-primary">{t('common.approve')}</span>
+                  <span className="inline-flex h-8 items-center rounded-md bg-cta px-3 text-sm font-semibold text-on-cta">{t('common.approve')}</span>
                   <span className="inline-flex h-8 items-center rounded-md border border-border-strong px-3 text-sm font-semibold text-foreground">{t('common.edit')}</span>
                 </div>
               </Card>
@@ -90,7 +90,7 @@ function HeroPreview() {
                   <CalendarHeart className="size-4" />
                   {t(m('hero.previewOccasion'))}
                 </span>
-                <span className="inline-flex h-8 w-fit items-center gap-1 rounded-md bg-accent px-3 text-sm font-semibold text-on-accent">
+                <span className="inline-flex h-8 w-fit items-center gap-1 rounded-md bg-ai px-3 text-sm font-semibold text-on-ai">
                   <Sparkles className="size-4" />
                   {t(m('hero.previewOccasionCta'))}
                 </span>
@@ -106,8 +106,8 @@ function HeroPreview() {
 function Hero() {
   const { t } = useTranslation();
   return (
-    <section aria-labelledby="hero-title" className="overflow-hidden border-b border-border bg-surface">
-      <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[5fr_6fr]">
+    <section aria-labelledby="hero-title" className="bg-aurora overflow-hidden border-b border-border">
+      <div className="mx-auto grid max-w-[var(--content-site)] items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[5fr_6fr]">
         <div className="flex flex-col items-start gap-6">
           <Badge tone="accent" icon={<Sparkles className="size-3.5" aria-hidden />}>
             {t(m('hero.eyebrow'))}

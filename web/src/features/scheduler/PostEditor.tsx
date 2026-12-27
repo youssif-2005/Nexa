@@ -12,7 +12,7 @@ import { Field } from '@/components/ui/Field';
 import { Input, Textarea } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { toast } from '@/stores/toast';
-import { useWhen } from '@/features/dashboard/widgets';
+import { useWhen } from '@/lib/useWhen';
 import { PostThumb, queueStatuses, useClock, useDayName } from './parts';
 
 const pad = (n: number) => String(n).padStart(2, '0');

@@ -1,6 +1,6 @@
 # Image Studio Overrides
 
-> **PROJECT:** NEXA | **Route:** `/app/images`
+> **PROJECT:** MINTA | **Route:** `/app/images`
 > Read `../MASTER.md` first. Rules here override the Master only where stated. Skill-generated raw version: `../_generated/pages/image-studio.md`.
 
 ## Layout

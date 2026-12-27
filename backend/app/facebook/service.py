@@ -6,7 +6,7 @@ Connect flow (server-side authorization code flow, Graph API version from META_G
 2. Meta sends the browser to /integrations/facebook/callback with `code` and `state`. The code is exchanged
    (with the app secret, server-side only) for a user token, then for a long-lived one, and /me/accounts gives
    the Pages the owner manages, each with its Page token (long-lived, since the user token was).
-3. One Page: connected at once. Several: the owner picks one in NEXA. Until then the list (with tokens) is kept
+3. One Page: connected at once. Several: the owner picks one in MINTA. Until then the list (with tokens) is kept
    only encrypted. The user token is never stored.
 
 Publishing: text posts go to POST /{page}/feed (message); image posts go to POST /{page}/photos with the file
@@ -117,7 +117,7 @@ def out(db: Session, wid: str) -> dict:
 
 
 def login_url(db: Session, wid: str, uid: str, consent: bool) -> dict:
-    """Step 1. The owner agreed that NEXA may publish to the Page they choose (explicit consent first)."""
+    """Step 1. The owner agreed that MINTA may publish to the Page they choose (explicit consent first)."""
     _need_config()
     if not consent:
         raise AppError("consent_required", 422)

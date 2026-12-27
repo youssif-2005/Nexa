@@ -61,6 +61,18 @@ def test_logo_upload_and_analysis_path_a(client):
     assert img.headers["x-content-type-options"] == "nosniff"
 
 
+def test_the_page_color_behind_a_logo_is_not_a_brand_color(tmp_path):
+    from PIL import Image, ImageDraw
+
+    from app.services.colors import dominant_colors
+
+    im = Image.new("RGB", (200, 200), (243, 233, 220))  # cream page
+    ImageDraw.Draw(im).ellipse((70, 70, 130, 130), fill=(31, 92, 102))
+    im.save(tmp_path / "logo.png")
+    colors = dominant_colors(tmp_path / "logo.png")
+    assert colors[0].startswith("#1") and not any(c.startswith("#F") for c in colors)
+
+
 def test_build_brand_path_b(client):
     signup(client)
     r = client.post("/api/v1/onboarding/build-brand", json={"type": "pharmacy"})

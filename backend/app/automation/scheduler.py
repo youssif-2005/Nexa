@@ -2,7 +2,8 @@
 
 `tick()` runs from the worker loop (at most once a minute). For every workspace it looks at the local time in the
 workspace's own time zone and enqueues:
-- daily_occasions_check once per local day, from 06:00 (dedupe `occasions:<ws>:<local date>`);
+- daily_occasions_check once per local day, from 06:00, once there is a Brand Kit (dedupe
+  `occasions:<ws>:<local date>`);
 - autopilot_plan from Thursday 06:00 for next ISO week (dedupe `autopilot:<ws>:<iso week>`), unless that week
   already has a run.
 Enqueueing is idempotent, so a double tick or two workers cannot double-plan; the handlers check again.
@@ -27,12 +28,14 @@ def tick(db: Session, *, force: bool = False) -> int:
         return 0
     _last[0] = _time.monotonic()
     from app.services.autopilot import tz_of, weekly_due
+    from app.services.brand import get_brand_kit
 
     now = clock.now()
     queued = 0
     for ws in db.scalars(select(Workspace)).all():
         local = now.astimezone(tz_of(ws))
-        if local.hour >= 6:
+        # Without a Brand Kit (the owner is still in onboarding) a campaign would not look or sound like the brand.
+        if local.hour >= 6 and get_brand_kit(db, ws.id):
             day = local.date().isoformat()
             queued += bool(jobs.enqueue(db, "daily_occasions_check", ws.id, {"date": day},
                                         dedupe_key=f"occasions:{ws.id}:{day}"))  # fmt: skip

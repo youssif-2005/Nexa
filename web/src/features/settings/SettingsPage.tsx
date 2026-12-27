@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { formatCurrency, formatDate, formatNumber } from '@/lib/format';
 import { api, ApiError } from '@/api/client';
+import { errorText } from '@/app/apiErrors';
 import { queryKeys, useCreditUsage, useCredits, useInvoices, useMe, useNotificationPrefs, usePlans, useTeam, useTeamLimit } from '@/api/hooks';
 import type { NotificationPrefs, Plan, PlanId, TeamMember, TeamRole } from '@/api/types';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -152,10 +153,13 @@ function PasswordCard() {
     if (e.current || e.next) return;
     setSaving(true);
     try {
-      await api.account.changePassword();
+      await api.account.changePassword(current, next);
       setCurrent('');
       setNext('');
       toast({ tone: 'success', title: t('settingsPage.password.saved') });
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'wrong_password') setError({ current: t('settingsPage.password.wrong') });
+      else toast({ tone: 'error', title: errorText(err) });
     } finally {
       setSaving(false);
     }

@@ -1,5 +1,5 @@
 # ruff: noqa: E501  (long answers read better on one line)
-"""What NEXA's support bot knows about NEXA. One place for the facts: the model reads them all, and without a
+"""What MINTA's support bot knows about MINTA. One place for the facts: the model reads them all, and without a
 model `match` picks one answer by keywords. Prices, credits and plan features come from the real config."""
 
 import re
@@ -62,11 +62,11 @@ def topics(lang: str) -> list[tuple[str, tuple[str, ...], str]]:
          "تقدر ترجع للباقة المجانية في أي وقت من \"الإعدادات والاشتراك\"، وبعدها \"الباقة والكريديت\". رصيدك هيبقى رصيد الباقة المجانية، وشغلك بيفضل محفوظ." if ar else
          'You can go back to the Free plan any time from "Settings and billing", then "Plan and credits". Your credits become the Free plan\'s credits, and your work stays saved.'),
         ("credits", ("كريديت", "رصيد", "credit", "balance"),
-         f"الكريديت هو رصيد التوليد بالذكاء الاصطناعي، وبيتجدد كل 30 يوم. البوست بـ {cost['content_post']}، ومجموعة الصور الإعلانية بـ {cost['image_ad']}، وحملة المناسبة بـ {cost['occasion_campaign']}. NEXA بيوريك التكلفة قبل ما تولّد. لو الرصيد خلص، استنى التجديد أو رقّي الباقة." if ar else
-         f"Credits are your balance for AI generations, and they renew every 30 days. A post costs {cost['content_post']}, a set of ad images {cost['image_ad']}, and an occasion campaign {cost['occasion_campaign']}. NEXA shows the cost before you generate. If you run out, wait for the renewal or upgrade."),
+         f"الكريديت هو رصيد التوليد بالذكاء الاصطناعي، وبيتجدد كل 30 يوم. البوست بـ {cost['content_post']}، ومجموعة الصور الإعلانية بـ {cost['image_ad']}، وحملة المناسبة بـ {cost['occasion_campaign']}. MINTA بيوريك التكلفة قبل ما تولّد. لو الرصيد خلص، استنى التجديد أو رقّي الباقة." if ar else
+         f"Credits are your balance for AI generations, and they renew every 30 days. A post costs {cost['content_post']}, a set of ad images {cost['image_ad']}, and an occasion campaign {cost['occasion_campaign']}. MINTA shows the cost before you generate. If you run out, wait for the renewal or upgrade."),
         ("channels", ("انستجرام", "انستا", "فيسبوك", "واتساب", "تليجرام", "منصات", "اربط", "ربط", "instagram", "facebook", "whatsapp", "telegram", "connect", "platforms"),
-         "تقدر تنشر من NEXA على تليجرام وصفحات فيسبوك، والربط من صفحة \"الربط بالمنصات\". إنستجرام وواتساب لسه مش متاحين." if ar else
-         'NEXA can publish to Telegram and Facebook Pages. Connect them from the "Integrations" page. Instagram and WhatsApp are not available yet.'),
+         "تقدر تنشر من MINTA على تليجرام وصفحات فيسبوك، والربط من صفحة \"الربط بالمنصات\". إنستجرام وواتساب لسه مش متاحين." if ar else
+         'MINTA can publish to Telegram and Facebook Pages. Connect them from the "Integrations" page. Instagram and WhatsApp are not available yet.'),
         ("autopilot", ("اوتوبايلوت", "الطيار الالي", "تلقائي", "جدوله", "اجدول", "ينشر", "موافق", "autopilot", "schedule", "automatic", "approval"),
          f"الأوتوبايلوت بيجهّز خطة بوستات ويجدولها، وموجود في باقات {with_('autopilot')}. الوضع الافتراضي إن مفيش بوست بيتنشر غير بموافقتك، والبوست اللي ميعاده يعدّي من غير موافقة مش بيتنشر." if ar else
          f"Autopilot prepares a plan of posts and schedules them. It is in the {with_('autopilot')} plans. By default nothing is published without your approval, and a post whose time passes without approval is not published."),
@@ -92,11 +92,11 @@ def topics(lang: str) -> list[tuple[str, tuple[str, ...], str]]:
          "هوية البراند (اللوجو والألوان والخطوط والأسلوب) بتتسجل مرة واحدة وكل الأدوات بتشتغل بيها. تقدر تعدّلها في أي وقت من صفحة \"هوية البراند\"." if ar else
          'Your brand identity (logo, colors, fonts and tone) is saved once and every tool uses it. You can edit it any time from the "Brand Kit" page.'),
         ("privacy", ("خصوصيه", "بياناتي", "سريه", "امان", "privacy", "private", "secure", "my data"),
-         "محادثاتك مع عملائك وملفاتك خاصة بيك، وفريق NEXA مش بيشوفها. الفريق بيشوف بس الرسايل اللي بتتبعت هنا في \"تواصل معنا\" وبيانات حسابك وباقتك." if ar else
-         'Your chats with your customers and your files are private, and the NEXA team does not see them. The team sees only what you write here in "Contact us", plus your account and plan details.'),
-        ("what", ("نيكسا", "nexa", "خدمات", "خدماتكم", "مزايا", "مميزات", "ادوات", "بتعملو", "بيعمل ايه", "services", "features", "tools", "what do you do", "what is"),
-         "NEXA منصة فيها أدوات التسويق كلها في مكان واحد، وبتشتغل بهوية البراند بتاعك: كتابة البوستات، وتصميم الصور، والجدولة والنشر، وحملات المناسبات، وتحليل البيانات والمنافسين، وبوت يرد على عملائك. تحب تعرف أكتر عن أنهي أداة، ولا عن الباقات؟" if ar else
-         "NEXA puts your marketing tools in one place, all working from your brand identity: writing posts, designing images, scheduling and publishing, occasion campaigns, data and competitor analysis, and a bot that answers your customers. Want to know more about a tool, or about the plans?"),
+         "محادثاتك مع عملائك وملفاتك خاصة بيك، وفريق MINTA مش بيشوفها. الفريق بيشوف بس الرسايل اللي بتتبعت هنا في \"تواصل معنا\" وبيانات حسابك وباقتك." if ar else
+         'Your chats with your customers and your files are private, and the MINTA team does not see them. The team sees only what you write here in "Contact us", plus your account and plan details.'),
+        ("what", ("مينتا", "minta", "نيكسا", "nexa", "خدمات", "خدماتكم", "مزايا", "مميزات", "ادوات", "بتعملو", "بيعمل ايه", "services", "features", "tools", "what do you do", "what is"),
+         "MINTA منصة فيها أدوات التسويق كلها في مكان واحد، وبتشتغل بهوية البراند بتاعك: كتابة البوستات، وتصميم الصور، والجدولة والنشر، وحملات المناسبات، وتحليل البيانات والمنافسين، وبوت يرد على عملائك. تحب تعرف أكتر عن أنهي أداة، ولا عن الباقات؟" if ar else
+         "MINTA puts your marketing tools in one place, all working from your brand identity: writing posts, designing images, scheduling and publishing, occasion campaigns, data and competitor analysis, and a bot that answers your customers. Want to know more about a tool, or about the plans?"),
     ]  # fmt: skip
 
 
@@ -128,8 +128,12 @@ def match(message: str, plan: str, lang: str) -> str | None:
     if best:
         return best
     if any(_has(text, w) for w in _THANKS):
-        return "العفو! لو عندك أي سؤال تاني عن NEXA أنا هنا." if ar else "You're welcome! I'm here for any other question about NEXA."
+        return (
+            "العفو! لو عندك أي سؤال تاني عن MINTA أنا هنا."
+            if ar
+            else "You're welcome! I'm here for any other question about MINTA."
+        )
     if any(text.startswith(w) for w in _HELLO):
-        return ("أهلاً بيك! أنا بوت NEXA. اسألني عن الأدوات أو الباقات أو طريقة الاشتراك." if ar else
-                "Hello! I'm the NEXA bot. Ask me about the tools, the plans or how to subscribe.")  # fmt: skip
+        return ("أهلاً بيك! أنا بوت MINTA. اسألني عن الأدوات أو الباقات أو طريقة الاشتراك." if ar else
+                "Hello! I'm the MINTA bot. Ask me about the tools, the plans or how to subscribe.")  # fmt: skip
     return None

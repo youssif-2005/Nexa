@@ -1,4 +1,4 @@
-# NEXA AI layer
+# MINTA AI layer
 
 One package, `backend/app/ai/`. The rest of the backend never imports a provider SDK; it calls:
 
@@ -85,7 +85,7 @@ models:
 
 | Task | Primary | Fallback chain | Credits | Used by |
 | --- | --- | --- | --- | --- |
-| `assistant` | sonnet | haiku → gemini_dev | 0 (rate-limited, counts toward USD cap) | NEXA Assistant |
+| `assistant` | sonnet | haiku → gemini_dev | 0 (rate-limited, counts toward USD cap) | MINTA Assistant |
 | `data_summary` | sonnet | haiku → gemini_dev | 0 (part of the upload) | Analyst summary text |
 | `data_question` | sonnet | haiku → gemini_dev | 0 (rate-limited) | Chat with your data |
 | `data_column_map` | haiku | sonnet | 0 | Detect sales columns (C2) |
@@ -223,7 +223,7 @@ All three are logged in `ai_calls` and count toward the USD caps. Captions go to
 
 ## 6d. Ads for any product: quick designs, AI path, learned settings (Step E)
 
-NEXA is general: nothing here assumes food. The product kind (`app/images/kinds.py`: food, packaged, apparel, beauty, device, general) comes from the business type, the product's category and name and the photo angle, and sets the care rules: a package stays upright with its label and true colors, a garment keeps its true color and fabric, food may tilt a little and sit in a warm scene.
+MINTA is general: nothing here assumes food. The product kind (`app/images/kinds.py`: food, packaged, apparel, beauty, device, general) comes from the business type, the product's category and name and the photo angle, and sets the care rules: a package stays upright with its label and true colors, a garment keeps its true color and fabric, food may tilt a little and sit in a warm scene.
 
 - **Scene from the old designs** (`style_measure.scene`, in code): wall and floor colors, brightness, warmth, sharpness, bokeh lights, horizon, surface (wood, stone, plain), pattern, light side, with the product box and letterbox bars left out. Majority vote over the old designs; the product kind fills what was not seen.
 - **Quick designs** (`app/images/designs.py`, free, always 4): 8 layout ideas (badge, night, split, diagonal, spotlight, band, frame, corner) built from the brand's color roles (main, deep, accent, light) and heading font. The old designs push the matching ideas first; each idea has random variations (scene variant, size, tilt within the kind's limit, shapes). Text only from the product record or typed by the owner; contrast checked (scrim or computed text color); the logo is off by default.

@@ -1,4 +1,4 @@
-"""Contact us: the bot answers about NEXA, a person takes over, and admins read only this chat."""
+"""Contact us: the bot answers about MINTA, a person takes over, and admins read only this chat."""
 
 import pytest
 
@@ -25,11 +25,11 @@ def _say(c, text):
         ("بتدعموا إنستجرام؟", "لسه مش متاحين"),
         ("الكريديت بيتجدد إمتى", "30 يوم"),
         ("أنا على باقتي إيه", "المجانية"),
-        ("السلام عليكم", "بوت NEXA"),
+        ("السلام عليكم", "بوت MINTA"),
         ("إيه الباقة المناسبة ليا؟", "299"),
         ("How much is the Pro plan?", "299"),
         ("How do I subscribe?", "Settings"),
-        ("hi", "NEXA bot"),
+        ("hi", "MINTA bot"),
     ],
 )
 def test_written_answers(client, question, part):
@@ -79,7 +79,7 @@ def test_bot_then_person_then_bot(client, boss):  # noqa: F811
 def test_owner_asks_for_a_person_and_goes_back(client):
     signup(client)
     chat = client.post(f"{S}/person", headers={"Accept-Language": "en"}).json()
-    assert chat["status"] == "waiting" and "NEXA team" in chat["messages"][-1]["text"]
+    assert chat["status"] == "waiting" and "MINTA team" in chat["messages"][-1]["text"]
     assert len(client.post(f"{S}/person").json()["messages"]) == 1  # a second press adds nothing
     assert client.post(f"{S}/bot").json()["status"] == "bot"
 

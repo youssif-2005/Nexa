@@ -1,6 +1,8 @@
-# NEXA: Project Context (read this first, every session)
+# MINTA: Project Context (read this first, every session)
 
-This file is the single source of truth for the NEXA project. It was written from a long planning session. Follow it. If something here conflicts with a later instruction from the user, the user wins, and you should suggest updating this file.
+This file is the single source of truth for the MINTA project. It was written from a long planning session. Follow it. If something here conflicts with a later instruction from the user, the user wins, and you should suggest updating this file.
+
+> The product was called NEXA until 2026-12-27. The repo and folder names, `design-system/nexa/`, the `nexa-*` commands, cookies, storage keys and the database keep the old name on purpose: do not rename them.
 
 > The team is Egyptian and works in Arabic. The product is Arabic-first (Egyptian dialect, RTL) with English as a second language. Talk to the user in Arabic (Egyptian, simple) unless they write in English. Keep code, comments and commit messages in English.
 
@@ -8,7 +10,7 @@ This file is the single source of truth for the NEXA project. It was written fro
 
 ## 1. What we are building
 
-**NEXA** is a startup-style SaaS platform (monthly subscription) that gives any business owner all their marketing tools in one place, powered by **ready-made AI models** (no model training, because of the short timeline).
+**MINTA** is a startup-style SaaS platform (monthly subscription) that gives any business owner all their marketing tools in one place, powered by **ready-made AI models** (no model training, because of the short timeline).
 
 This is a **graduation project and a college challenge** (field: AI / data). There are more than 1.5 months until the deadline (exact date and judging criteria are still unknown).
 
@@ -18,7 +20,7 @@ This is a **graduation project and a college challenge** (field: AI / data). The
 
 **Target customers:** startups and new brands, e-shop owners, small and medium businesses, service companies, restaurants, cafes, pharmacies. Mostly non-technical owners.
 
-**Tagline (Arabic):** "بيزنسك، تسويقك، وكل أدواتك الذكية في منصة واحدة". Secondary: "خلّي تسويقك أذكى".
+**Slogan:** "كل تسويقك متوصّل في مكان واحد" / "All your marketing, connected." Secondary: "خلّي تسويقك أذكى". The name stands for Marketing, Intelligence, & Networked, Technology, Automation.
 
 **Competitive edge:** everything in one platform on one Brand Kit; Arabic and Egyptian-dialect support; Autopilot publishing with owner approval; a smart occasions calendar that prepares seasonal campaigns; templates per business type.
 
@@ -42,7 +44,7 @@ Ask: **"Do you already have a visual identity (logo and colors)?"**
 - **Path A: Yes.** The customer uploads the logo and any materials (product photos, old posts). An AI model **infers** colors, style and tone. A review screen shows "this is what we understood, change anything?", then the Brand Kit is saved and all later designs are based on it.
 - **Path B: No.** A short questionnaire (business description, 3 words describing the brand, brands they like, preferred tone). An AI model **builds the brand**: 2 to 3 logo options, color palette, fonts, tone of voice. The customer picks and tweaks. AI-made logos are labeled as a preliminary suggestion.
 
-Other onboarding data: business name, type, description, city, products/services, audience, main goal, competitors (optional), connect accounts (skippable), upload data files (skippable). Steps 1 and 2 are required; the rest can be skipped and completed later.
+Onboarding is 4 steps: business (name, type, description, city, what it sells), identity (path A or B), audience and main goal (skippable), done. Competitors, connected accounts and data files are added later from their own pages; the home page lists what is left to set up.
 
 **Brand Kit shape** (one structured JSON that every tool reads from):
 
@@ -74,7 +76,7 @@ Other onboarding data: business name, type, description, city, products/services
 | Scheduler + Best time + Hashtags | Schedule and publish posts | MVP |
 | Competitor Analysis + SWOT | Compare with competitors, AI SWOT | MVP (simplified) |
 | Auto-Reply Chatbot | Answers customers from business info (Telegram) | MVP |
-| NEXA Assistant | Global chat that knows the Brand Kit and data and connects the tools; returns action cards | MVP |
+| MINTA Assistant | Global chat that knows the Brand Kit and data and connects the tools; returns action cards | MVP |
 | Social Analytics, Unified Inbox, Mini CRM, Sales Forecast, Video Generator, Review Reply Assistant | Roadmap, shown as "coming soon" or polished mockups | Roadmap |
 
 Extra ideas: **Workflows / ready campaigns** (pick a goal, the platform runs analysis, ideas, caption, image, scheduling in one chain) and a **Credits system** (each plan includes monthly generations). Plans: Free, Pro, Business (prices and numbers are placeholders; payment is a demo UI).
@@ -85,9 +87,9 @@ Extra ideas: **Workflows / ready campaigns** (pick a goal, the platform runs ana
 
 Three modes, chosen by the customer:
 
-- **Manual:** NEXA generates, the customer publishes.
-- **With approval (DEFAULT):** NEXA generates and schedules, sends a notification, the customer approves or edits with one click.
-- **Fully automatic:** NEXA generates and publishes at the scheduled time. Requires an explicit confirmation by the customer.
+- **Manual:** MINTA generates, the customer publishes.
+- **With approval (DEFAULT):** MINTA generates and schedules, sends a notification, the customer approves or edits with one click.
+- **Fully automatic:** MINTA generates and publishes at the scheduled time. Requires an explicit confirmation by the customer.
 
 Why approval is the default: the AI can get a price or a fact wrong, and a wrong post on a real business page is costly (human-in-the-loop).
 
@@ -99,7 +101,7 @@ Features: weekly/monthly plan generated automatically; a queue of upcoming posts
 
 ## 6. Smart Occasions Calendar
 
-NEXA knows upcoming occasions and prepares a full campaign **7 to 14 days before** each one: an offer/discount idea, a greeting post with a branded image, an announcement post for the offer, and suggested timing. The customer approves, edits or ignores; then it is scheduled and published according to the chosen automation mode.
+MINTA knows upcoming occasions and prepares a full campaign **7 to 14 days before** each one: an offer/discount idea, a greeting post with a branded image, an announcement post for the offer, and suggested timing. The customer approves, edits or ignores; then it is scheduled and published according to the chosen automation mode.
 
 Occasion types: religious (Ramadan, Eid al-Fitr, Eid al-Adha, Hijri New Year, Mawlid), national (official holidays in Egypt), social (Mother's Day, Valentine's Day, Women's Day, Teacher's Day), commercial (White Friday, back to school, seasonal offers), global (New Year, Christmas if relevant), and business-specific (for example International Coffee Day for cafes, Pharmacist Day for pharmacies).
 
@@ -125,9 +127,9 @@ Technical principles:
 
 ## 8. MVP scope (what we actually implement in the time we have)
 
-- **Pages:** Landing, Pricing, Auth (with forgot password), Onboarding, Dashboard, Brand Kit, Integrations, Settings and Billing, Contact us (`/app/support`: NEXA's own bot, then the team), 404
+- **Pages:** Landing, Pricing, Auth (with forgot password), Onboarding, Dashboard, Brand Kit, Integrations, Settings and Billing, Contact us (`/app/support`: MINTA's own bot, then the team), 404
 - **Admin panel** (`/admin`, for the site owners only): businesses, AI usage, failures, messages from "Contact us", site switches, admins, change log. Admins never see a business's own customers, conversations or content (enforced in `backend/app/db/admin.py`)
-- **Tools:** Data Analyst, Content Studio, Image Studio, Scheduler with Autopilot, Occasions Calendar, simplified Competitor Analysis, NEXA Assistant, Telegram chatbot
+- **Tools:** Data Analyst, Content Studio, Image Studio, Scheduler with Autopilot, Occasions Calendar, simplified Competitor Analysis, MINTA Assistant, Telegram chatbot
 - **Publishing:** Telegram, in both "with approval" and "fully automatic" modes
 - **Payment:** demo UI only
 - **Everything else:** shown as roadmap/mockup, not built
@@ -139,7 +141,8 @@ Technical principles:
 Full details are in `docs/NEXA-Frontend-Prompt.md`. Key points:
 
 - Very professional, clean, well-organized UI/UX; the top goal is to make life easy for a non-technical business owner (one primary action per screen, guided flows, progressive disclosure, everything AI-made is reviewable before going live).
-- **Design system:** generated with the ui-ux-pro-max skill and persisted in `design-system/nexa/` (`MASTER.md`, `pages/<page>.md` overrides, `tokens.css`, `tokens.json`, `preview.html`). Always read `MASTER.md` and the page file before building any page, and use the skill for all UI/UX decisions. Colors are chosen there and exist only as design tokens, so the product can be re-themed in one place. Light (default) and dark mode.
+- **Design system:** the MINTA brand sheet (2026-12-27: navy, violet, blue, cyan and green; Space Grotesk, IBM Plex Sans Arabic, JetBrains Mono for figures) on rules from the ui-ux-pro-max skill, persisted in `design-system/nexa/` (`MASTER.md`, `pages/<page>.md` overrides, `tokens.css`, `tokens.json`, `preview.html`). Always read `MASTER.md` and the page file before building any page, and use the skill for all UI/UX decisions. Colors exist only as design tokens, so the product can be re-themed in one place. Dark (default) and light mode.
+- **Layout ("Clear", the version the owner chose out of six):** a side menu with 6 areas (home, content, publishing, products, customers, analysis; brand, accounts and settings sit behind the account button) and the pages of an area as tabs. The home page is the "Overview": one next step, then the business on one screen, with real numbers only. A post is made on one page, `/app/create`, always idea, text, picture, time.
 - Arabic-first with full RTL, English ready from day one through i18n (AR/EN); logical CSS properties; Western digits and EGP formatting via `Intl`; responsive; accessible (WCAG AA).
 - Stack (default, pending team confirmation): Vite + React + TypeScript + React Router, Tailwind, Radix/shadcn-style components, Lucide icons, react-i18next, TanStack Query, Zustand, React Hook Form + Zod, Recharts. Feature-based folders, a reusable design system, typed mock data, and an API client layer (mock now, real backend later).
 - Demo brand for mock data: a fictional cafe, **"بن وحكاية" (Ben w Hekaya)**, owned by "Kareem".
@@ -155,6 +158,7 @@ Full details are in `docs/NEXA-Frontend-Prompt.md`. Key points:
 - Fonts are self-hosted (Fontsource); no Google Fonts CDN in the app.
 - Western digits (0 to 9) everywhere, through `web/src/lib/format.ts`.
 - `backend/`: the API and job worker (Python 3.12 + FastAPI + uv). See `backend/README.md` (or the root `README.md`) for commands. Run `uv run pytest` before reporting a phase.
+- Menu areas: `web/src/components/layout/areas.ts`. Home page: `web/src/features/dashboard/`, numbers from `GET /api/v1/dashboard/overview`. New post: `web/src/features/compose/`.
 - `docs/`: `PHASE0-AUDIT.md` (frontend audit, conflicts C1 to C20), `API.md`, `DATA-MODEL.md`, `AI-LAYER.md`, `AUTOMATION.md`, and `DECISIONS.md` (one line per decision: add a line for every new decision).
 
 ---
@@ -193,7 +197,9 @@ A cafe owner signs up (email and password; Google sign-in was dropped on 2026-12
 
 **Decided (2026-12-20):** backend stack and the Phase 0 plan (see section 9b and `docs/DECISIONS.md`).
 
-**Decided (2026-12-19):** Arabic-first with English from day one; colors and fonts are chosen by the agent through the ui-ux-pro-max design system (`design-system/nexa/`), with both light and dark mode, light as default.
+**Decided (2026-12-27):** the name MINTA and its identity, version 1 of the layout, dark as the default theme, the Overview home page (lines MINTA, VERSION-1, DARK-DEFAULT, OVERVIEW and FONTS-2 in `docs/DECISIONS.md`).
+
+**Decided (2026-12-19):** Arabic-first with English from day one; colors and fonts are chosen by the agent through the ui-ux-pro-max design system (`design-system/nexa/`), with both light and dark mode. The colors, fonts and default theme of that day were replaced on 2026-12-27.
 
 ---
 

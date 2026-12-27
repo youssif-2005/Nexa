@@ -1,6 +1,6 @@
 {
   "admin": {
-    "badge": "NEXA Admin",
+    "badge": "MINTA Admin",
     "navLabel": "Admin navigation",
     "openMenu": "Open the admin menu",
     "nav": {
@@ -22,8 +22,8 @@
       "wrong": "The current password is wrong"
     },
     "login": {
-      "title": "NEXA admin sign in",
-      "subtitle": "For admins only. If you have a business on NEXA, use the normal sign-in page.",
+      "title": "MINTA admin sign in",
+      "subtitle": "For admins only. If you have a business on MINTA, use the normal sign-in page.",
       "submit": "Sign in",
       "submitting": "Signing in...",
       "rate": "Too many attempts. Wait a minute and try again.",
@@ -62,7 +62,7 @@
       "customers": "Businesses",
       "customersHint": "{{n}} new in this period",
       "active": "Active",
-      "activeHint": "Opened NEXA in this period",
+      "activeHint": "Opened MINTA in this period",
       "problems": "Problems",
       "problemsHint": "Tasks or posts that failed",
       "problemsLink": "Open the problems page",
@@ -83,7 +83,7 @@
     },
     "customers": {
       "title": "Businesses",
-      "description": "Every business subscribed to NEXA. Their customers and conversations are private and never shown here.",
+      "description": "Every business subscribed to MINTA. Their customers and conversations are private and never shown here.",
       "search": "Search by name, email or mobile",
       "searchSubmit": "Search",
       "plan": "Plan",
@@ -198,7 +198,7 @@
     "tasks": {
       "brand_kit_build": "Brand building",
       "brand_kit_extract": "Brand from logo",
-      "assistant": "NEXA Assistant",
+      "assistant": "MINTA Assistant",
       "data_summary": "Data summary",
       "data_question": "Data questions",
       "data_column_map": "Reading file columns",
@@ -244,7 +244,7 @@
       "site": "Whole site",
       "post": "Publishing a post to {{platform}}",
       "ai": "Failed model attempts",
-      "aiDescription": "A failed attempt does not mean the customer got nothing: NEXA retries or uses another model.",
+      "aiDescription": "A failed attempt does not mean the customer got nothing: MINTA retries or uses another model.",
       "aiEmpty": "No failed attempts.",
       "count": "Count",
       "last": "Last time",

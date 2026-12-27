@@ -1,6 +1,6 @@
 # Landing Page Overrides
 
-> **PROJECT:** NEXA | **Route:** `/`
+> **PROJECT:** MINTA | **Route:** `/`
 > Read `../MASTER.md` first. Rules here override the Master only where stated. Skill-generated raw version: `../_generated/pages/landing.md`.
 
 ## Layout
@@ -14,7 +14,7 @@
 - Neutral surfaces; violet only on the primary CTA ("ابدأ مجاناً") and key highlights. The Autopilot and Occasions spotlight may use a `--color-primary-soft` band to stand out. No per-segment color tests.
 
 ## Typography
-- Hero headline `--text-5xl` (mobile `--text-3xl`), Readex Pro 700. Supporting paragraph `--text-lg`.
+- Hero headline `--text-5xl` (mobile `--text-3xl`), `--font-heading`, weight 700. Supporting paragraph `--text-lg`.
 
 ## Components
 - Feature cards in a bento grid (8 tools). Sticky navbar with Login (ghost) and Sign up (primary).

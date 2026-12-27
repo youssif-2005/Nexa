@@ -161,6 +161,16 @@ def test_daily_job_waits_for_six_local(client, db, now):
     assert db.scalar(select(func.count()).select_from(Job).where(Job.type == "daily_occasions_check")) == 0
 
 
+def test_no_campaign_before_there_is_a_brand_kit(client, db, now):
+    signup(client)  # still in onboarding: nothing to write or draw with yet
+    now.set(2026, 12, 28, hour=7)
+    from app.automation.scheduler import tick
+
+    assert tick(db, force=True) == 0
+    client.put("/api/v1/brand-kit", json=BRAND)
+    assert tick(db, force=True) == 1  # the same day, as soon as the brand is ready
+
+
 def test_ignored_occasion_does_not_come_back(client, db, now):
     setup_owner(client)
     now.set(2026, 12, 28)
@@ -219,6 +229,24 @@ def test_prepare_early_costs_credits_and_refunds_on_failure(client, db, now, mon
     with pytest.raises(RuntimeError):
         client.post("/api/v1/occasions/womensDay/prepare")
     assert balance(db) == start - 3
+
+
+def test_campaign_text_is_kept_when_the_picture_must_wait(client, db, now, monkeypatch):
+    setup_owner(client)
+    now.set(2027, 2, 1)
+    from app.core.errors import AppError
+    from app.images.providers import FakeImageProvider
+
+    real = FakeImageProvider.generate
+    monkeypatch.setattr(
+        FakeImageProvider, "generate", lambda *a, **k: (_ for _ in ()).throw(AppError("image_quota", 429))
+    )
+    c = client.post("/api/v1/occasions/mothersDay/prepare").json()
+    assert c["greeting"]["text"] and c["greeting"]["image"] is None
+    monkeypatch.setattr(FakeImageProvider, "generate", real)
+    r = client.post("/api/v1/occasions/mothersDay/regenerate", json={"piece": "image"})
+    assert r.status_code == 200, r.text
+    assert client.get("/api/v1/occasions/mothersDay/campaign").json()["greeting"]["image"]["url"]
 
 
 # ---------- Autopilot ----------

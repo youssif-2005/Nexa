@@ -51,7 +51,7 @@ SAY = {
 }
 OWNER_HINT = (
     "ده الشات بتاعك كصاحب البيزنس، فالبوت مش بيرد عليك هنا زي العملاء.\n"
-    "جرّب البوت من صفحة الشات بوت في NEXA، أو من حساب تليجرام تاني."
+    "جرّب البوت من صفحة الشات بوت في MINTA، أو من حساب تليجرام تاني."
 )
 
 
@@ -93,7 +93,7 @@ def save(db: Session, wid: str, data: dict) -> dict:
 
 
 def import_info(db: Session, wid: str, lang: str = "ar") -> dict:
-    """What NEXA already knows: the city from the business profile and prices from the latest sales file."""
+    """What MINTA already knows: the city from the business profile and prices from the latest sales file."""
     business = get_business(db, wid) or {}
     out: dict = {}
     if business.get("city"):
@@ -202,7 +202,7 @@ def _needs_owner(db: Session, conv: CustomerConversation, why: str, preview: str
     notify.notify(
         db, conv.workspace_id, "message", {"customer": name, "reason": why}, f"/app/inbox?tab=inbox&c={conv.id}",
         dedupe_key=f"msg:{conv.id}:{day}",
-        telegram_text=f"💬 رسالة من {name} محتاجة ردك:\n«{preview[:200]}»\nافتح صندوق الرسايل في NEXA.",
+        telegram_text=f"💬 رسالة من {name} محتاجة ردك:\n«{preview[:200]}»\nافتح صندوق الرسايل في MINTA.",
     )  # fmt: skip
 
 

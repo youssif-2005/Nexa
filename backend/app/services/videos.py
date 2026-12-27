@@ -253,7 +253,7 @@ def _make(db: Session, row: ReelVideo) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(clip.data)
     db.add(File(
-        id=fid, workspace_id=wid, purpose=TASK, original_name=f"nexa-reel-{row.id[-6:]}.{clip.kind}", storage_key=key,
+        id=fid, workspace_id=wid, purpose=TASK, original_name=f"minta-reel-{row.id[-6:]}.{clip.kind}", storage_key=key,
         mime=MIME[clip.kind], kind=clip.kind, size_bytes=len(clip.data), status="ready", uploaded_by=row.created_by,
         sha256=hashlib.sha256(clip.data).hexdigest(),
     ))  # fmt: skip

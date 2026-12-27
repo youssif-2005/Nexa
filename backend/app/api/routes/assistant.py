@@ -1,4 +1,4 @@
-"""NEXA Assistant API (Phase 3d-2) and the real parts of the dashboard."""
+"""MINTA Assistant API (Phase 3d-2) and the real parts of the dashboard."""
 
 from fastapi import APIRouter, Depends
 from pydantic import Field
@@ -9,7 +9,7 @@ from app.core import ratelimit
 from app.core.config import get_settings
 from app.db.session import get_db
 from app.schemas import CamelModel
-from app.services import assistant
+from app.services import assistant, overview
 
 router = APIRouter(tags=["assistant"], dependencies=[Depends(csrf_guard)])
 
@@ -60,3 +60,8 @@ def restore(cid: str, ctx: Ctx = Depends(editor), db: Session = Depends(get_db))
 @router.get("/dashboard/data")
 def dashboard(ctx: Ctx = Depends(current_ctx), db: Session = Depends(get_db)):
     return assistant.dashboard_data(db, ctx.wid)
+
+
+@router.get("/dashboard/overview")
+def dashboard_overview(ctx: Ctx = Depends(current_ctx), db: Session = Depends(get_db)):
+    return overview.summary(db, ctx.wid)

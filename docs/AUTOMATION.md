@@ -1,4 +1,4 @@
-# NEXA automation engine
+# MINTA automation engine
 
 One generic job system drives everything that happens "later": publishing, Autopilot, occasions, Telegram approvals, chatbot replies, monthly resets and cleanup. Code lives in `backend/app/automation/`.
 
@@ -167,7 +167,7 @@ flowchart LR
 ```mermaid
 sequenceDiagram
   participant O as Owner
-  participant APP as NEXA web
+  participant APP as MINTA web
   participant API as Backend
   participant BOT as Owner's bot
   O->>APP: paste bot token (+ consent)
@@ -188,7 +188,7 @@ sequenceDiagram
 ```
 
 **Built in Phase 4c** (`app/telegram/approvals.py`, decision P4C-APPROVAL):
-- When a post enters `pending_approval`, `state.py` enqueues `notify_owner` (`notify:<post>:v<version>`). It sends one text message to the linked owner chat: the time (workspace time zone, Western digits), a caption preview, an image note, a line for sensitive occasion posts, and buttons [✅ موافقة] [❌ رفض] and [✏️ تعديل في NEXA] (a URL to `/app/scheduler?tab=approvals&post=<id>`, which opens that post in the editor). If Telegram refuses the URL button (localhost in dev), the link goes into the text instead. No owner linked: nothing is sent, the approval waits in the app.
+- When a post enters `pending_approval`, `state.py` enqueues `notify_owner` (`notify:<post>:v<version>`). It sends one text message to the linked owner chat: the time (workspace time zone, Western digits), a caption preview, an image note, a line for sensitive occasion posts, and buttons [✅ موافقة] [❌ رفض] and [✏️ تعديل في MINTA] (a URL to `/app/scheduler?tab=approvals&post=<id>`, which opens that post in the editor). If Telegram refuses the URL button (localhost in dev), the link goes into the text instead. No owner linked: nothing is sent, the approval waits in the app.
 - Callback data: `a|<post_id>|<version>|<sig>` or `r|...`, `sig` = first 20 hex chars of HMAC-SHA256 over `<connection id>|<action>|<post id>|<version>`, with a key derived from `TELEGRAM_TOKEN_ENCRYPTION_KEY` (survives restarts, never leaves the server). About 45 bytes, under Telegram's 64.
 - A tap acts only if: the tap comes from the linked owner chat (both `from.id` and the message chat), the signature matches (constant-time compare), the post belongs to the connection's workspace, the version is current, the post is still `pending_approval`, and its time has not passed (then it becomes `missed`). Otherwise the owner gets a clear Arabic answer (invalid button, old version, already approved/rejected/published, removed, time passed) and the message is edited to say so. Duplicate update_ids are skipped (4b), a second tap finds the post already handled, and the conditional update in `state.move` covers a race with the web app.
 - Approve = `approved` then `scheduled`, reject = `rejected`, both through `state.move` with actor `owner_telegram` and the owner chat id; sensitive posts accept only owner actors (user or owner_telegram).

@@ -40,9 +40,9 @@ CHANNEL_RE = re.compile(r"^(@[A-Za-z][A-Za-z0-9_]{3,31}|-100\d{5,15})$")
 
 # What the bot says in the owner's private chat (Arabic first: the owner chose Arabic at sign-up).
 SAY = {
-    "linked": "تمام يا {name}! حسابك اتربط بـ NEXA. هنا هتوصلك إشعارات البوستات والموافقات.",
-    "bad_code": "الكود ده مش صح أو انتهى. اطلب كود جديد من صفحة الربط في NEXA.",
-    "test": "رسالة تجربة من NEXA ✅\nالبوت شغال وبيوصلك.\nالقناة: {channel}",
+    "linked": "تمام يا {name}! حسابك اتربط بـ MINTA. هنا هتوصلك إشعارات البوستات والموافقات.",
+    "bad_code": "الكود ده مش صح أو انتهى. اطلب كود جديد من صفحة الربط في MINTA.",
+    "test": "رسالة تجربة من MINTA ✅\nالبوت شغال وبيوصلك.\nالقناة: {channel}",
     "channel_ok": "{title} (البوت يقدر ينشر فيها)",
     "channel_missing": "لسه مفيش قناة متظبطة",
     "channel_bad": "{title} (فيها مشكلة، افتح صفحة الربط)",

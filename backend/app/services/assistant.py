@@ -1,4 +1,4 @@
-"""NEXA Assistant (Phase 3d-2). Decisions P3D-ASSIST-*.
+"""MINTA Assistant (Phase 3d-2). Decisions P3D-ASSIST-*.
 
 - Context is computed in code: Brand Kit and business profile (system prompt), the latest analyst stats
   (computed facts only, never rows), the latest competitor analysis. All of it goes to the model as JSON

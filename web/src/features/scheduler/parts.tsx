@@ -9,7 +9,7 @@ import { BrandSurface } from '@/components/ui/BrandSurface';
 import { BrandLogo } from '@/features/onboarding/BrandLogo';
 import { ImageThumb } from '@/features/images/ImageCard';
 import { useLang } from '@/features/analyst/AnalysisView';
-import { useWhen } from '@/features/dashboard/widgets';
+import { useWhen } from '@/lib/useWhen';
 
 /** Statuses still in the queue: they can be edited, moved or deleted. */
 export const queueStatuses: ScheduledPost['status'][] = ['pending', 'scheduled', 'draft'];

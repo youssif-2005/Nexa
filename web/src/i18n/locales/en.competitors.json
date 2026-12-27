@@ -12,7 +12,7 @@
       "title": "Your competitors",
       "help": "Type a competitor's name or page link (we only save the link, we never open it). You can add up to {{n}} competitors.",
       "label": "Competitor name or page link",
-      "placeholder": "For example: Elrokn Cafe or facebook.com/elrokn",
+      "placeholder": "For example: Elrokn Store or facebook.com/elrokn",
       "add": "Add",
       "adding": "Reading what you pasted...",
       "addingPlain": "Adding...",
@@ -28,8 +28,8 @@
     },
     "paste": {
       "label": "Paste text about the competitor (optional)",
-      "placeholder": "For example: posts from their page, their menu with prices, or customer reviews",
-      "help": "{{used}} of {{n}} characters. NEXA reads only this text and won't guess anything that isn't written.",
+      "placeholder": "For example: posts from their page, their products with prices, or customer reviews",
+      "help": "{{used}} of {{n}} characters. MINTA reads only this text and won't guess anything that isn't written.",
       "tooLong": "The text is longer than {{n}} characters. Keep the most important part.",
       "edit": "Paste text about {{name}}",
       "dialogTitle": "About {{name}}",
@@ -45,7 +45,7 @@
     "aiFailed": "We couldn't reach the AI right now and no credits were used. Try again in a moment.",
     "empty": {
       "title": "No competitors yet",
-      "body": "Add at least one competitor and NEXA will compare you with them, with a SWOT analysis and practical steps."
+      "body": "Add at least one competitor and MINTA will compare you with them, with a SWOT analysis and practical steps."
     },
     "table": {
       "title": "Comparison",
@@ -77,7 +77,7 @@
     },
     "recs": {
       "title": "Steps to take now",
-      "content": "Write it in Content Studio",
+      "content": "Make a post from it",
       "reel": "Make the reel",
       "images": "Make the image",
       "scheduler": "Set up Autopilot",

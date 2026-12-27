@@ -1,7 +1,7 @@
 {
   "content": {
     "title": "Content Studio",
-    "description": "Tell NEXA what to promote, and it writes posts, ads and reel ideas in your brand's voice.",
+    "description": "Tell MINTA what to promote, and it writes posts, ads and reel ideas in your brand's voice.",
     "libraryLink": "Saved content ({{n}})",
     "backToStudio": "Back to the studio",
     "kinds": {
@@ -19,7 +19,7 @@
     "brief": {
       "title": "Brief",
       "topic": "What do you want to promote?",
-      "topicPlaceholder": "For example: the new Spanish latte, or the study deal",
+      "topicPlaceholder": "For example: the new product, or 20% off until Thursday",
       "topicHelp": "Describe the product or offer in your own words. Add the price or dates if you like.",
       "topicRequired": "Write what you want to promote first",
       "topicTooLong": "Keep it under {{n}} characters",
@@ -85,8 +85,8 @@
       "again": "Make a new video",
       "download": "Download video",
       "dialogTitle": "Video from this idea",
-      "dialogBody": "NEXA turns this idea into a vertical video, ready for Reels.",
-      "standardBody": "NEXA turns your product pictures into a vertical video with motion, on-screen words, music and your logo, ready for Reels.",
+      "dialogBody": "MINTA turns this idea into a vertical video, ready for Reels.",
+      "standardBody": "MINTA turns your product pictures into a vertical video with motion, on-screen words, music and your logo, ready for Reels.",
       "wordsOnly": "Without a product, the video shows only the words of the idea in your brand colors with your logo. Pick a product to show its pictures.",
       "length": "Video length",
       "product": "Real product to show",
@@ -126,7 +126,7 @@
       "doneBody": "It will be published {{when}}",
       "openScheduler": "Open schedule",
       "notConnectedTitle": "Connect Telegram first",
-      "notConnectedBody": "To let NEXA publish for you, connect a Telegram bot on the Integrations page.",
+      "notConnectedBody": "To let MINTA publish for you, connect a Telegram bot on the Integrations page.",
       "connect": "Connect Telegram",
       "platforms": "Publish on",
       "platformsRequired": "Pick at least one platform."

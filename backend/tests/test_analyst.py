@@ -3,6 +3,7 @@ stats-only prompts (prompt-injection guard), Q&A computed in code, API flow and 
 
 import csv
 import io
+import json
 import re
 import zipfile
 from datetime import date, datetime
@@ -415,6 +416,27 @@ def test_questions_are_computed_in_code(owner):
     assert growth["intent"] == "growth" and growth["params"]["growth"] == round((255 - 185) / 185, 4)
     other = ask("مين أحسن موظف؟")
     assert other["intent"] == "unknown" and "attachment" not in other
+
+
+def test_a_small_change_is_steady_and_its_direction_is_in_words():
+    from app.services.analyst import quoted, spelled_out
+
+    lang = {"language": "egyptian"}
+    fell = quoted(spelled_out("decline", {"growth": 0.12, "revenue": 9500.0}), lang)
+    assert fell == {"sales_vs_last_month": "down", "share": "12.0%", "revenue": "9,500"}
+    steady = spelled_out("decline", {"growth": 0.003, "revenue": 222450})
+    assert "same" in steady["sales_vs_last_month"] and "share" not in steady
+    assert spelled_out("best_day", {"day": 5}) == {"day": 5}
+
+
+def test_weekday_counts_are_units_when_there_are_no_order_numbers(owner, prompts):
+    rows = [["التاريخ", "المنتج", "الكمية", "السعر"],
+            ["2026-11-06", "مج", 9, 100], ["2026-11-07", "مج", 1, 100], ["2026-11-14", "مج", 1, 100]]  # fmt: skip
+    f = upload_and_analyze(owner, xlsx(rows), "days.xlsx")
+    days = {d["day"]: d["orders"] for d in owner.get(f"/api/v1/analyst/files/{f['id']}/analysis").json()["byWeekday"]}
+    assert days[5] == 9 and days[6] == 2  # one busy Friday beats two quiet Saturdays
+    summary = next(text for task, text in prompts if task == "data_summary")
+    assert json.dumps("الجمعة")[1:-1] in summary and "Friday" not in summary
 
 
 def test_sample_and_isolation(owner, make_client):

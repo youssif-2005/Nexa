@@ -23,6 +23,8 @@ const isActive = (v?: Video) => v?.status === 'queued' || v?.status === 'generat
 
 interface Props {
   reel: ContentVariant;
+  /** What the owner asked for: it usually names the product, even when the idea itself does not. */
+  topic?: string;
   /** The saved idea this card shows, if it was saved. Videos belong to the saved idea, so they are never lost. */
   contentId?: string;
   /** Saves the idea as it reads now (or updates the saved one) and gives its id. */
@@ -30,7 +32,7 @@ interface Props {
   disabled?: boolean;
 }
 
-function VideoDialog({ open, onOpenChange, reel, ensureSaved }: { open: boolean; onOpenChange: (o: boolean) => void } & Pick<Props, 'reel' | 'ensureSaved'>) {
+function VideoDialog({ open, onOpenChange, reel, topic, ensureSaved }: { open: boolean; onOpenChange: (o: boolean) => void } & Pick<Props, 'reel' | 'topic' | 'ensureSaved'>) {
   const { t } = useTranslation();
   const lang = useLang();
   const queryClient = useQueryClient();
@@ -52,7 +54,7 @@ function VideoDialog({ open, onOpenChange, reel, ensureSaved }: { open: boolean;
   const withPhotos = (products.data ?? []).filter((p) => p.photos.length > 0);
 
   // The product the idea talks about, or the only one there is: a video with the real product is the better default.
-  const idea = [reel.headline, reel.hook, reel.text].join(' ');
+  const idea = [topic, reel.headline, reel.hook, reel.text].join(' ');
   const suggested = withPhotos.find((p) => idea.includes(p.name)) ?? (withPhotos.length === 1 ? withPhotos[0] : undefined);
   const productId = pickedProduct ?? suggested?.id ?? NO_PRODUCT;
 
@@ -155,7 +157,7 @@ function Player({ video }: { video: Video }) {
 const ERRORS = ['video_blocked', 'spend_cap', 'video_not_configured', 'timeout', 'interrupted'];
 
 /** The video of one reel idea: the button, the wait, the clip, or what went wrong. */
-export function ReelVideo({ reel, contentId, ensureSaved, disabled }: Props) {
+export function ReelVideo({ reel, topic, contentId, ensureSaved, disabled }: Props) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const videos = useVideos();
@@ -213,7 +215,7 @@ export function ReelVideo({ reel, contentId, ensureSaved, disabled }: Props) {
           </Button>
         </div>
       )}
-      <VideoDialog open={open} onOpenChange={setOpen} reel={reel} ensureSaved={ensureSaved} />
+      <VideoDialog open={open} onOpenChange={setOpen} reel={reel} topic={topic} ensureSaved={ensureSaved} />
     </div>
   );
 }

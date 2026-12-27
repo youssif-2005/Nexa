@@ -1,6 +1,6 @@
 # Onboarding Wizard Overrides
 
-> **PROJECT:** NEXA | **Route:** `/onboarding`
+> **PROJECT:** MINTA | **Route:** `/onboarding`
 > Read `../MASTER.md` first. Rules here override the Master only where stated. Skill-generated raw version: `../_generated/pages/onboarding.md`.
 
 ## Layout
@@ -19,4 +19,4 @@
 - Step change: 200 ms fade/slide in the reading direction (mirrored in RTL), none under reduced motion.
 
 ## Avoid
-- A forced linear tour; losing answers on refresh; hard offset shadows or brutalist effects (the raw skill output suggested them; they do not fit NEXA).
+- A forced linear tour; losing answers on refresh; hard offset shadows or brutalist effects (the raw skill output suggested them; they do not fit MINTA).

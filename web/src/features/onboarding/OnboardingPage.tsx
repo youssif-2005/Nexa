@@ -33,7 +33,7 @@ export function OnboardingPage() {
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex h-[var(--topbar-height)] max-w-[var(--content-max)] items-center gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex h-[var(--topbar-height)] max-w-[var(--content-site)] items-center gap-3 px-4 sm:px-6">
           <Logo to="/" />
           <span className="ms-2 hidden items-center gap-1.5 text-sm text-muted-foreground md:inline-flex">
             <CloudCheck className="size-4" aria-hidden />

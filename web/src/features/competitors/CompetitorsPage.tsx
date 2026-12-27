@@ -18,7 +18,8 @@ import { Input, Textarea } from '@/components/ui/Input';
 import { Skeleton, SkeletonList } from '@/components/ui/Skeleton';
 import { toast } from '@/stores/toast';
 import { useLang } from '@/features/analyst/AnalysisView';
-import { useWhen } from '@/features/dashboard/widgets';
+import { useWhen } from '@/lib/useWhen';
+import { useNewPost } from '@/features/compose/useNewPost';
 
 export function CompetitorsPage() {
   const { t } = useTranslation();
@@ -445,10 +446,12 @@ function Recommendations({ recs }: { recs: Recommendation[] }) {
   const { t } = useTranslation();
   const lang = useLang();
   const navigate = useNavigate();
+  const newPost = useNewPost();
 
   const go = (r: Recommendation) => {
     const a = r.action;
-    if (a.tool === 'content') navigate('/app/content', { state: { kind: a.kind, topic: a.topic } });
+    if (a.tool === 'content' && a.kind === 'post') newPost({ topic: a.topic });
+    else if (a.tool === 'content') navigate('/app/content', { state: { kind: a.kind, topic: a.topic } });
     else if (a.tool === 'images') navigate('/app/images', { state: { prompt: a.prompt } });
     else if (a.tool === 'scheduler') navigate('/app/scheduler');
     else navigate(a.occasionId ? `/app/occasions/${a.occasionId}` : '/app/occasions');

@@ -1,4 +1,4 @@
-# NEXA backend API
+# MINTA backend API
 
 Base URL: `/api/v1`. In dev, Vite proxies `/api` to `http://localhost:8000`, so the browser sees one origin and cookies just work. Interactive docs: `http://localhost:8000/docs` (FastAPI OpenAPI).
 
@@ -212,6 +212,7 @@ Pasted text max 6,000 characters per competitor (`validation` with `fields.paste
 | POST | `/assistant/messages` | `{conversationId \| null, text}` | `{conversationId, user, reply}`; reply `{text, card?, followUps}` |
 | POST | `/assistant/conversations/{id}/messages/{mid}/regenerate` | | `ChatMessage` |
 | DELETE | `/assistant/conversations/{id}` · POST `…/restore` | | the removed `Conversation` / summary |
+| GET | `/dashboard/overview` | | `{week: [{date, messages, handed}] x7, totals: {messages, messagesBefore, replies, aiReplies, published, publishedBefore, images}, posts: {draft, pending, scheduled, published, stuck}, funnel: {days: 30, prepared, approved, published}, channels: {telegram?, facebook?}, needsYou}`: the home page's numbers, counted in the workspace's timezone |
 | GET | `/dashboard/data` | | `{insight: DataInsight \| null, topProduct, setup: {dataFile, competitors}}` |
 
 0 credits, but counts toward the USD caps (`spend_cap` 402). 15 questions/min per workspace (`rate_limited`). Text max 1,000 characters (`validation`), 200 messages per chat (`limit`, `reason: conversation_full`). Chart cards are `{kind: "chart", source: sales_by_product | sales_by_month | sales_by_weekday, data}`, filled by the server from the analysis.

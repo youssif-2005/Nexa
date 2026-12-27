@@ -11,7 +11,7 @@ import type { Plan } from '@/api/types';
 export function Section({ id, className, children, labelledBy }: { id?: string; className?: string; children: ReactNode; labelledBy?: string }) {
   return (
     <section id={id} aria-labelledby={labelledBy} className={cn('scroll-mt-20 py-16 md:py-24', className)}>
-      <div className="mx-auto max-w-[1200px] px-4 sm:px-6">{children}</div>
+      <div className="mx-auto max-w-[var(--content-site)] px-4 sm:px-6">{children}</div>
     </section>
   );
 }
@@ -88,7 +88,7 @@ export function PlanCard({ plan, billing, headingLevel = 3 }: { plan: Plan; bill
 export function FinalCta({ title, body, cta }: { title: string; body: string; cta: string }) {
   return (
     <section aria-labelledby="final-cta-title" className="px-4 pb-16 sm:px-6 md:pb-24">
-      <div className="reveal mx-auto flex max-w-[1200px] flex-col items-center gap-4 rounded-2xl bg-primary px-6 py-14 text-center text-on-primary">
+      <div className="reveal mx-auto flex max-w-[var(--content-site)] flex-col items-center gap-4 rounded-2xl bg-ai px-6 py-14 text-center text-on-ai">
         <h2 id="final-cta-title" className="font-heading text-2xl font-bold md:text-4xl">
           {title}
         </h2>

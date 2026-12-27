@@ -142,7 +142,7 @@ def forgot(body: ForgotIn, db: Session = Depends(get_db)):
             f"{link}\n\nلو مش إنت اللي طلبت، تجاهل الرسالة."
         )
         en = f"Hi {user.name},\n\nTo set a new password, open this link (valid {s.reset_ttl_minutes} minutes):\n{link}"
-        outbox.send(user.email, "NEXA: استرجاع الباسورد / Reset your password", f"{ar}\n\n---\n\n{en}")
+        outbox.send(user.email, "MINTA: استرجاع الباسورد / Reset your password", f"{ar}\n\n---\n\n{en}")
     return {"sent": True}
 
 

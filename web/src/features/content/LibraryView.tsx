@@ -42,7 +42,7 @@ function SavedCard({ item, onRemove }: { item: SavedContent; onRemove: () => voi
       </div>
       {item.kind === 'reel' && (
         <div className="px-4 pb-4">
-          <ReelVideo reel={item} contentId={item.id} ensureSaved={() => Promise.resolve(item.id)} />
+          <ReelVideo reel={item} topic={item.brief.topic} contentId={item.id} ensureSaved={() => Promise.resolve(item.id)} />
         </div>
       )}
       <footer className="flex flex-wrap items-center gap-1 border-t border-border px-3 py-2">

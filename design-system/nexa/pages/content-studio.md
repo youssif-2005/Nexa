@@ -1,6 +1,6 @@
 # Content Studio Overrides
 
-> **PROJECT:** NEXA | **Route:** `/app/content`
+> **PROJECT:** MINTA | **Route:** `/app/content`
 > Read `../MASTER.md` first. Rules here override the Master only where stated. Skill-generated raw version: `../_generated/pages/content-studio.md`.
 
 ## Layout

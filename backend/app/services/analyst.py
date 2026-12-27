@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.service import run_text
 from app.analyst import DataFileError, compute, parse
+from app.analyst.compute import STEADY
 from app.analyst.detect import ROLES, apply_model_map, detect
 from app.analyst.values import normalize_header
 from app.core.errors import AppError
@@ -126,21 +127,29 @@ def _language(db, wid) -> dict:
 PERCENT_KEYS = {"share", "growth", "growth_last_month"}
 DAY_KEYS = {"day", "busiest_weekday_sun0"}
 WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+WEEKDAYS_AR = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"]
 
 
-def readable(v, key: str = ""):
-    """Facts as the model should quote them: shares and growth as "24.2%", money and counts without ".0"."""
+def readable(v, key: str = "", language: str = "egyptian", commas: bool = False):
+    """Facts as the model should quote them: day names in the owner's language, shares and growth as "24.2%",
+    money and counts without ".0" (commas: 12,345 instead of 12345)."""
     if isinstance(v, dict):
-        return {k: readable(x, k) for k, x in v.items()}
+        return {k: readable(x, k, language, commas) for k, x in v.items()}
     if isinstance(v, list):
-        return [readable(x, key) for x in v]
+        return [readable(x, key, language, commas) for x in v]
     if key in DAY_KEYS and isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 6:
-        return WEEKDAYS[v]
+        return (WEEKDAYS if language == "english" else WEEKDAYS_AR)[v]
     if isinstance(v, float) and not isinstance(v, bool):
         if key in PERCENT_KEYS:
             return f"{v * 100:.1f}%"
-        return int(round(v)) if abs(v - round(v)) < 0.005 or abs(v) >= 100 else round(v, 2)
+        v = int(round(v)) if abs(v - round(v)) < 0.005 or abs(v) >= 100 else round(v, 2)
+    if commas and isinstance(v, int) and not isinstance(v, bool) and abs(v) >= 1000:
+        return f"{v:,}"
     return v
+
+
+def quoted(facts: dict, lang: dict) -> dict:
+    return readable(facts, language=lang["language"], commas=True)
 
 
 def safe_text(s: str) -> str:
@@ -216,7 +225,7 @@ def _run(db, wid, uid, f: File, data: bytes):
     if not screen:
         screen, facts = compute.table(sheet, det)
     screen["sheets"] = len(sheets)
-    out, model = _ai(db, "data_summary", wid, uid, {**lang, "facts": readable(facts)})
+    out, model = _ai(db, "data_summary", wid, uid, {**lang, "facts": quoted(facts, lang)})
     return screen, facts, out["summary"] if out else None, model
 
 
@@ -285,14 +294,27 @@ def compute_answer(kind: str, result: dict, facts: dict, question: str) -> tuple
     return "unknown", {}, None
 
 
+def spelled_out(intent: str, params: dict) -> dict:
+    """The month's change with its direction in words. "decline" next to "growth: 0.3%" was read as an increase."""
+    if intent not in ("growth", "decline"):
+        return params
+    rest = {k: v for k, v in params.items() if k != "growth"}
+    direction = "up" if intent == "growth" else "down"
+    if params["growth"] < STEADY:
+        return {"sales_vs_last_month": "about the same (changed by less than 1%)", **rest}
+    return {"sales_vs_last_month": direction, "share": params["growth"], **rest}
+
+
 def ask(db: Session, wid: str, uid: str, file_id: str, question: str) -> dict:
     f = _data_file(db, wid, file_id)
     a = db.scalar(scoped(DataAnalysis, wid).where(DataAnalysis.file_id == f.id))
     if f.status != "ready" or a is None:
         raise AppError("not_ready", 409, {"status": f.status})
     intent, params, attachment = compute_answer(a.kind, a.result, a.facts, question)
-    out, _ = _ai(db, "data_question", wid, uid, {**_language(db, wid), "question": question, "intent": intent,
-                                               "answer": readable(params), "facts": readable(a.facts)})  # fmt: skip
+    lang = _language(db, wid)
+    answer_facts = quoted(spelled_out(intent, params), lang)
+    asked = {"question": question, "intent": intent, "answer": answer_facts, "facts": quoted(a.facts, lang)}
+    out, _ = _ai(db, "data_question", wid, uid, {**lang, **asked})
     answer = {"intent": intent, "params": {k: v for k, v in params.items() if isinstance(v, str | int | float)}}
     if attachment:
         answer["attachment"] = attachment

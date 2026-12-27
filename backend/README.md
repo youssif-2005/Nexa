@@ -1,4 +1,4 @@
-# NEXA backend
+# MINTA backend
 
 FastAPI + SQLAlchemy + Alembic, managed with [uv](https://docs.astral.sh/uv/). Python 3.12.
 

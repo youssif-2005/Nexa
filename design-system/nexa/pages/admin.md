@@ -1,6 +1,6 @@
 # Admin Panel Overrides
 
-> **PROJECT:** NEXA | **Route:** `/admin` (the people who run NEXA, not customers)
+> **PROJECT:** MINTA | **Route:** `/admin` (the people who run MINTA, not customers)
 > Read `../MASTER.md` first. Rules here override the Master only where stated.
 
 ## Layout
@@ -19,4 +19,4 @@
 
 ## Messages
 - The inbox opens on chats waiting for a reply, longest wait first; the sidebar shows how many. Bot messages use the accent tint, a person's messages the primary color.
-- The bot's state is always written above the chat, with one button to bring it back. The business sees "NEXA team"; admins see which admin wrote.
+- The bot's state is always written above the chat, with one button to bring it back. The business sees "MINTA team"; admins see which admin wrote.

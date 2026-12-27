@@ -1,12 +1,12 @@
 {
   "occasionsPage": {
     "title": "Occasions Calendar",
-    "description": "NEXA knows the upcoming occasions and prepares a full campaign for each one, well ahead of time.",
+    "description": "MINTA knows the upcoming occasions and prepares a full campaign for each one, well ahead of time.",
     "leadDays": "Prepare the campaign and notify me",
     "leadOption": "{{n}} days before",
     "leadSaved": "Campaigns will be prepared {{n}} days before",
     "readyTitle": "Campaigns ready for your review",
-    "readyBody": "NEXA prepared these for you. Review and approve them to schedule.",
+    "readyBody": "MINTA prepared these for you. Review and approve them to schedule.",
     "filters": "Occasion type",
     "all": "All",
     "onlyRelevant": "Only occasions that fit my business",
@@ -63,10 +63,10 @@
         "Designing the greeting image"
       ],
       "notPreparedTitle": "This campaign isn't prepared yet",
-      "notPreparedBody": "NEXA will prepare it automatically {{n}} days before the occasion. You can prepare it now if you like to plan early.",
+      "notPreparedBody": "MINTA will prepare it automatically {{n}} days before the occasion. You can prepare it now if you like to plan early.",
       "prepareNow": "Prepare now · {{cost}}",
       "noCredits": "You don't have enough credits to prepare this campaign.",
-      "autoNote": "NEXA prepared this campaign for you. Review each piece and change anything you need.",
+      "autoNote": "MINTA prepared this campaign for you. Review each piece and change anything you need.",
       "sensitiveNote": "This is a {{type}} occasion, so nothing is published without your approval, even in fully automatic mode. Keep the tone calm and respectful.",
       "offer": "Offer idea",
       "includeOffer": "Add an offer for this occasion",
@@ -98,7 +98,10 @@
       "alreadyScheduled": "This occasion's campaign is already scheduled",
       "alreadyScheduledBody": "You can edit or approve its posts from the Scheduler.",
       "notConnected": "Telegram isn't connected, so the posts will be scheduled but not published until you connect it.",
-      "notFound": "This occasion doesn't exist"
+      "notFound": "This occasion doesn't exist",
+      "noImage": "The text is ready, but the picture could not be made now. Make it later for free, or post without one.",
+      "makeImage": "Make the picture",
+      "notPreparedSoon": "It is close. Prepare it now, and review the text and picture before anything is published."
     }
   }
 }

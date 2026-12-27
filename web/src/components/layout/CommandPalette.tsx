@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { useUiStore } from '@/stores/ui';
-import { allNavItems } from './nav';
+import { accountArea, areas, assistantPage } from './areas';
 
 /** Ctrl/Cmd+K: jump to pages and quick actions (no content search in the MVP). */
 export function CommandPalette() {
@@ -27,9 +27,9 @@ export function CommandPalette() {
   }, [setCommandOpen]);
 
   const items = useMemo(() => {
-    const pages = allNavItems.map((i) => ({ id: i.key, group: 'pages', label: t(`nav.${i.key}`), icon: i.icon, to: i.to }));
+    const pages = [...areas.flatMap((a) => a.pages), assistantPage, ...accountArea.pages].map((p) => ({ id: p.key, group: 'pages', label: t(`main.pages.${p.key}`), icon: p.icon, to: p.to }));
     const actions = [
-      { id: 'newPost', icon: PenSquare, to: '/app/content' },
+      { id: 'newPost', icon: PenSquare, to: '/app/create' },
       { id: 'newImage', icon: Image, to: '/app/images' },
       { id: 'uploadFile', icon: Upload, to: '/app/analyst' },
       { id: 'newCampaign', icon: CalendarHeart, to: '/app/occasions' },

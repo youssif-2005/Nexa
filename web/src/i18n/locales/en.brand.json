@@ -1,7 +1,7 @@
 {
   "brandPage": {
     "title": "Brand Kit",
-    "description": "Logo, colors, fonts and tone of voice. Any change here applies across every NEXA tool.",
+    "description": "Logo, colors, fonts and tone of voice. Any change here applies across every MINTA tool.",
     "identity": "Name and logo",
     "name": "Brand name",
     "nameRequired": "Enter the brand name",
@@ -14,7 +14,7 @@
       "help": "PNG, JPG, SVG or WEBP, up to 2 MB. A transparent background works best.",
       "badType": "The file must be a PNG, JPG, SVG or WEBP image",
       "tooLarge": "The image is larger than 2 MB",
-      "orGenerated": "Or use a starter logo from NEXA",
+      "orGenerated": "Or use a starter logo from MINTA",
       "aiNote": "The starter logo is a temporary suggestion until you have a final logo.",
       "styles": {
         "monogram": "Letter",
@@ -34,7 +34,7 @@
       "images": "Image Studio",
       "scheduler": "Scheduler",
       "occasions": "Occasions calendar",
-      "assistant": "NEXA Assistant"
+      "assistant": "MINTA Assistant"
     },
     "preview": {
       "title": "Live preview",
@@ -87,7 +87,7 @@
     },
     "styleLearn": {
       "title": "Your post style",
-      "none": "Upload screenshots of previous posts and NEXA learns your design and how you write.",
+      "none": "Upload screenshots of previous posts and MINTA learns your design and how you write.",
       "have": "Learned from {{n}} posts; {{locked}} of 6 parts are locked.",
       "start": "Start",
       "open": "Open"

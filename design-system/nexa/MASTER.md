@@ -1,29 +1,30 @@
-# NEXA Design System: Master File
+# MINTA Design System: Master File
 
 > **LOGIC:** before building any page, read this file, then `design-system/nexa/pages/<page>.md` if it exists. Page rules override this file only where they say so.
 > **Values:** every color, font, size, radius, shadow and duration lives in `tokens.css` (source of truth) and `tokens.json` (DTCG copy). Components use tokens only, never raw hex or px values.
 
-**Project:** NEXA (Arabic-first AI marketing SaaS for small business owners)
+**Project:** MINTA (Arabic-first AI marketing SaaS for small business owners)
 **Generated with:** ui-ux-pro-max 2.15.0, query "AI chatbot platform marketing SaaS", category AI/Chatbot Platform, dials Variance 4 / Motion 3 / Density 6
-**Curated:** 2026-12-19. The raw tool output is kept in `_generated/` for reference.
+**Curated:** 2026-12-19, re-branded 2026-12-27. The raw tool output is kept in `_generated/` for reference.
 
 ---
 
 ## 1. Provenance: what came from the skill and what was adjusted
 
-| Area | Skill recommendation | NEXA decision | Why |
-| --- | --- | --- | --- |
-| Pattern | Product Demo + Features | Kept for the landing page | Owners need to see the product working before they trust it |
-| Style | AI-Native UI (RTL: partial) | AI-Native UI on a Minimalism & Swiss base (RTL: full) | AI moments (streaming, typing dots, context cards) stay; the base layout mirrors cleanly in RTL |
-| Primary | `#7C3AED` violet | Kept | "AI" signal, 5.7:1 with white text |
-| Accent | `#0891B2` cyan used as CTA fill with black text | Kept, but used for AI moments (generating, suggestions), not as the main button | Main actions stay violet so there is one clear primary action per screen |
-| Background / border | `#FAF5FF` / `#DDD6FE` (violet tint) | Neutral slate `#F8FAFC` / `#E2E8F0` (from the skill's SaaS palettes) | The customer's own brand colors appear in previews; a tinted UI would fight them |
-| Card | `#FAF5FF` in the component spec | `--color-surface` (white) | The spec contradicted the palette table |
-| Status colors | Destructive only | Added success, warning, info, each with a soft background, all >= 4.5:1 | Needed for post statuses, toasts, alerts |
-| Dark mode | Not generated | Full dark theme added (user requirement) | Same contrast rules as light; light stays the default |
-| Typography | Inter / Inter (no Arabic glyphs) | Readex Pro (headings) + IBM Plex Sans Arabic (body), both found in the skill's Google Fonts data with Arabic + Latin subsets | Excellent Arabic, matching Latin for English words and numbers |
-| Motion | GSAP scroll reveal | Same timing (300 to 400 ms, small 12 px fade-up) but with CSS / a light React motion library; GSAP is not in the stack | Fewer dependencies, same effect |
-| Avoid | Heavy chrome, slow response feedback | Kept, plus the forbidden patterns below | |
+The look comes from the **MINTA brand sheet** (2026-12-27) on the "Clear" layout the owner chose out of six. The skill's
+rules (contrast, touch size, RTL, states, motion) still apply to everything. The first plan (2026-12-19) is in git history.
+
+| Area | Decision | Why |
+| --- | --- | --- |
+| Name and logo | MINTA: folded-ribbon M + drawn wordmark (A without the bar, cyan dot). `components/layout/Logo.tsx`, never retyped as text | Marketing, Intelligence, & Networked, Technology, Automation |
+| Slogan | "كل تسويقك متوصّل في مكان واحد" / "All your marketing, connected." | Brand sheet |
+| Theme | Dark is the default, light is one click away | The brand sheet is dark; light is our own version of it |
+| Colors | Navy `#0B101A`, card `#161C2C`, inner card `#222A3C`, AI violet `#8B5CF6`, link blue `#5A80E3`, result cyan `#2CDBEF`, growth green `#3DEA7E`, text `#F4F7FF` | Brand sheet, exact in dark; light uses deeper steps of the same hues so text passes AA |
+| Main button | `bg-cta` (cyan to blue) with dark text | Brand sheet; 7:1 and better |
+| AI actions | `bg-ai` (violet to blue) with white text: "write", "make", the customer's own chat bubble | One color means "MINTA does this" |
+| Results | Cyan border and glow for "it is out"; violet glow for "MINTA is working on it" | The flow card on the home page |
+| Fonts | Space Grotesk (Latin, headings), IBM Plex Sans Arabic (Arabic), JetBrains Mono (`.metric`: big figures only) | Brand sheet |
+| Charts | Dark `#8B5CF6 #2CDBEF #F5B83D #5A80E3 #3DEA7E`, light `#7C3AED #0E9DB5 #C2780C #3F66D6 #16A34A`, fixed order | Brand colors. The dark cyan, amber and green are brighter than the usual chart range: kept because they are the brand's, and every series has a legend and a table |
 
 ---
 
@@ -31,9 +32,10 @@
 
 | Role | Token | Use |
 | --- | --- | --- |
-| Primary | `--color-primary`, `--color-on-primary`, `--color-primary-hover` | The single primary button per screen, active nav, selected states |
+| Primary | `--color-primary`, `--color-on-primary`, `--color-primary-hover` | Active nav, selected states, links (`--color-primary-text` for violet used as text) |
 | Primary soft | `--color-primary-soft`, `--color-on-primary-soft` | Selected row, active tab background, highlighted chips |
-| Accent | `--color-accent`, `--color-on-accent`, `--color-accent-text`, `--color-accent-soft` | AI moments: "generating", AI suggestions, the Assistant button glow |
+| Gradients | `--gradient-cta`, `--gradient-ai`, `--gradient-bar`, `--gradient-progress`, `--aurora`, `--glow-violet`, `--glow-cyan` | Main button, AI actions, bars, progress, page background, and the two glows. Nothing else gets a gradient |
+| Accent | `--color-accent`, `--color-on-accent`, `--color-accent-text`, `--color-accent-soft` | Results and AI suggestions |
 | Surfaces | `--color-background`, `--color-surface`, `--color-surface-2` | Page, cards/dialogs, sunken areas and table headers |
 | Text | `--color-foreground`, `--color-muted-foreground`, `--color-disabled-foreground` | Body, helper text, disabled |
 | Lines | `--color-border` (decorative), `--color-border-strong` (inputs, 3:1+), `--color-ring` (focus) | |
@@ -47,8 +49,8 @@
 
 ## 3. Typography
 
-- **Heading:** Readex Pro (variable, 300 to 700). **Body / UI:** IBM Plex Sans Arabic (400, 500, 600, 700). **Mono:** IBM Plex Mono (tokens, IDs).
-- Self-hosted through Fontsource packages (`@fontsource/ibm-plex-sans-arabic`, `@fontsource-variable/readex-pro`, `@fontsource/ibm-plex-mono`), imported in `web/src/styles/index.css`. No Google Fonts CDN in the app.
+- **Latin and headings:** Space Grotesk (variable). **Arabic:** IBM Plex Sans Arabic (400 to 700), in headings too. **Figures:** JetBrains Mono through `.metric`, only for the big numbers of the overview and chart totals.
+- Self-hosted through Fontsource packages, imported in `web/src/styles/index.css`. No Google Fonts CDN in the app. Readex Pro stays only as one of the customer's brand font choices.
 - Scale: 12 / 14 / 16 / 18 / 20 / 24 / 30 / 36 / 48 px (`--text-xs` to `--text-5xl`). Body never below 16 px; 12 px only for captions.
 - Line height: 1.7 for Arabic body, 1.3 for headings (Arabic glyphs need more room than Latin).
 - No letter-spacing on Arabic text (it breaks letter joining). No italics for Arabic; use weight for emphasis.
@@ -59,9 +61,9 @@
 ## 4. Layout, spacing, shape
 
 - Spacing scale 2 / 4 / 8 / 16 / 24 / 32 / 48 / 64 / 96 px. App pages use 16 to 32; landing sections use 64 to 96.
-- App shell: sidebar 264 px (collapsed 72 px) on the inline-start side (right in Arabic), top bar 64 px, content max 1280 px.
+- App shell: side menu 256 px on the inline-start side with 6 areas (`components/layout/areas.ts`), the pages of an area as tabs on top. Content max 1080 px on tool pages, 1440 px on the home page, 1200 px on the public pages.
 - Breakpoints: 375, 768, 1024, 1440. Below 1024 the sidebar becomes a drawer; below 768 a bottom nav with at most 5 items.
-- Radius: 8 px controls, 12 px cards, 16 px dialogs, 24 px hero visuals and bento tiles, full for pills and avatars.
+- Radius: 12 px controls, 18 px cards, 22 px dialogs, full for pills and avatars.
 - Elevation: borders first, shadows sparingly (`--shadow-sm` on cards, `--shadow-lg` on popovers, `--shadow-xl` on dialogs).
 - Dashboards and tool overviews use a **bento grid** (skill style "Bento Box Grid", RTL full): 4 to 2 to 1 columns.
 
@@ -80,7 +82,7 @@
 
 ## 6. Components (behavior; values come from tokens)
 
-- **Button:** variants primary (violet fill), secondary (outline, `--color-border-strong`), ghost, destructive, and `ai` (accent, used for "Generate" actions). Heights 36 / 44 / 52 px; touch target never below 44 px. Loading state keeps width and shows a spinner plus label ("بيكتب...").
+- **Button:** variants primary (`bg-cta`), secondary (outline, `--color-border-strong`), ghost, destructive, and `ai` (`bg-ai`, used for "Generate" actions). Heights 36 / 44 / 52 px; touch target never below 44 px. Loading state keeps width and shows a spinner plus label ("بيكتب...").
 - **Input / Select / Textarea:** visible label above, helper text below, error text below the field with an icon. Border `--color-border-strong`; focus ring `--focus-ring-width` in `--color-ring`. Never placeholder-only labels. On error, keep everything the user typed.
 - **Card:** `--color-surface`, 1 px `--color-border`, `--radius-lg`, padding 24 px. Hover lift only for clickable cards (shadow change, no layout shift).
 - **Dialog:** `--radius-xl`, overlay `--color-surface-overlay`, focus trapped, Escape closes, max width 560 px; a destructive confirm repeats the action name on the button.
@@ -106,7 +108,7 @@
 
 - **Lucide** only, 20 px in UI, 24 px in empty states, stroke 1.75. Icon-only buttons need an `aria-label` and a tooltip.
 - No emojis as icons. Platform logos (Telegram, Facebook, Instagram, WhatsApp) as official SVGs, unmodified.
-- Placeholder images for generated content use the customer's `--brand-*` colors, not NEXA's.
+- Placeholder images for generated content use the customer's `--brand-*` colors, not MINTA's.
 
 ---
 
@@ -121,9 +123,9 @@
 
 ## 10. Anti-patterns (do NOT use)
 
-- Heavy chrome, gradients everywhere, glassmorphism on data surfaces
+- Heavy chrome, gradients outside the four named ones, glassmorphism on data surfaces
 - Slow or silent AI feedback; spinners longer than 2 s without text
-- Presenting the AI as a human (it is "NEXA Assistant", with an AI label)
+- Presenting the AI as a human (it is "MINTA Assistant", with an AI label)
 - Emojis as icons; mixed icon sets
 - Placeholder-only inputs; clearing a form after an error
 - Hover-only actions (owners use phones); layout-shifting hovers

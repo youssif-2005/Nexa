@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Bookmark, X, Clapperboard, Hash, Megaphone, MessageSquareText, PenLine, Sparkles } from 'lucide-react';
+import { Bookmark, X, Clapperboard, Hash, Megaphone, MessageSquareText, PenLine, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { formatNumber } from '@/lib/format';
@@ -65,7 +65,9 @@ export function ContentPage() {
 
   // Other tools (Competitors, Assistant) can open the studio with a kind and topic ready.
   const incoming = location.state as { kind?: ContentKind; topic?: string } | null;
-  const [brief, setBrief] = useState<ContentBrief>({ kind: incoming?.kind ?? 'post', topic: incoming?.topic ?? '', platform: 'instagram', goal: 'sales', tone: 'friendly', language: 'egyptian' });
+  // Posts have their own guided page (/app/create), so this one is only for ads, reels and hashtags.
+  const kinds = KINDS.filter((k) => k.kind !== 'post');
+  const [brief, setBrief] = useState<ContentBrief>({ kind: incoming?.kind ?? 'ad', topic: incoming?.topic ?? '', platform: 'instagram', goal: 'sales', tone: 'friendly', language: 'egyptian' });
   const [topicError, setTopicError] = useState<string>();
   const [state, setState] = useState(emptyState);
   const [regenerating, setRegenerating] = useState<Record<string, boolean>>({});
@@ -191,6 +193,7 @@ export function ContentPage() {
             <ResultCard
               key={v.id}
               variant={v}
+              topic={state[k].brief?.topic}
               label={label(k, i)}
               saved={!!savedIds[v.id]}
               regenerating={!!regenerating[v.id]}
@@ -212,15 +215,7 @@ export function ContentPage() {
   if (showLibrary)
     return (
       <>
-        <PageHeader
-          title={t('content.library.title')}
-          action={
-            <Button variant="secondary" onClick={() => setParams({})}>
-              <ArrowLeft className="rtl-flip size-4" aria-hidden />
-              {t('content.backToStudio')}
-            </Button>
-          }
-        />
+        <PageHeader title={t('content.library.title')} />
         <LibraryView />
       </>
     );
@@ -229,7 +224,7 @@ export function ContentPage() {
     <>
       <PageHeader
         title={t('content.title')}
-        description={t('content.description')}
+        description={t('main.adsHelp')}
         action={
           <Button variant="secondary" asChild>
             <Link to="?view=library">
@@ -289,14 +284,14 @@ export function ContentPage() {
         <div ref={resultsRef} className="@container min-w-0 scroll-mt-24">
           <Tabs value={kind} onValueChange={(v) => setBrief((b) => ({ ...b, kind: v as ContentKind }))}>
             <TabsList aria-label={t('content.title')} className="w-full sm:w-auto">
-              {KINDS.map(({ kind: k, Icon }) => (
+              {kinds.map(({ kind: k, Icon }) => (
                 <TabsTrigger key={k} value={k}>
                   <Icon className="size-4" aria-hidden />
                   {t(`content.kinds.${k}`)}
                 </TabsTrigger>
               ))}
             </TabsList>
-            {KINDS.map(({ kind: k }) => (
+            {kinds.map(({ kind: k }) => (
               <TabsContent key={k} value={k}>
                 {results(k)}
               </TabsContent>

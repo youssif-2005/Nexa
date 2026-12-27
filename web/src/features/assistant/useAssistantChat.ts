@@ -11,13 +11,23 @@ import { toast } from '@/stores/toast';
 
 /** The open conversation, shared by the full page and the floating panel (null = a new chat). */
 // Kept for the browser tab's session, so a reload reopens the same chat.
-export const useAssistantStore = create<{ conversationId: string | null; setConversationId: (id: string | null) => void }>()(
+interface AssistantStore {
+  conversationId: string | null;
+  setConversationId: (id: string | null) => void;
+  /** A question typed somewhere else (the home page): the panel sends it as soon as it opens. */
+  ask: string | null;
+  setAsk: (ask: string | null) => void;
+}
+
+export const useAssistantStore = create<AssistantStore>()(
   persist(
     (set) => ({
       conversationId: null,
       setConversationId: (conversationId) => set({ conversationId }),
+      ask: null,
+      setAsk: (ask) => set({ ask }),
     }),
-    { name: 'nexa-assistant', storage: createJSONStorage(() => sessionStorage) },
+    { name: 'nexa-assistant', storage: createJSONStorage(() => sessionStorage), partialize: (s) => ({ conversationId: s.conversationId }) },
   ),
 );
 

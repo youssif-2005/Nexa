@@ -321,10 +321,10 @@ def generate(db: Session, ctx, product_id: str, body: ProductAdIn, lang: str = "
             result, info = _render_variant(base, accepted)
             accepted.append(pa.dhash(result.base))
             base_file = images._store(
-                db, ctx.wid, ctx.user.id, _png(result.base), "png", f"nexa-product-{i + 1}-base.png"
+                db, ctx.wid, ctx.user.id, _png(result.base), "png", f"minta-product-{i + 1}-base.png"
             )
             final_file = images._store(
-                db, ctx.wid, ctx.user.id, to_jpeg(result.image), "jpg", f"nexa-product-{i + 1}.jpg"
+                db, ctx.wid, ctx.user.id, to_jpeg(result.image), "jpg", f"minta-product-{i + 1}.jpg"
             )
             made += [base_file.id, final_file.id]
             quality = {"score": result.score, "gates": result.gates, "metrics": result.metrics, **info}
@@ -482,7 +482,7 @@ def quick(db: Session, ctx, product_id: str, body: ProductAdIn, lang: str = "ar"
                 product=pixels, roles=roles, idea=idea["idea"], fmt=fmt, text=text, logo=logo,
                 logo_position=logo_pos, scene=sp, font=t.font, seed=seed0 + 53 * i, kind=kind,
             ))  # fmt: skip
-            final_file = images._store(db, ctx.wid, ctx.user.id, to_jpeg(res.image), "jpg", f"nexa-design-{i + 1}.jpg")
+            final_file = images._store(db, ctx.wid, ctx.user.id, to_jpeg(res.image), "jpg", f"minta-design-{i + 1}.jpg")
             made.append(final_file.id)
             quality = {"coverage": res.coverage, "textContrast": res.text_contrast, "idea": res.idea,
                        "ideaSource": idea.get("source"), "twist": idea.get("twist"), "kind": kind.name,

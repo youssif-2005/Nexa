@@ -51,7 +51,7 @@ def main() -> None:
                 elif r < 0.07:
                     p = f"{price} ج.م"  # price written with currency
                 elif r < 0.09:
-                    total = f"=D{row}*E{row}"  # formula, never evaluated by NEXA
+                    total = f"=D{row}*E{row}"  # formula, never evaluated by MINTA
                 elif r < 0.10:
                     total = None  # missing total (computed from quantity x price)
                 elif r < 0.105:

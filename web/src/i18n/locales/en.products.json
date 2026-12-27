@@ -1,7 +1,7 @@
 {
   "products": {
     "title": "My products",
-    "description": "Photos of your real products. NEXA cuts them out and places them in ads that look like your old ones, without redrawing the product.",
+    "description": "Photos of your real products. MINTA cuts them out and places them in ads that look like your old ones, without redrawing the product.",
     "privacy": "Upload only photos of your own products. The cutout runs on our server and the original photo stays unchanged. Photos may be sent to the AI provider when you make an ad.",
     "add": "New product",
     "addFirst": "Add your first product",

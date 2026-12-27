@@ -310,7 +310,7 @@ class CompetitorAnalysisRow(WorkspaceScoped, Base):
 
 
 class AssistantConversation(WorkspaceScoped, Base):
-    """NEXA Assistant chat (Phase 3d-2)."""
+    """MINTA Assistant chat (Phase 3d-2)."""
 
     __tablename__ = "assistant_conversations"
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
@@ -702,7 +702,7 @@ class ReelVideo(WorkspaceScoped, Base):
     finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
 
-# ---------- Admin panel: the people who run NEXA itself (not customers; no workspace) ----------
+# ---------- Admin panel: the people who run MINTA itself (not customers; no workspace) ----------
 
 
 class Admin(TimestampMixin, Base):
@@ -754,7 +754,7 @@ class SiteSetting(Base):
 
 
 class SupportChat(Base):
-    """The one chat between a business and the NEXA team ("contact us"). Separate from `customer_conversations`:
+    """The one chat between a business and the MINTA team ("contact us"). Separate from `customer_conversations`:
     site admins read this one, and never the business's own customer chats."""
 
     __tablename__ = "support_chats"

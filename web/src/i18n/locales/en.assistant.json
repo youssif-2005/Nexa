@@ -1,6 +1,6 @@
 {
   "assistantPage": {
-    "title": "NEXA Assistant",
+    "title": "MINTA Assistant",
     "intro": "Hi {{name}}, how can I help today?",
     "introBody": "I know {{brand}}'s brand and your data, and I take you straight to the right tool.",
     "history": {
@@ -21,7 +21,7 @@
     "suggestions": [
       "What's my best-selling product?",
       "Summarize last month's sales",
-      "Write a post for a new drink",
+      "Write a post for a new product",
       "Which day of the week gets the most orders?",
       "How do I get ahead of competitors?",
       "Make an image for the weekend offer"
@@ -36,7 +36,7 @@
       "tool": "Next step",
       "salesTitle": "Revenue by product, last month",
       "addToScheduler": "Add to Scheduler",
-      "editInContent": "Edit in Content Studio",
+      "editInContent": "Finish it with a picture and a time",
       "makeImage": "Make an image for it",
       "openInImages": "Open in Image Studio",
       "reviewCampaign": "Review the campaign",

@@ -1,7 +1,7 @@
 {
   "stylePage": {
     "title": "Your post style",
-    "description": "Upload screenshots of previous posts and NEXA learns your design and how you write, so what it makes next looks like you.",
+    "description": "Upload screenshots of previous posts and MINTA learns your design and how you write, so what it makes next looks like you.",
     "backToBrand": "Back to Brand Kit",
     "tabs": {
       "posts": "Posts",
@@ -363,7 +363,7 @@
       "toReview": "Go to review",
       "failed": "We could not make the sample post, try again",
       "lockedAll": "Done, your style is locked",
-      "lockedAllBody": "NEXA uses it in your next posts and images.",
+      "lockedAllBody": "MINTA uses it in your next posts and images.",
       "oldTitle": "Your previous artwork",
       "noOld": "No confirmed artwork.",
       "newTitle": "New sample post",

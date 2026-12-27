@@ -81,7 +81,7 @@ PUBLISHABLE = ("telegram", "facebook")
 
 
 def target_platforms(db: Session, wid: str) -> list[str]:
-    """Where Autopilot and occasion campaigns publish: the platforms ticked in the Autopilot settings that NEXA
+    """Where Autopilot and occasion campaigns publish: the platforms ticked in the Autopilot settings that MINTA
     can publish to (Telegram, Facebook Page), Telegram when none is ticked."""
     s = db.get(AutomationSettings, wid)
     chosen = [p for p in PUBLISHABLE if s is not None and p in (s.platforms or [])]

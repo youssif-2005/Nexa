@@ -102,14 +102,14 @@ def notify_owner(db: Session, job: Job) -> None:
         return
     conn = tg.get_conn(db, post.workspace_id)
     if conn is None or conn.status != "connected" or not conn.owner_chat_id or conn.last_error == "invalid_token":
-        return  # nobody to ask on Telegram: the approval waits in the NEXA app
+        return  # nobody to ask on Telegram: the approval waits in the MINTA app
     try:
         send_request(db, conn, post, tg.bot_for(conn))
     except TelegramError as e:
         if e.code in ("network", "server", "rate_limited"):
             raise Retry(f"tg_{e.code}", e.retry_after) from None
         if e.code in ("blocked", "forbidden", "chat_not_found"):
-            conn.owner_chat_id = conn.owner_name = None  # the owner blocked the bot: link again from NEXA
+            conn.owner_chat_id = conn.owner_name = None  # the owner blocked the bot: link again from MINTA
             db.commit()
         log.info("post %s: approval request not sent (%s)", post.id, e.code)
 

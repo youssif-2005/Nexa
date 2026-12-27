@@ -40,13 +40,15 @@ import arAdmin from './locales/ar.admin.json';
 import enAdmin from './locales/en.admin.json';
 import arSupport from './locales/ar.support.json';
 import enSupport from './locales/en.support.json';
+import arMain from './locales/ar.main.json';
+import enMain from './locales/en.main.json';
 import { useUiStore } from '@/stores/ui';
 
 // Locale files are split by area (app, marketing, auth, onboarding); each adds its own top-level key.
 void i18n.use(initReactI18next).init({
   resources: {
-    ar: { translation: { ...ar, ...arMarketing, ...arAuth, ...arOnboarding, ...arDashboard, ...arAnalyst, ...arContent, ...arImages, ...arScheduler, ...arOccasions, ...arCompetitors, ...arAssistant, ...arInbox, ...arBrand, ...arIntegrations, ...arSettings, ...arStyle, ...arProducts, ...arAdmin, ...arSupport } },
-    en: { translation: { ...en, ...enMarketing, ...enAuth, ...enOnboarding, ...enDashboard, ...enAnalyst, ...enContent, ...enImages, ...enScheduler, ...enOccasions, ...enCompetitors, ...enAssistant, ...enInbox, ...enBrand, ...enIntegrations, ...enSettings, ...enStyle, ...enProducts, ...enAdmin, ...enSupport } },
+    ar: { translation: { ...ar, ...arMarketing, ...arAuth, ...arOnboarding, ...arDashboard, ...arAnalyst, ...arContent, ...arImages, ...arScheduler, ...arOccasions, ...arCompetitors, ...arAssistant, ...arInbox, ...arBrand, ...arIntegrations, ...arSettings, ...arStyle, ...arProducts, ...arAdmin, ...arSupport, ...arMain } },
+    en: { translation: { ...en, ...enMarketing, ...enAuth, ...enOnboarding, ...enDashboard, ...enAnalyst, ...enContent, ...enImages, ...enScheduler, ...enOccasions, ...enCompetitors, ...enAssistant, ...enInbox, ...enBrand, ...enIntegrations, ...enSettings, ...enStyle, ...enProducts, ...enAdmin, ...enSupport, ...enMain } },
   },
   lng: useUiStore.getState().lang,
   fallbackLng: 'ar',

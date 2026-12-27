@@ -1,6 +1,6 @@
 """What a standard reel video shows: short words written from the idea, and the product's own clean pictures.
 
-Pictures, best first: scenes already made for this product in NEXA (without words on them), then its cutouts, and
+Pictures, best first: scenes already made for this product in MINTA (without words on them), then its cutouts, and
 the original photo only when there is no cutout, because an original can hold other things (a screenshot, a hand).
 """
 

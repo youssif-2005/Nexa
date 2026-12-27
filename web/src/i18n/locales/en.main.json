@@ -1,0 +1,250 @@
+{
+  "main": {
+    "newPost": "New post",
+    "adsHelp": "Ad text, a reel idea with a ready video, or hashtags. All in your brand voice.",
+    "newPostAbout": "Make a post about this product",
+    "newPostShort": "Post",
+    "askMinta": "Ask MINTA",
+    "askMintaShort": "Ask",
+    "accountHint": "Brand, accounts and settings",
+    "creditsLeft": "{{n}} credits left",
+    "today": "Today",
+    "weekAhead": "The week ahead",
+    "allPosts": "All posts",
+    "dayPosts_zero": "{{day}}: no posts",
+    "dayPosts_one": "{{day}}: one post",
+    "dayPosts_two": "{{day}}: {{n}} posts",
+    "dayPosts_few": "{{day}}: {{n}} posts",
+    "dayPosts_many": "{{day}}: {{n}} posts",
+    "dayPosts_other": "{{day}}: {{n}} posts",
+    "comingTitle": "Going out soon",
+    "autopilotBody": "MINTA prepares the week's posts by itself, and you approve them before they go out.",
+    "hello": {
+      "morning": "Good morning, {{name}}",
+      "afternoon": "Hello, {{name}}",
+      "evening": "Good evening, {{name}}"
+    },
+    "areas": {
+      "home": "Home",
+      "content": "Content",
+      "publish": "Publishing",
+      "products": "Products",
+      "customers": "Customers",
+      "insights": "Insights",
+      "account": "My account"
+    },
+    "pages": {
+      "home": "Home",
+      "create": "New post",
+      "ads": "Ads and reels",
+      "images": "Images",
+      "saved": "Saved",
+      "posts": "Posts",
+      "occasions": "Occasions",
+      "autopilot": "Autopilot",
+      "products": "Products",
+      "inbox": "Customer messages",
+      "analyst": "My sales",
+      "competitors": "Competitors",
+      "brand": "Brand identity",
+      "style": "My post style",
+      "integrations": "Connected accounts",
+      "settings": "Settings and plan",
+      "support": "Talk to the MINTA team",
+      "assistant": "MINTA Assistant",
+      "soon": "Coming soon in MINTA"
+    },
+    "steps": {
+      "idea": "Idea",
+      "text": "Text",
+      "image": "Image",
+      "when": "Time"
+    },
+    "next": {
+      "label": "Your next step",
+      "fix": {
+        "title_zero": "Some posts did not go out",
+        "title_one": "One post did not go out",
+        "title_two": "{{n}} posts did not go out",
+        "title_few": "{{n}} posts did not go out",
+        "title_many": "{{n}} posts did not go out",
+        "title_other": "{{n}} posts did not go out",
+        "body": "See why, then send again or pick a new time.",
+        "action": "See the problem"
+      },
+      "approve": {
+        "title_zero": "No posts are waiting",
+        "title_one": "One post needs your approval",
+        "title_two": "{{n}} posts need your approval",
+        "title_few": "{{n}} posts need your approval",
+        "title_many": "{{n}} posts need your approval",
+        "title_other": "{{n}} posts need your approval",
+        "body": "Nothing goes out until you approve it.",
+        "action": "Review and approve"
+      },
+      "product": {
+        "title": "Add your first product",
+        "body": "A photo, a name and a price. MINTA uses them in every post and ad.",
+        "action": "Add a product"
+      },
+      "first": {
+        "title": "Make your first post",
+        "body": "Say the idea. MINTA writes the text and prepares the picture.",
+        "action": "Start the post"
+      },
+      "connect": {
+        "title": "Connect your Telegram channel",
+        "body": "So your posts go out by themselves at their time.",
+        "action": "Connect now"
+      },
+      "occasion": {
+        "title_zero": "{{name}} is today",
+        "title_one": "{{name}} is tomorrow",
+        "title_two": "{{name}} is in {{n}} days",
+        "title_few": "{{name}} is in {{n}} days",
+        "title_many": "{{name}} is in {{n}} days",
+        "title_other": "{{name}} is in {{n}} days",
+        "body": "Prepare the offer and the greeting before the rush.",
+        "action": "Prepare the campaign"
+      },
+      "empty": {
+        "title": "Your next week is empty",
+        "body": "No posts are scheduled for the next 7 days.",
+        "action": "Make a post"
+      },
+      "fine": {
+        "title": "Everything is on track",
+        "body_zero": "Nothing needs you right now.",
+        "body_one": "You have one post scheduled this week.",
+        "body_two": "You have {{n}} posts scheduled this week.",
+        "body_few": "You have {{n}} posts scheduled this week.",
+        "body_many": "You have {{n}} posts scheduled this week.",
+        "body_other": "You have {{n}} posts scheduled this week.",
+        "action": "Make another post"
+      }
+    },
+    "setup": {
+      "title": "Set up your account ({{done}} of {{total}})",
+      "brand": "Brand identity",
+      "product": "Add your products",
+      "post": "Make your first post",
+      "connect": "Connect a channel",
+      "autopilot": "Turn on Autopilot",
+      "data": "Upload your sales file"
+    },
+    "posts": {
+      "approve": "Approve",
+      "approved": "Done. It goes out {{when}}",
+      "reject": "Reject post",
+      "rejected": "Post rejected",
+      "remove": "Delete post",
+      "removed": "Post deleted",
+      "retry": "Send again",
+      "retried": "Trying to publish it again",
+      "newTime": "New time",
+      "rescheduled": "New time: {{when}}",
+      "schedule": "Schedule",
+      "edit": "Edit post",
+      "open": "Open post",
+      "more": "Post options",
+      "search": "Search your posts",
+      "filter": "Show",
+      "empty": "No posts here",
+      "emptyBody": "When you make a post, it shows up here.",
+      "filters": {
+        "all": "All",
+        "pending": "Needs approval",
+        "scheduled": "Scheduled",
+        "draft": "Drafts",
+        "published": "Published"
+      }
+    },
+    "compose": {
+      "topic": "What is the post about?",
+      "topicPlaceholder": "Example: 20% off new products until Thursday",
+      "ideas": "Ideas for you",
+      "product": "Pick a product",
+      "addProduct": "Add product",
+      "addFirstProduct": "Add your first product",
+      "write": "Write 3 options ({{cost}})",
+      "writeAgain": "Write new ones ({{cost}})",
+      "writing": "Writing 3 options",
+      "writeMyself": "I'll write it myself",
+      "pickText": "Pick the text",
+      "option": "Option {{n}}",
+      "text": "The text that goes out",
+      "textPlaceholder": "Write the post here",
+      "hashtags": "Add hashtags",
+      "chars": "{{n}} characters",
+      "pickProductForImage": "Pick a product to get free designs from it, or use a ready picture.",
+      "productNoPhoto": "This product needs a photo first.",
+      "addPhoto": "Add a photo",
+      "design": "Make 4 free designs",
+      "designAgain": "4 more free designs",
+      "ai": "AI picture ({{cost}})",
+      "drawing": "Preparing the pictures",
+      "offers": "Just made",
+      "library": "From your images",
+      "picture": "Picture {{n}}: {{about}}",
+      "showAll": "All images ({{n}})",
+      "noImage": "No picture",
+      "imageHere": "Your picture goes here",
+      "textHere": "Your text shows here",
+      "when": "Time",
+      "whenBest": "Suggested best time",
+      "whenNow": "Now",
+      "whenNowBody": "Goes out within a minute or two",
+      "whenCustom": "I'll choose",
+      "whenCustomBody": "Set the day and time",
+      "at": "{{day}}, {{time}}",
+      "day": "Day",
+      "hour": "Time",
+      "past": "That time has passed. Pick a later one.",
+      "preview": "Post preview",
+      "needText": "Write the text first.",
+      "publishNow": "Publish now",
+      "schedule": "Schedule post",
+      "saveDraft": "Save as draft",
+      "goesTo": "Goes out on {{where}}",
+      "and": " and ",
+      "notConnected": "No channel is connected yet, so the post is saved as a draft.",
+      "connect": "Connect a channel",
+      "startOver": "Start over",
+      "cleared": "Post cleared",
+      "done": {
+        "scheduled": "Post scheduled",
+        "now": "Post on its way",
+        "draft": "Draft saved",
+        "nowBody": "It goes out within a minute or two.",
+        "draftBody": "Find it in Posts whenever you want to continue.",
+        "draftNoChannel": "Copy the text and download the picture to publish it yourself now.",
+        "another": "Another post",
+        "posts": "See posts",
+        "copy": "Copy text",
+        "download": "Download picture"
+      }
+    },
+    "stepsCopy": {
+      "idea": {
+        "title": "What is the post about?",
+        "body": "Pick a product, or write the idea in your own words."
+      },
+      "text": {
+        "title": "Pick the text",
+        "body": "Tap the one you like and edit it freely."
+      },
+      "textOwn": {
+        "title": "Write the text",
+        "body": "Write it exactly as you want it to go out."
+      },
+      "image": {
+        "title": "Pick the picture",
+        "body": "Design one from your product photo, or use one of your images."
+      },
+      "when": {
+        "title": "When should it go out?",
+        "body": "Check how the post looks and choose the time."
+      }
+    }
+  }
+}

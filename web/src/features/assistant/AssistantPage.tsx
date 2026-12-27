@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Dialog';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { toast } from '@/stores/toast';
-import { useWhen } from '@/features/dashboard/widgets';
+import { useWhen } from '@/lib/useWhen';
 import { AssistantChat } from './AssistantChat';
 import { useAssistantChat } from './useAssistantChat';
 

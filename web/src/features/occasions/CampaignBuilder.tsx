@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/cn';
 import { formatNumber } from '@/lib/format';
 import { api, ApiError } from '@/api/client';
+import { errorText } from '@/app/apiErrors';
 import { queryKeys, useOccasionCampaign, useOccasions, useOccasionSettings, useTelegramConnected } from '@/api/hooks';
 import { campaignCost, type OccasionCampaign, type OccasionView } from '@/api/types';
 import { AiProgress } from '@/components/ui/AiProgress';
@@ -18,7 +19,7 @@ import { Input, Textarea } from '@/components/ui/Input';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { toast } from '@/stores/toast';
 import { useLang } from '@/features/analyst/AnalysisView';
-import { useWhen } from '@/features/dashboard/widgets';
+import { useWhen } from '@/lib/useWhen';
 import { ImageThumb } from '@/features/images/ImageCard';
 import { Countdown, OccasionDate, SensitiveBadge, TypeIcon } from './parts';
 
@@ -73,8 +74,7 @@ function Builder({ o }: { o: OccasionView }) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.credits });
       void queryClient.invalidateQueries({ queryKey: queryKeys.occasions, exact: true });
     } catch (e) {
-      if (e instanceof ApiError && e.code === 'no_credits') toast({ tone: 'error', title: t('occasionsPage.builder.noCredits') });
-      else throw e;
+      toast({ tone: 'error', title: e instanceof ApiError && e.code === 'no_credits' ? t('occasionsPage.builder.noCredits') : errorText(e) });
     } finally {
       setPreparing(false);
     }
@@ -121,7 +121,7 @@ function Builder({ o }: { o: OccasionView }) {
           icon={<Sparkles className="size-6" />}
           tone="accent"
           title={t('occasionsPage.builder.notPreparedTitle')}
-          description={t('occasionsPage.builder.notPreparedBody', { n: formatNumber(settings.data?.leadDays ?? 14, lang) })}
+          description={o.daysLeft > (settings.data?.leadDays ?? 14) ? t('occasionsPage.builder.notPreparedBody', { n: formatNumber(settings.data?.leadDays ?? 14, lang) }) : t('occasionsPage.builder.notPreparedSoon')}
           action={
             <Button variant="ai" onClick={() => void prepare()}>
               <Sparkles className="size-5" aria-hidden />
@@ -156,6 +156,8 @@ function Editor({ o, draft, setDraft, telegramMissing, onDone }: { o: OccasionVi
       if (r.offer && r.announcement) patch({ offer: r.offer, announcement: { ...draft.announcement, text: r.announcement.text } });
       else if (r.greeting) patch({ greeting: { ...draft.greeting, text: r.greeting.text } });
       else if (r.image) patch({ greeting: { ...draft.greeting, image: r.image } });
+    } catch (e) {
+      toast({ tone: 'error', title: errorText(e) });
     } finally {
       setBusy(null);
     }
@@ -189,6 +191,8 @@ function Editor({ o, draft, setDraft, telegramMissing, onDone }: { o: OccasionVi
       queryClient.removeQueries({ queryKey: [...queryKeys.occasions, 'campaign', o.id] });
       toast({ tone: 'success', title: t('occasionsPage.builder.approved', { name }), description: t('occasionsPage.builder.approvedBody', { n: formatNumber(made.length, lang) }), actionLabel: t('occasionsPage.builder.openScheduler'), onAction: () => navigate('/app/scheduler') });
       onDone();
+    } catch (e) {
+      toast({ tone: 'error', title: errorText(e) });
     } finally {
       setBusy(null);
     }
@@ -261,14 +265,24 @@ function Editor({ o, draft, setDraft, telegramMissing, onDone }: { o: OccasionVi
 
         {/* Greeting */}
         <Piece icon={<PartyPopper className="size-5" />} title={t('occasionsPage.builder.greeting')} action={<RegenButton busy={busy === 'greeting'} onClick={() => void regenerate('greeting')} label={t('occasionsPage.builder.regenerate')} />}>
-          <div className="relative">
-            <ImageThumb image={draft.greeting.image} className="rounded-md border border-border" />
-            <span className="sr-only">{t('occasionsPage.builder.imageAlt', { text: draft.greeting.image.prompt })}</span>
-            <Button variant="secondary" size="sm" className="absolute bottom-2 end-2 shadow-md" loading={busy === 'image'} onClick={() => void regenerate('image')}>
-              <ImageIcon className="size-4" aria-hidden />
-              {t('occasionsPage.builder.regenerateImage')}
-            </Button>
-          </div>
+          {draft.greeting.image ? (
+            <div className="relative">
+              <ImageThumb image={draft.greeting.image} className="rounded-md border border-border" />
+              <span className="sr-only">{t('occasionsPage.builder.imageAlt', { text: draft.greeting.image.prompt })}</span>
+              <Button variant="secondary" size="sm" className="absolute bottom-2 end-2 shadow-md" loading={busy === 'image'} onClick={() => void regenerate('image')}>
+                <ImageIcon className="size-4" aria-hidden />
+                {t('occasionsPage.builder.regenerateImage')}
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-col items-start gap-3 rounded-md border border-dashed border-border-strong bg-surface-2 p-4">
+              <p className="text-sm text-foreground">{t('occasionsPage.builder.noImage')}</p>
+              <Button variant="secondary" size="sm" loading={busy === 'image'} onClick={() => void regenerate('image')}>
+                <ImageIcon className="size-4" aria-hidden />
+                {t('occasionsPage.builder.makeImage')}
+              </Button>
+            </div>
+          )}
           <Field label={t('occasionsPage.builder.postText')} error={errors.greeting}>
             {(c) => (
               <Textarea

@@ -15,7 +15,7 @@ import { Field } from '@/components/ui/Field';
 import { Input, Textarea } from '@/components/ui/Input';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { toast } from '@/stores/toast';
-import { useWhen } from '@/features/dashboard/widgets';
+import { useWhen } from '@/lib/useWhen';
 import { useLang } from '@/features/analyst/AnalysisView';
 
 /** Text cut at a number of lines, with "show more" only when it is really cut. */

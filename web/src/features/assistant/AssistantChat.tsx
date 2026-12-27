@@ -32,7 +32,7 @@ export function AssistantChat({ chat, compact, className }: { chat: ReturnType<t
             <Sparkles className="size-6" />
           </span>
           <p className="text-lg font-semibold text-foreground">{t('assistantPage.intro', { name: me.data?.name.split(' ')[0] ?? '' })}</p>
-          <p className="max-w-md text-muted-foreground">{t('assistantPage.introBody', { brand: `\u2068${brand.data?.brand_name ?? 'NEXA'}\u2069` })}</p>
+          <p className="max-w-md text-muted-foreground">{t('assistantPage.introBody', { brand: `\u2068${brand.data?.brand_name ?? 'MINTA'}\u2069` })}</p>
           {chat.missing && <p className="text-sm text-muted-foreground">{t('assistantPage.notFound')}</p>}
         </div>
       }

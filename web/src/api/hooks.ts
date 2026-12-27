@@ -41,6 +41,7 @@ export const usePlanFeatures = () => useQuery({ queryKey: queryKeys.planFeatures
 export const useBusiness = () => useQuery({ queryKey: queryKeys.business, queryFn: api.brand.business });
 export const useOccasions = () => useQuery({ queryKey: queryKeys.occasions, queryFn: api.occasions.list });
 export const useDashboard = () => useQuery({ queryKey: queryKeys.dashboard, queryFn: api.dashboard.summary });
+export const useOverview = () => useQuery({ queryKey: [...queryKeys.dashboard, 'overview'], queryFn: api.dashboard.overview });
 export const useSavedContent = () => useQuery({ queryKey: queryKeys.savedContent, queryFn: api.content.saved });
 export const useCanSchedule = () => useQuery({ queryKey: ['can-schedule'], queryFn: api.content.canSchedule });
 export const useTopicIdeas = () => useQuery({ queryKey: ['topic-ideas'], queryFn: api.content.ideas });

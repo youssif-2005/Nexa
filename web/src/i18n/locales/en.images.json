@@ -1,7 +1,7 @@
 {
   "images": {
     "title": "Image Studio",
-    "description": "Describe the image you need, and NEXA makes it with your brand colors and logo.",
+    "description": "Describe the image you need, and MINTA makes it with your brand colors and logo.",
     "tabs": {
       "create": "Create",
       "library": "Image library ({{n}})",
@@ -9,7 +9,7 @@
     },
     "fromContent": "We brought the text from Content Studio. Edit it if you like.",
     "prompt": "Describe the image",
-    "promptPlaceholder": "For example: a Spanish latte on a wooden table, warm mood",
+    "promptPlaceholder": "For example: a ceramic mug on a wooden table, warm light",
     "promptHelp": "Write the product and the mood you want. In the demo, this text becomes the image headline.",
     "promptRequired": "Describe the image first",
     "promptTooLong": "Keep it under {{n}} characters",

@@ -5,14 +5,14 @@ import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 export const buttonVariants = cva(
-  'transition-ui inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-md font-semibold disabled:cursor-not-allowed disabled:border-border disabled:bg-surface-2 disabled:text-disabled-foreground disabled:shadow-none aria-disabled:cursor-not-allowed',
+  'transition-ui inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-md font-semibold disabled:cursor-not-allowed disabled:border-border disabled:bg-none disabled:bg-surface-2 disabled:text-disabled-foreground disabled:shadow-none aria-disabled:cursor-not-allowed',
   {
     variants: {
       variant: {
-        primary: 'bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-hover',
+        primary: 'bg-cta text-on-cta hover:brightness-110 active:brightness-95',
         secondary: 'border border-border-strong bg-surface text-foreground hover:bg-surface-2',
         ghost: 'bg-transparent text-foreground hover:bg-surface-2',
-        ai: 'bg-accent text-on-accent hover:brightness-95',
+        ai: 'bg-ai text-on-ai hover:brightness-110 active:brightness-95',
         destructive: 'bg-danger text-on-danger hover:brightness-95',
       },
       size: {

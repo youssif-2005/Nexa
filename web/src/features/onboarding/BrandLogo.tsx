@@ -3,7 +3,7 @@ import type { LogoStyle } from './store';
 
 /** Maps a Brand Kit font name to the self-hosted font variable for previews. */
 export function fontVar(name?: string) {
-  return name?.startsWith('Readex') ? 'var(--font-heading)' : 'var(--font-body)';
+  return name?.startsWith('Readex') ? 'var(--font-readex)' : 'var(--font-plex)';
 }
 
 const initialOf = (name: string) => (name.trim()[0] ?? 'N').toUpperCase();
@@ -25,7 +25,7 @@ export function GeneratedLogo({ style, name, label, className }: { style: LogoSt
   const initial = initialOf(name);
   if (style === 'wordmark')
     return (
-      <span role="img" aria-label={label} className={cn('@container flex flex-col items-center justify-center gap-1 px-2', className)}>
+      <span role="img" aria-label={label} className={cn('@container flex w-full flex-col items-center justify-center gap-1 px-2', className)}>
         <span className="max-w-full truncate font-heading text-[min(1.25rem,14cqw)] font-bold" style={{ color: 'var(--brand-primary-on-secondary)' }}>
           {name || initial}
         </span>
@@ -34,7 +34,7 @@ export function GeneratedLogo({ style, name, label, className }: { style: LogoSt
     );
   if (style === 'badge')
     return (
-      <span role="img" aria-label={label} className={cn('@container grid place-items-center', className)}>
+      <span role="img" aria-label={label} className={cn('@container grid w-full place-items-center', className)}>
         <span className="relative grid size-[min(4rem,72cqw)] place-items-center rounded-[22%] border-[min(4px,3cqw)] font-heading text-[min(1.875rem,32cqw)] font-bold" style={{ background: 'var(--brand-secondary)', color: 'var(--brand-primary-on-secondary)', borderColor: 'var(--brand-primary)' }}>
           {initial}
           <span className="absolute -end-[8%] -top-[8%] size-[30%] rounded-full border-2" style={{ background: 'var(--brand-accent)', borderColor: 'var(--brand-secondary)' }} />
@@ -42,7 +42,7 @@ export function GeneratedLogo({ style, name, label, className }: { style: LogoSt
       </span>
     );
   return (
-    <span role="img" aria-label={label} className={cn('@container grid place-items-center', className)}>
+    <span role="img" aria-label={label} className={cn('@container grid w-full place-items-center', className)}>
       <span className="grid size-[min(4rem,80cqw)] place-items-center rounded-full font-heading text-[min(1.875rem,36cqw)] font-bold" style={{ background: 'var(--brand-primary)', color: 'var(--brand-on-primary)' }}>
         {initial}
       </span>

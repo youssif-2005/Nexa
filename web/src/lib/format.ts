@@ -23,8 +23,9 @@ export function formatUsd(value: number) {
   return `\u2066${new Intl.NumberFormat(localeFor('en'), { style: 'currency', currency: 'USD' }).format(value)}\u2069`;
 }
 
+/** Isolated, so "34%" keeps its order inside an Arabic sentence. */
 export function formatPercent(value: number, lang: Lang) {
-  return new Intl.NumberFormat(localeFor(lang), { style: 'percent', maximumFractionDigits: 0 }).format(value);
+  return `\u2066${new Intl.NumberFormat(localeFor(lang), { style: 'percent', maximumFractionDigits: 0 }).format(value)}\u2069`;
 }
 
 export function formatDate(date: Date | string, lang: Lang, options: Intl.DateTimeFormatOptions = { dateStyle: 'medium' }) {

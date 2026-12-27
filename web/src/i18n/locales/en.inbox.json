@@ -36,9 +36,9 @@
       "hoursPlaceholder": "For example: every day from 9 AM to midnight",
       "location": "Address",
       "locationPlaceholder": "Street, area and a landmark",
-      "menu": "Menu or products and prices",
+      "menu": "Products and prices",
       "menuHelp": "One product per line: name: price",
-      "menuPlaceholder": "Latte: 70 EGP",
+      "menuPlaceholder": "Cotton T-shirt: 250 EGP",
       "faqs": "Frequent questions",
       "faqsEmpty": "No questions yet. Add the ones customers ask most.",
       "faqN": "Question {{n}}",
@@ -67,16 +67,16 @@
       "suggestions": [
         "بتفتحوا الساعة كام؟",
         "فين مكانكم؟",
-        "اللاتيه بكام؟",
-        "فيه واي فاي؟",
-        "ينفع أجيب تورتة؟"
+        "أسعاركم كام؟",
+        "بتوصّلوا لحد البيت؟",
+        "ينفع أرجّع المنتج؟"
       ],
       "handedOver": "Handed over to the owner",
       "source": "Answered from: {{source}}",
       "sources": {
         "hours": "Hours",
         "location": "Address",
-        "menu": "Menu",
+        "menu": "Prices",
         "faq": "Frequent questions",
         "greeting": "Greeting"
       }

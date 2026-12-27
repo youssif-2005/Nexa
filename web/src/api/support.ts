@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { http } from './http';
 
-/** The chat between a business and the NEXA team ("contact us"). */
+/** The chat between a business and the MINTA team ("contact us"). */
 
 export type SupportStatus = 'bot' | 'waiting' | 'answered';
 export interface SupportMessage { id: string; from: 'owner' | 'bot' | 'admin'; text: string; at: string; note: 'handover' | null; author: string | null }

@@ -182,7 +182,7 @@ export function PricingPage() {
   return (
     <div ref={root}>
       <section aria-labelledby="pricing-title" className="py-16 md:py-20">
-        <div className="mx-auto flex max-w-[1200px] flex-col items-center px-4 sm:px-6">
+        <div className="mx-auto flex max-w-[var(--content-site)] flex-col items-center px-4 sm:px-6">
           <h1 id="pricing-title" className="font-heading text-3xl font-bold text-foreground md:text-5xl">
             {t(p('title'))}
           </h1>
