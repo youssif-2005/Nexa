@@ -13,6 +13,7 @@ dependencies = [
     "fastapi>=0.168.3",
     "google-genai>=3.12.0",
     "hijridate>=2.5",
+    "httpx>=0.29.0",
     "jinja2>=3.1.6",
     "opencv-python-headless>=5.1.0.95",
     "openpyxl>=3.1.5",
@@ -51,7 +52,6 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "fonttools[woff]>=4.69.1",
-    "httpx>=0.29.0",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]

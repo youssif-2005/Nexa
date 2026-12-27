@@ -1329,6 +1329,7 @@ dependencies = [
     { name = "fastapi" },
     { name = "google-genai" },
     { name = "hijridate" },
+    { name = "httpx" },
     { name = "jinja2" },
     { name = "opencv-python-headless" },
     { name = "openpyxl" },
@@ -1354,7 +1355,6 @@ cutout = [
 [package.dev-dependencies]
 dev = [
     { name = "fonttools", extra = ["woff"] },
-    { name = "httpx" },
     { name = "pytest" },
     { name = "ruff" },
 ]
@@ -1369,6 +1369,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.168.3" },
     { name = "google-genai", specifier = ">=3.12.0" },
     { name = "hijridate", specifier = ">=2.5" },
+    { name = "httpx", specifier = ">=0.29.0" },
     { name = "jinja2", specifier = ">=3.1.6" },
     { name = "opencv-python-headless", specifier = ">=5.1.0.95" },
     { name = "openpyxl", specifier = ">=3.1.5" },
@@ -1391,7 +1392,6 @@ provides-extras = ["cutout"]
 [package.metadata.requires-dev]
 dev = [
     { name = "fonttools", extras = ["woff"], specifier = ">=4.69.1" },
-    { name = "httpx", specifier = ">=0.29.0" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = ">=0.17.8" },
 ]
